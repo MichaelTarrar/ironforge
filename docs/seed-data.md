@@ -24,6 +24,17 @@ Each account is seeded as a fully populated athlete, so the app does not feel em
 
 `free_user`, `premium_user`, `coach`, `content_creator`, `moderator`, `admin`.
 
+## Subscription Plans
+
+- `free` -> allows `free_user`
+- `premium` -> allows `free_user`, `premium_user`
+- `coach_pro` -> allows `premium_user`, `coach`
+- `creator` -> allows `free_user`, `content_creator`
+- `moderator` -> allows `free_user`, `content_creator`, `moderator`
+- `admin_internal` -> allows `admin`
+
+Each seeded account has an active `UserSubscription` record. Admin upgrades update both the user's subscription fields and role assignments.
+
 ## Permissions
 
 Nutrition, workout, adaptive engine, coach, content submission, moderation, and admin permissions are seeded exactly as described in the project brief. Admin receives all permissions.

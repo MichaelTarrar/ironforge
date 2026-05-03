@@ -43,6 +43,7 @@ model User {
   coachedBy             CoachClientRelationship[] @relation("ClientRelationships")
   coachNotesWritten     CoachNote[]               @relation("CoachNotesWritten")
   coachNotesReceived    CoachNote[]               @relation("CoachNotesReceived")
+  subscriptions          UserSubscription[]
 }
 
 model Role {
@@ -61,6 +62,39 @@ model Permission {
   action          String
   description     String?
   rolePermissions RolePermission[]
+}
+
+model SubscriptionPlan {
+  planId            Int                @id @default(autoincrement())
+  planKey           String             @unique
+  name              String
+  description       String?
+  roleName          String
+  tierRank          Int                @default(0)
+  monthlyPriceCents Int                @default(0)
+  features          String[]           @default([])
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now()) @db.Timestamptz
+  updatedAt         DateTime           @updatedAt @db.Timestamptz
+  subscriptions     UserSubscription[]
+}
+
+model UserSubscription {
+  subscriptionId   String           @id @default(uuid()) @db.Uuid
+  userId           String           @db.Uuid
+  planId           Int
+  status           String           @default("active")
+  startedAt        DateTime         @default(now()) @db.Timestamptz
+  currentPeriodEnd DateTime?        @db.Timestamptz
+  canceledAt       DateTime?        @db.Timestamptz
+  source           String           @default("admin")
+  createdAt        DateTime         @default(now()) @db.Timestamptz
+  updatedAt        DateTime         @updatedAt @db.Timestamptz
+  user             User             @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  plan             SubscriptionPlan @relation(fields: [planId], references: [planId])
+
+  @@index([userId, status])
+  @@index([planId])
 }
 
 model UserRole {

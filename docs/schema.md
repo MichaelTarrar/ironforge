@@ -7,6 +7,8 @@ All domain IDs use UUIDs except system `Role` and `Permission`, which use autoin
 | User | Account, subscription, onboarding, units, identity | userId, email, username, passwordHash, displayName, biologicalSex, heightCm, subscriptionStatus, onboardingCompleted, isActive | unique email/username; owns profile, roles, logs, metrics, sessions, PRs, mesocycles |
 | Role | RBAC role catalog | roleId, roleName, description, isSystemRole | unique roleName; UserRole, RolePermission |
 | Permission | Atomic permissions | permissionId, permissionKey, resource, action | unique permissionKey; RolePermission |
+| SubscriptionPlan | Plan catalog and plan-to-role hierarchy | planId, planKey, name, roleName, tierRank, monthlyPriceCents, features, isActive | unique planKey; UserSubscription |
+| UserSubscription | Active and historical user plan records | subscriptionId, userId, planId, status, startedAt, currentPeriodEnd, canceledAt, source | index userId+status and planId |
 | UserRole | User-role assignment | userId, roleId, assignedBy, assignedAt, expiresAt | PK userId+roleId; index userId |
 | RolePermission | Role-permission mapping | roleId, permissionId | PK roleId+permissionId |
 | AthleteProfile | Training profile created at registration | profileId, userId, trainingAgeYears, primaryGoal, experienceLevel, injuryNotes, availableDaysPerWeek, availableEquipment | unique userId |

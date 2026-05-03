@@ -81,6 +81,7 @@ Endpoint verification performed locally against the built server: login, dashboa
 - `docs/api.md`: route, permission, request, and response guide.
 - `docs/seed-data.md`: seeded roles, users, templates, foods, and exercises.
 - `docs/manual-testing.md`: first-time tester walkthrough covering UI flows, permissions, expected behavior, and failure checks.
+- `docs/access-control-subscriptions.md`: RBAC, subscription hierarchy, admin controls, and app-layer row access context.
 - `DEPLOYMENT.md`: Vercel + Neon deployment steps.
 
 ## Auth Note

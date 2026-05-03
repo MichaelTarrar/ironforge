@@ -110,3 +110,25 @@ export const coachNoteSchema = z.object({
   content: z.string().min(2),
   isPrivate: z.boolean().default(true),
 });
+
+export const adminUserCreateSchema = z.object({
+  email: z.email(),
+  username: z.string().min(3).max(32),
+  password: z.string().min(8),
+  displayName: z.string().min(2).max(80),
+  subscriptionPlanKey: z.string().default("free"),
+  roleNames: z.array(z.string()).optional(),
+  isActive: z.boolean().default(true),
+  onboardingCompleted: z.boolean().default(true),
+});
+
+export const adminUserUpdateSchema = z.object({
+  email: z.email().optional(),
+  username: z.string().min(3).max(32).optional(),
+  displayName: z.string().min(2).max(80).optional(),
+  password: z.string().min(8).optional(),
+  subscriptionPlanKey: z.string().optional(),
+  roleNames: z.array(z.string()).optional(),
+  isActive: z.boolean().optional(),
+  onboardingCompleted: z.boolean().optional(),
+});

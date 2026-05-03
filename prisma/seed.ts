@@ -17,6 +17,63 @@ const roles = [
   "admin",
 ];
 
+const subscriptionPlans = [
+  {
+    planKey: "free",
+    name: "Free Athlete",
+    description: "Starter logging, basic workouts, and food submissions.",
+    roleName: "free_user",
+    tierRank: 0,
+    monthlyPriceCents: 0,
+    features: ["Nutrition logging", "Basic workout logging", "Community food and exercise submissions"],
+  },
+  {
+    planKey: "premium",
+    name: "Premium Athlete",
+    description: "Full analytics, premium templates, and adaptive recommendations.",
+    roleName: "premium_user",
+    tierRank: 10,
+    monthlyPriceCents: 1900,
+    features: ["Macro targets", "Premium mesocycles", "Analytics", "Adaptive engine"],
+  },
+  {
+    planKey: "coach_pro",
+    name: "Coach Pro",
+    description: "Premium athlete tooling plus consent-aware client management.",
+    roleName: "coach",
+    tierRank: 20,
+    monthlyPriceCents: 4900,
+    features: ["Client management", "Consent-gated client logs", "Program assignment", "Premium analytics"],
+  },
+  {
+    planKey: "creator",
+    name: "Content Creator",
+    description: "Submit and maintain exercise and food database content.",
+    roleName: "content_creator",
+    tierRank: 30,
+    monthlyPriceCents: 0,
+    features: ["Food submissions", "Exercise submissions", "Template drafting"],
+  },
+  {
+    planKey: "moderator",
+    name: "Moderator",
+    description: "Approve submitted foods and exercises.",
+    roleName: "moderator",
+    tierRank: 40,
+    monthlyPriceCents: 0,
+    features: ["Approve foods", "Approve exercises", "Content quality controls"],
+  },
+  {
+    planKey: "admin_internal",
+    name: "Admin Internal",
+    description: "Internal operator plan with all administrative access.",
+    roleName: "admin",
+    tierRank: 100,
+    monthlyPriceCents: 0,
+    features: ["All permissions", "User administration", "Role assignment", "Food database management"],
+  },
+];
+
 const permissionKeys = [
   "nutrition:log_food",
   "nutrition:view_history",
@@ -147,9 +204,11 @@ async function main() {
   await prisma.foodItem.deleteMany();
   await prisma.bodyMetric.deleteMany();
   await prisma.athleteProfile.deleteMany();
+  await prisma.userSubscription.deleteMany();
   await prisma.userRole.deleteMany();
   await prisma.rolePermission.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.subscriptionPlan.deleteMany();
   await prisma.permission.deleteMany();
   await prisma.role.deleteMany();
 
@@ -179,15 +238,23 @@ async function main() {
     });
   }
 
+  const planRecords = new Map<string, { planId: number }>();
+  for (const plan of subscriptionPlans) {
+    const created = await prisma.subscriptionPlan.create({ data: plan });
+    planRecords.set(plan.planKey, created);
+  }
+
   const passwordHash = await bcrypt.hash("password123", 12);
   const demoUsers = await Promise.all(
     [
       ["demo@ironforge.dev", "demo", "Demo Free Athlete", "free_user", "free"],
       ["premium@ironforge.dev", "premium", "Premium Powerbuilder", "premium_user", "premium"],
-      ["coach@ironforge.dev", "coach", "Coach Morgan Steel", "coach", "premium"],
-      ["admin@ironforge.dev", "admin", "Admin Forge", "admin", "premium"],
-    ].map(([email, username, displayName, roleName, subscriptionStatus]) =>
-      prisma.user.create({
+      ["coach@ironforge.dev", "coach", "Coach Morgan Steel", "coach", "coach"],
+      ["admin@ironforge.dev", "admin", "Admin Forge", "admin", "admin"],
+    ].map(([email, username, displayName, roleName, subscriptionStatus]) => {
+      const planKey =
+        roleName === "admin" ? "admin_internal" : roleName === "coach" ? "coach_pro" : roleName === "premium_user" ? "premium" : "free";
+      return prisma.user.create({
         data: {
           email,
           username,
@@ -207,9 +274,17 @@ async function main() {
             },
           },
           userRoles: { create: { roleId: roleRecords.get(roleName)!.roleId } },
+          subscriptions: {
+            create: {
+              planId: planRecords.get(planKey)!.planId,
+              status: "active",
+              currentPeriodEnd: planKey === "free" ? null : addDays(new Date(), 365),
+              source: "seed",
+            },
+          },
         },
-      }),
-    ),
+      });
+    }),
   );
   const [demo, premium, coach, admin] = demoUsers;
 

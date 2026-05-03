@@ -31,8 +31,11 @@ All protected routes perform authentication, permission resolution, route guard,
 | GET | `/api/coach/clients/[clientUserId]/nutrition` | coach:view_client_logs + nutrition consent | client ID | logs |
 | GET | `/api/coach/clients/[clientUserId]/workouts` | coach:view_client_logs + workout consent | client ID | sessions |
 | POST | `/api/coach/notes` | coach:manage_clients + consent | clientUserId, content | note |
-| GET | `/api/admin/users` | admin:view_all_users | none | users, roles |
-| PATCH | `/api/admin/users/[userId]/roles` | admin:assign_roles | roleNames[] | assigned roles |
+| GET | `/api/admin/users` | admin:view_all_users | none | users, roles, subscription plans |
+| POST | `/api/admin/users` | admin:assign_roles | email, username, password, displayName, subscriptionPlanKey, roleNames[] | created user |
+| PATCH | `/api/admin/users/[userId]` | admin:assign_roles | editable user fields, subscriptionPlanKey, roleNames[] | updated user |
+| DELETE | `/api/admin/users/[userId]` | admin:assign_roles | user ID | deleted user |
+| PATCH | `/api/admin/users/[userId]/roles` | admin:assign_roles | roleNames[] | assigned roles, filtered by active plan |
 | GET | `/api/dashboard` | authenticated | none | dashboard aggregate |
 
 Status codes: `401` unauthenticated, `403` missing permission or consent, `404` not found, `422` validation errors, `500` server errors.

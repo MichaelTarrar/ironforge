@@ -346,11 +346,19 @@ Test:
 1. Login as admin.
 2. Open Admin.
 3. Confirm users and their roles are listed.
+4. Create a new user with the `Free Athlete` plan and `free_user` role.
+5. Edit that user and switch the plan to `Premium Athlete`.
+6. Select `premium_user`, save, then login as that user.
+7. Confirm `/api/auth/me` includes premium permissions such as `adaptive:access_engine`.
+8. Return as admin and delete the test user.
 
 Expected:
 
 - Calls `/api/admin/users`.
 - Required permission: `admin:view_all_users`.
+- Create/edit/delete calls require `admin:assign_roles`.
+- Plan changes create a new active `UserSubscription`, replace the previous active subscription, update `User.subscriptionStatus`, and rewrite roles.
+- Role choices are constrained by the selected plan in both UI and backend validation.
 
 Role assignment API test:
 
