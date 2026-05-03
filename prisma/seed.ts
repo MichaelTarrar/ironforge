@@ -211,7 +211,7 @@ async function main() {
       }),
     ),
   );
-  const [demo, premium, coach] = demoUsers;
+  const [demo, premium, coach, admin] = demoUsers;
 
   await prisma.foodItem.createMany({
     data: foods.map(([name, brand, servingSizeG, calories, proteinG, carbohydratesG, fatG]) => ({
@@ -305,135 +305,219 @@ async function main() {
   }
 
   const hypertrophyTemplate = await makeTemplate("IronForge Upper/Lower Hypertrophy 6 Week", 6, 4, true);
-  await makeTemplate("Beginner Full Body Strength 4 Week", 4, 3, false);
+  const beginnerTemplate = await makeTemplate("Beginner Full Body Strength 4 Week", 4, 3, false);
+  const seededFoods = await prisma.foodItem.findMany({ orderBy: { name: "asc" } });
 
-  for (const user of [demo, premium]) {
+  async function seedAthleteDemo({
+    user,
+    template,
+    baseWeight,
+    targetCalories,
+    proteinTarget,
+    carbsTarget,
+    fatTarget,
+    currentWeek,
+    trainingOffset,
+  }: {
+    user: typeof demo;
+    template: typeof hypertrophyTemplate;
+    baseWeight: number;
+    targetCalories: number;
+    proteinTarget: number;
+    carbsTarget: number;
+    fatTarget: number;
+    currentWeek: number;
+    trainingOffset: number;
+  }) {
     await prisma.nutritionTarget.create({
       data: {
         userId: user.userId,
-        effectiveDate: subDays(new Date(), 7),
-        caloriesTarget: user.userId === premium.userId ? 2850 : 2300,
-        proteinGTarget: user.userId === premium.userId ? 190 : 160,
-        carbsGTarget: user.userId === premium.userId ? 330 : 245,
-        fatGTarget: user.userId === premium.userId ? 80 : 70,
-        targetType: "lean_gain",
+        effectiveDate: subDays(new Date(), 14),
+        caloriesTarget: targetCalories,
+        proteinGTarget: proteinTarget,
+        carbsGTarget: carbsTarget,
+        fatGTarget: fatTarget,
+        targetType: targetCalories > 2500 ? "lean_gain" : "recomposition",
       },
     });
-    for (let index = 14; index >= 0; index--) {
+
+    for (let index = 20; index >= 0; index--) {
       await prisma.bodyMetric.create({
         data: {
           userId: user.userId,
           recordedAt: subDays(new Date(), index * 2),
-          weightKg: (user.userId === premium.userId ? 89 : 78) + (14 - index) * 0.08,
-          bodyFatPct: user.userId === premium.userId ? 14.5 : 18.2,
-          waistCm: user.userId === premium.userId ? 84 : 87,
-          source: "demo",
+          weightKg: Number((baseWeight + (20 - index) * 0.07 + Math.sin(index / 2) * 0.18).toFixed(2)),
+          bodyFatPct: Number((baseWeight > 88 ? 14.2 : baseWeight > 82 ? 16.1 : 18.4).toFixed(1)),
+          leanMassKg: Number((baseWeight * 0.82 + (20 - index) * 0.04).toFixed(2)),
+          waistCm: Number((baseWeight > 88 ? 84 : baseWeight > 82 ? 82 : 87).toFixed(1)),
+          notes: index % 5 === 0 ? "Morning fasted check-in" : null,
+          source: "seed_demo",
         },
       });
     }
-  }
 
-  const seededFoods = await prisma.foodItem.findMany({ take: 8 });
-  for (const food of seededFoods) {
-    await prisma.dailyNutritionLog.create({
+    const todayMeals = [
+      ["breakfast", "Greek yogurt 0%", 255],
+      ["breakfast", "Blueberries", 120],
+      ["lunch", "Chicken breast", 180],
+      ["lunch", "Jasmine rice cooked", 260],
+      ["pre-workout", "Banana", 118],
+      ["post-workout", "Whey isolate vanilla", 30],
+      ["dinner", baseWeight > 84 ? "Salmon fillet" : "Lean ground beef 93%", 160],
+      ["dinner", "Sweet potato baked", 240],
+      ["snack", "Almonds", 28],
+    ] as const;
+
+    for (const [mealSlot, foodName, quantityG] of todayMeals) {
+      const food = seededFoods.find((item) => item.name === foodName)!;
+      const factor = quantityG / food.servingSizeG;
+      await prisma.dailyNutritionLog.create({
+        data: {
+          userId: user.userId,
+          logDate: new Date(new Date().toISOString().slice(0, 10)),
+          mealSlot,
+          foodId: food.foodId,
+          quantityG,
+          caloriesLogged: Number((food.calories * factor).toFixed(1)),
+          proteinLogged: Number((food.proteinG * factor).toFixed(1)),
+          carbsLogged: Number((food.carbohydratesG * factor).toFixed(1)),
+          fatLogged: Number((food.fatG * factor).toFixed(1)),
+        },
+      });
+    }
+
+    for (let day = 1; day <= 6; day++) {
+      const food = seededFoods[(day + trainingOffset) % seededFoods.length];
+      await prisma.dailyNutritionLog.create({
+        data: {
+          userId: user.userId,
+          logDate: subDays(new Date(new Date().toISOString().slice(0, 10)), day),
+          mealSlot: "history",
+          foodId: food.foodId,
+          quantityG: food.servingSizeG * 2,
+          caloriesLogged: food.calories * 2,
+          proteinLogged: food.proteinG * 2,
+          carbsLogged: food.carbohydratesG * 2,
+          fatLogged: food.fatG * 2,
+        },
+      });
+    }
+
+    const userMeso = await prisma.userMesocycle.create({
       data: {
-        userId: premium.userId,
-        logDate: new Date(new Date().toISOString().slice(0, 10)),
-        mealSlot: food.name.includes("Whey") ? "post-workout" : "lunch",
-        foodId: food.foodId,
-        quantityG: food.servingSizeG,
-        caloriesLogged: food.calories,
-        proteinLogged: food.proteinG,
-        carbsLogged: food.carbohydratesG,
-        fatLogged: food.fatG,
+        userId: user.userId,
+        templateId: template.templateId,
+        startDate: subDays(new Date(), 7 + trainingOffset),
+        projectedEndDate: addDays(new Date(), template.durationWeeks * 7 - 7),
+        status: "active",
+        currentWeek,
+        totalWeeks: template.durationWeeks,
       },
+    });
+
+    const dayTemplates = await prisma.workoutDayTemplate.findMany({
+      where: { week: { templateId: template.templateId, weekNumber: 1 } },
+      include: { templateExercises: { include: { exercise: true }, orderBy: { sortOrder: "asc" } } },
+      orderBy: { dayNumber: "asc" },
+      take: 3,
+    });
+
+    for (const [sessionIndex, dayTemplate] of dayTemplates.entries()) {
+      const startedAt = subDays(new Date(), 5 - sessionIndex + trainingOffset);
+      const session = await prisma.workoutSession.create({
+        data: {
+          userId: user.userId,
+          templateId: template.templateId,
+          dayTemplateId: dayTemplate.dayTemplateId,
+          mesocycleWeek: currentWeek,
+          status: "completed",
+          startedAt,
+          completedAt: new Date(startedAt.getTime() + (58 + sessionIndex * 7) * 60_000),
+          durationSeconds: (58 + sessionIndex * 7) * 60,
+          rpeOverall: 7 + sessionIndex * 0.5,
+          notes: `${dayTemplate.dayLabel} completed with seed demo volume.`,
+        },
+      });
+
+      for (const templateExercise of dayTemplate.templateExercises.slice(0, 5)) {
+        for (let setNumber = 1; setNumber <= Math.min(4, templateExercise.sets); setNumber++) {
+          const weightKg = Number((32 + templateExercise.sortOrder * 8 + setNumber * 3 + trainingOffset * 2 + sessionIndex * 2).toFixed(1));
+          const repsCompleted = templateExercise.repsMin + setNumber + sessionIndex;
+          const set = await prisma.sessionSet.create({
+            data: {
+              sessionId: session.sessionId,
+              exerciseId: templateExercise.exerciseId,
+              setNumber,
+              repsCompleted,
+              weightKg,
+              rirActual: Math.max(1, templateExercise.rirTarget + (sessionIndex === 0 ? 1 : 0) - setNumber * 0.25),
+              rpeActual: Math.min(9.5, 6.5 + setNumber * 0.6),
+              restTakenSeconds: 95 + setNumber * 18,
+            },
+          });
+
+          if (setNumber === Math.min(4, templateExercise.sets)) {
+            const value = Number((set.weightKg * (1 + set.repsCompleted / 30)).toFixed(2));
+            await prisma.personalRecord.upsert({
+              where: {
+                userId_exerciseId_prType: {
+                  userId: user.userId,
+                  exerciseId: templateExercise.exerciseId,
+                  prType: "estimated_1rm",
+                },
+              },
+              update: { value, setId: set.setId, achievedAt: set.loggedAt },
+              create: {
+                userId: user.userId,
+                exerciseId: templateExercise.exerciseId,
+                prType: "estimated_1rm",
+                value,
+                setId: set.setId,
+                achievedAt: set.loggedAt,
+              },
+            });
+          }
+        }
+      }
+
+      await prisma.algorithmAdjustment.create({
+        data: {
+          userId: user.userId,
+          sessionId: session.sessionId,
+          exerciseId: dayTemplate.templateExercises[0]!.exerciseId,
+          adjustmentType: sessionIndex === 0 ? "load_increase" : sessionIndex === 1 ? "maintain" : "set_reduction",
+          oldValue: { averageRir: sessionIndex === 0 ? 3.2 : sessionIndex === 1 ? 2.1 : 0.8, targetRir: 2 },
+          newValue: { loadChangePercent: sessionIndex === 0 ? 2.5 : 0, setChange: sessionIndex === 2 ? -1 : 0 },
+          reason:
+            sessionIndex === 0
+              ? "Top sets moved above target RIR; increase load next exposure."
+              : sessionIndex === 1
+                ? "Execution matched the target zone; hold progression."
+                : "Fatigue exceeded target RIR; pull one set next week.",
+        },
+      });
+    }
+
+    const muscles = ["chest", "lats", "quads", "hamstrings", "side delts", "upper back"];
+    await prisma.muscleGroupVolume.createMany({
+      data: muscles.map((muscleGroup, index) => ({
+        userId: user.userId,
+        userMesoId: userMeso.userMesoId,
+        muscleGroup,
+        weekNumber: currentWeek,
+        plannedSets: 8 + index,
+        completedSets: 7 + index + (trainingOffset % 2),
+        avgRir: Number((1.4 + index * 0.25).toFixed(1)),
+        stimulusScore: Number(((7 + index) * (3.4 - index * 0.12)).toFixed(1)),
+        recommendedSetsNextWeek: 8 + index + (index % 2 === 0 ? 1 : 0),
+      })),
     });
   }
 
-  const userMeso = await prisma.userMesocycle.create({
-    data: {
-      userId: premium.userId,
-      templateId: hypertrophyTemplate.templateId,
-      startDate: subDays(new Date(), 9),
-      projectedEndDate: addDays(new Date(), 33),
-      status: "active",
-      currentWeek: 2,
-      totalWeeks: 6,
-    },
-  });
-
-  const dayTemplate = await prisma.workoutDayTemplate.findFirst({
-    where: { week: { templateId: hypertrophyTemplate.templateId, weekNumber: 1 } },
-    include: { templateExercises: { include: { exercise: true }, orderBy: { sortOrder: "asc" } } },
-  });
-  const session = await prisma.workoutSession.create({
-    data: {
-      userId: premium.userId,
-      templateId: hypertrophyTemplate.templateId,
-      dayTemplateId: dayTemplate!.dayTemplateId,
-      mesocycleWeek: 1,
-      status: "completed",
-      startedAt: subDays(new Date(), 2),
-      completedAt: subDays(new Date(), 2),
-      durationSeconds: 4320,
-      rpeOverall: 8,
-      notes: "Strong pressing day.",
-    },
-  });
-  for (const templateExercise of dayTemplate!.templateExercises.slice(0, 4)) {
-    for (let setNumber = 1; setNumber <= 3; setNumber++) {
-      const set = await prisma.sessionSet.create({
-        data: {
-          sessionId: session.sessionId,
-          exerciseId: templateExercise.exerciseId,
-          setNumber,
-          repsCompleted: 8 + setNumber,
-          weightKg: 40 + setNumber * 5 + templateExercise.sortOrder * 7,
-          rirActual: 2,
-          rpeActual: 8,
-          restTakenSeconds: 130,
-        },
-      });
-      if (setNumber === 3) {
-        await prisma.personalRecord.upsert({
-          where: {
-            userId_exerciseId_prType: {
-              userId: premium.userId,
-              exerciseId: templateExercise.exerciseId,
-              prType: "estimated_1rm",
-            },
-          },
-          update: { value: set.weightKg * (1 + set.repsCompleted / 30), setId: set.setId },
-          create: {
-            userId: premium.userId,
-            exerciseId: templateExercise.exerciseId,
-            prType: "estimated_1rm",
-            value: set.weightKg * (1 + set.repsCompleted / 30),
-            setId: set.setId,
-          },
-        });
-      }
-    }
-  }
-
-  await prisma.muscleGroupVolume.createMany({
-    data: [
-      { userId: premium.userId, userMesoId: userMeso.userMesoId, muscleGroup: "chest", weekNumber: 1, plannedSets: 12, completedSets: 12, avgRir: 2, stimulusScore: 36, recommendedSetsNextWeek: 13 },
-      { userId: premium.userId, userMesoId: userMeso.userMesoId, muscleGroup: "lats", weekNumber: 1, plannedSets: 10, completedSets: 9, avgRir: 3, stimulusScore: 18, recommendedSetsNextWeek: 11 },
-      { userId: premium.userId, userMesoId: userMeso.userMesoId, muscleGroup: "quads", weekNumber: 1, plannedSets: 14, completedSets: 14, avgRir: 1.5, stimulusScore: 49, recommendedSetsNextWeek: 13 },
-    ],
-  });
-  await prisma.algorithmAdjustment.create({
-    data: {
-      userId: premium.userId,
-      sessionId: session.sessionId,
-      exerciseId: byName.get("Barbell Bench Press")!.exerciseId,
-      adjustmentType: "load_increase",
-      oldValue: { averageRir: 3.5, targetRir: 2 },
-      newValue: { loadChangePercent: 2.5 },
-      reason: "Bench work moved faster than target RIR; add load next exposure.",
-    },
-  });
+  await seedAthleteDemo({ user: demo, template: beginnerTemplate, baseWeight: 78, targetCalories: 2300, proteinTarget: 160, carbsTarget: 245, fatTarget: 70, currentWeek: 2, trainingOffset: 0 });
+  await seedAthleteDemo({ user: premium, template: hypertrophyTemplate, baseWeight: 89, targetCalories: 2850, proteinTarget: 190, carbsTarget: 330, fatTarget: 80, currentWeek: 3, trainingOffset: 1 });
+  await seedAthleteDemo({ user: coach, template: hypertrophyTemplate, baseWeight: 84, targetCalories: 2600, proteinTarget: 180, carbsTarget: 290, fatTarget: 75, currentWeek: 4, trainingOffset: 2 });
+  await seedAthleteDemo({ user: admin, template: hypertrophyTemplate, baseWeight: 92, targetCalories: 3000, proteinTarget: 205, carbsTarget: 350, fatTarget: 85, currentWeek: 5, trainingOffset: 3 });
 
   await prisma.coachClientRelationship.create({
     data: {
@@ -446,12 +530,42 @@ async function main() {
       accessMetrics: true,
     },
   });
+  await prisma.coachClientRelationship.create({
+    data: {
+      coachUserId: coach.userId,
+      clientUserId: demo.userId,
+      status: "active",
+      clientConsent: true,
+      accessNutrition: true,
+      accessWorkouts: true,
+      accessMetrics: false,
+    },
+  });
+  await prisma.coachClientRelationship.create({
+    data: {
+      coachUserId: coach.userId,
+      clientUserId: admin.userId,
+      status: "pending",
+      clientConsent: false,
+      accessNutrition: false,
+      accessWorkouts: false,
+      accessMetrics: false,
+    },
+  });
   await prisma.coachNote.create({
     data: {
       coachUserId: coach.userId,
       clientUserId: premium.userId,
       content: "Keep chest volume stable; recovery markers look strong.",
       isPrivate: true,
+    },
+  });
+  await prisma.coachNote.create({
+    data: {
+      coachUserId: coach.userId,
+      clientUserId: demo.userId,
+      content: "Free athlete is cleared for basic full-body progression; metric access is intentionally withheld.",
+      isPrivate: false,
     },
   });
 }

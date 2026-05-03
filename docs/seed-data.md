@@ -7,6 +7,19 @@
 - `coach@ironforge.dev` / `password123` / `coach`
 - `admin@ironforge.dev` / `password123` / `admin`
 
+Each account is seeded as a fully populated athlete, so the app does not feel empty when switching roles. Every seeded user has:
+
+- Nutrition targets
+- Today meal logs
+- Historical nutrition logs
+- Body metric trend data
+- An active mesocycle
+- Completed workout sessions
+- Session sets
+- Estimated 1RM personal records
+- Muscle group volume
+- Algorithm adjustment recommendations
+
 ## Roles
 
 `free_user`, `premium_user`, `coach`, `content_creator`, `moderator`, `admin`.
@@ -32,4 +45,11 @@ Each template includes weeks, day templates, and exercise prescriptions with set
 
 ## Demo Workflow Data
 
-The premium user receives nutrition targets, body metrics over time, meal logs, an active mesocycle, a completed workout session with sets, personal records, muscle group volume, and algorithm adjustments. The coach user has an active consented relationship with the premium user and a private coach note.
+All seeded users receive nutrition targets, body metrics over time, meal logs, active mesocycles, completed workout sessions with sets, personal records, muscle group volume, and algorithm adjustments.
+
+The coach user has:
+
+- An active fully consented relationship with the premium user.
+- An active partially consented relationship with the free demo user.
+- A pending non-consented relationship with the admin user.
+- Coach notes for seeded clients.

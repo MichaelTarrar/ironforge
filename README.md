@@ -80,6 +80,8 @@ Endpoint verification performed locally against the built server: login, dashboa
 - `docs/schema.md`: full schema reference.
 - `docs/api.md`: route, permission, request, and response guide.
 - `docs/seed-data.md`: seeded roles, users, templates, foods, and exercises.
+- `docs/manual-testing.md`: first-time tester walkthrough covering UI flows, permissions, expected behavior, and failure checks.
+- `DEPLOYMENT.md`: Vercel + Neon deployment steps.
 
 ## Auth Note
 
