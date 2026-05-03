@@ -1,0 +1,388 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  userId                String                    @id @default(uuid()) @db.Uuid
+  email                 String                    @unique
+  username              String                    @unique
+  passwordHash          String
+  displayName           String
+  avatarUrl             String?
+  dateOfBirth           DateTime?                 @db.Timestamptz
+  biologicalSex         String?
+  heightCm              Float?
+  unitsPreference       String                    @default("metric")
+  timezone              String                    @default("UTC")
+  subscriptionStatus    String                    @default("free")
+  subscriptionExpiresAt DateTime?                 @db.Timestamptz
+  onboardingCompleted   Boolean                   @default(false)
+  isActive              Boolean                   @default(true)
+  createdAt             DateTime                  @default(now()) @db.Timestamptz
+  updatedAt             DateTime                  @updatedAt @db.Timestamptz
+  userRoles             UserRole[]                @relation("UserRoles")
+  assignedRoles         UserRole[]                @relation("AssignedRoles")
+  athleteProfile        AthleteProfile?
+  bodyMetrics           BodyMetric[]
+  foodsCreated          FoodItem[]                @relation("FoodCreated")
+  nutritionTargets      NutritionTarget[]
+  nutritionLogs         DailyNutritionLog[]
+  exercisesCreated      Exercise[]                @relation("ExerciseCreated")
+  templatesCreated      MesocycleTemplate[]       @relation("TemplateCreated")
+  workoutSessions       WorkoutSession[]
+  personalRecords       PersonalRecord[]
+  userMesocycles        UserMesocycle[]
+  muscleGroupVolumes    MuscleGroupVolume[]
+  algorithmAdjustments  AlgorithmAdjustment[]
+  coachingClients       CoachClientRelationship[] @relation("CoachRelationships")
+  coachedBy             CoachClientRelationship[] @relation("ClientRelationships")
+  coachNotesWritten     CoachNote[]               @relation("CoachNotesWritten")
+  coachNotesReceived    CoachNote[]               @relation("CoachNotesReceived")
+}
+
+model Role {
+  roleId          Int              @id @default(autoincrement())
+  roleName        String           @unique
+  description     String?
+  isSystemRole    Boolean          @default(true)
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+}
+
+model Permission {
+  permissionId    Int              @id @default(autoincrement())
+  permissionKey   String           @unique
+  resource        String
+  action          String
+  description     String?
+  rolePermissions RolePermission[]
+}
+
+model UserRole {
+  userId     String    @db.Uuid
+  roleId     Int
+  assignedBy String?   @db.Uuid
+  assignedAt DateTime  @default(now()) @db.Timestamptz
+  expiresAt  DateTime? @db.Timestamptz
+  user       User      @relation("UserRoles", fields: [userId], references: [userId], onDelete: Cascade)
+  role       Role      @relation(fields: [roleId], references: [roleId], onDelete: Cascade)
+  assigner   User?     @relation("AssignedRoles", fields: [assignedBy], references: [userId], onDelete: SetNull)
+
+  @@id([userId, roleId])
+  @@index([userId])
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId Int
+  role         Role       @relation(fields: [roleId], references: [roleId], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [permissionId], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model AthleteProfile {
+  profileId            String   @id @default(uuid()) @db.Uuid
+  userId               String   @unique @db.Uuid
+  trainingAgeYears     Float    @default(0)
+  primaryGoal          String   @default("hypertrophy")
+  experienceLevel      String   @default("beginner")
+  injuryNotes          String?
+  availableDaysPerWeek Int      @default(4)
+  availableEquipment   String[] @default([])
+  updatedAt            DateTime @updatedAt @db.Timestamptz
+  user                 User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+}
+
+model BodyMetric {
+  metricId   String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  recordedAt DateTime @db.Timestamptz
+  weightKg   Float?
+  bodyFatPct Float?
+  leanMassKg Float?
+  waistCm    Float?
+  notes      String?
+  source     String   @default("manual")
+  user       User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([userId, recordedAt])
+  @@index([userId, recordedAt])
+}
+
+model FoodItem {
+  foodId         String              @id @default(uuid()) @db.Uuid
+  name           String
+  brand          String?
+  barcode        String?             @unique
+  servingSizeG   Float               @default(100)
+  calories       Float
+  proteinG       Float
+  carbohydratesG Float
+  fatG           Float
+  fiberG         Float?
+  sugarG         Float?
+  sodiumMg       Float?
+  isVerified     Boolean             @default(false)
+  isPublic       Boolean             @default(true)
+  createdBy      String?             @db.Uuid
+  dataSource     String              @default("seed")
+  createdAt      DateTime            @default(now()) @db.Timestamptz
+  creator        User?               @relation("FoodCreated", fields: [createdBy], references: [userId], onDelete: SetNull)
+  nutritionLogs  DailyNutritionLog[]
+
+  @@index([name])
+}
+
+model NutritionTarget {
+  targetId        String   @id @default(uuid()) @db.Uuid
+  userId          String   @db.Uuid
+  effectiveDate   DateTime @db.Date
+  caloriesTarget  Float
+  proteinGTarget  Float
+  carbsGTarget    Float
+  fatGTarget      Float
+  targetType      String   @default("maintenance")
+  user            User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([userId, effectiveDate])
+}
+
+model DailyNutritionLog {
+  logId          String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  logDate        DateTime @db.Date
+  mealSlot       String
+  foodId         String   @db.Uuid
+  quantityG      Float
+  caloriesLogged Float
+  proteinLogged  Float
+  carbsLogged    Float
+  fatLogged      Float
+  loggedAt       DateTime @default(now()) @db.Timestamptz
+  user           User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  food           FoodItem @relation(fields: [foodId], references: [foodId])
+
+  @@index([userId, logDate])
+  @@index([foodId])
+}
+
+model Exercise {
+  exerciseId        String             @id @default(uuid()) @db.Uuid
+  name              String
+  aliases           String[]           @default([])
+  primaryMuscle     String
+  secondaryMuscles  String[]           @default([])
+  equipment         String
+  movementPattern   String
+  isBilateral       Boolean            @default(true)
+  forceType         String
+  demoVideoUrl      String?
+  isPremium         Boolean            @default(false)
+  createdBy         String?            @db.Uuid
+  creator           User?              @relation("ExerciseCreated", fields: [createdBy], references: [userId], onDelete: SetNull)
+  templateExercises TemplateExercise[]
+  sessionSets       SessionSet[]
+  personalRecords   PersonalRecord[]
+  adjustments       AlgorithmAdjustment[]
+}
+
+model MesocycleTemplate {
+  templateId   String               @id @default(uuid()) @db.Uuid
+  name         String
+  description  String?
+  createdBy    String?              @db.Uuid
+  trainingGoal String
+  durationWeeks Int
+  daysPerWeek  Int
+  isPremium    Boolean              @default(false)
+  isPublic     Boolean              @default(true)
+  isRpOfficial Boolean              @default(false)
+  version      Int                  @default(1)
+  createdAt    DateTime             @default(now()) @db.Timestamptz
+  creator      User?                @relation("TemplateCreated", fields: [createdBy], references: [userId], onDelete: SetNull)
+  weeks        MesocycleWeek[]
+  userMesocycles UserMesocycle[]
+  sessions     WorkoutSession[]
+}
+
+model MesocycleWeek {
+  weekId         String               @id @default(uuid()) @db.Uuid
+  templateId     String               @db.Uuid
+  weekNumber     Int
+  weekType       String
+  volumeModifier Float                @default(1)
+  template       MesocycleTemplate    @relation(fields: [templateId], references: [templateId], onDelete: Cascade)
+  dayTemplates   WorkoutDayTemplate[]
+
+  @@unique([templateId, weekNumber])
+}
+
+model WorkoutDayTemplate {
+  dayTemplateId     String             @id @default(uuid()) @db.Uuid
+  weekId            String             @db.Uuid
+  dayNumber         Int
+  dayLabel          String
+  week              MesocycleWeek      @relation(fields: [weekId], references: [weekId], onDelete: Cascade)
+  templateExercises TemplateExercise[]
+  sessions          WorkoutSession[]
+
+  @@unique([weekId, dayNumber])
+}
+
+model TemplateExercise {
+  templateExerciseId String             @id @default(uuid()) @db.Uuid
+  dayTemplateId      String             @db.Uuid
+  exerciseId         String             @db.Uuid
+  sortOrder          Int
+  sets               Int
+  repsMin            Int
+  repsMax            Int
+  rirTarget          Float
+  restSecondsMin     Int
+  restSecondsMax     Int
+  techniqueNotes     String?
+  dayTemplate        WorkoutDayTemplate @relation(fields: [dayTemplateId], references: [dayTemplateId], onDelete: Cascade)
+  exercise           Exercise           @relation(fields: [exerciseId], references: [exerciseId])
+}
+
+model WorkoutSession {
+  sessionId       String               @id @default(uuid()) @db.Uuid
+  userId          String               @db.Uuid
+  templateId      String?              @db.Uuid
+  dayTemplateId   String?              @db.Uuid
+  mesocycleWeek   Int?
+  sessionType     String               @default("training")
+  status          String               @default("in_progress")
+  startedAt       DateTime             @default(now()) @db.Timestamptz
+  completedAt     DateTime?            @db.Timestamptz
+  durationSeconds Int?
+  rpeOverall      Float?
+  notes           String?
+  user            User                 @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  template        MesocycleTemplate?   @relation(fields: [templateId], references: [templateId], onDelete: SetNull)
+  dayTemplate     WorkoutDayTemplate?  @relation(fields: [dayTemplateId], references: [dayTemplateId], onDelete: SetNull)
+  sets            SessionSet[]
+  adjustments     AlgorithmAdjustment[]
+
+  @@index([userId, startedAt])
+}
+
+model SessionSet {
+  setId            String           @id @default(uuid()) @db.Uuid
+  sessionId        String           @db.Uuid
+  exerciseId       String           @db.Uuid
+  setNumber        Int
+  repsCompleted    Int
+  weightKg         Float
+  bodyweightKg     Float?
+  rirActual        Float?
+  rpeActual        Float?
+  durationSeconds  Int?
+  restTakenSeconds Int?
+  isWarmup         Boolean          @default(false)
+  loggedAt         DateTime         @default(now()) @db.Timestamptz
+  session          WorkoutSession   @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+  exercise         Exercise         @relation(fields: [exerciseId], references: [exerciseId])
+  personalRecords  PersonalRecord[]
+
+  @@index([sessionId])
+}
+
+model PersonalRecord {
+  prId       String      @id @default(uuid()) @db.Uuid
+  userId     String      @db.Uuid
+  exerciseId String      @db.Uuid
+  prType     String
+  value      Float
+  setId      String?     @db.Uuid
+  achievedAt DateTime    @default(now()) @db.Timestamptz
+  user       User        @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  exercise   Exercise    @relation(fields: [exerciseId], references: [exerciseId], onDelete: Cascade)
+  set        SessionSet? @relation(fields: [setId], references: [setId], onDelete: SetNull)
+
+  @@unique([userId, exerciseId, prType])
+  @@index([userId, exerciseId])
+}
+
+model UserMesocycle {
+  userMesoId       String              @id @default(uuid()) @db.Uuid
+  userId           String              @db.Uuid
+  templateId       String              @db.Uuid
+  startDate        DateTime            @db.Date
+  projectedEndDate DateTime            @db.Date
+  actualEndDate    DateTime?           @db.Date
+  status           String              @default("active")
+  currentWeek      Int                 @default(1)
+  totalWeeks       Int
+  user             User                @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  template         MesocycleTemplate   @relation(fields: [templateId], references: [templateId])
+  volumes          MuscleGroupVolume[]
+}
+
+model MuscleGroupVolume {
+  volumeId                 String        @id @default(uuid()) @db.Uuid
+  userId                   String        @db.Uuid
+  userMesoId               String        @db.Uuid
+  muscleGroup              String
+  weekNumber               Int
+  plannedSets              Int
+  completedSets            Int
+  avgRir                   Float?
+  stimulusScore            Float?
+  recommendedSetsNextWeek  Int?
+  user                     User          @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  userMesocycle            UserMesocycle @relation(fields: [userMesoId], references: [userMesoId], onDelete: Cascade)
+
+  @@unique([userId, userMesoId, muscleGroup, weekNumber])
+  @@index([userId, userMesoId, weekNumber])
+}
+
+model AlgorithmAdjustment {
+  adjustmentId  String          @id @default(uuid()) @db.Uuid
+  userId        String          @db.Uuid
+  sessionId     String?         @db.Uuid
+  exerciseId    String?         @db.Uuid
+  adjustmentType String
+  oldValue      Json
+  newValue      Json
+  reason        String
+  appliedAt     DateTime        @default(now()) @db.Timestamptz
+  user          User            @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  session       WorkoutSession? @relation(fields: [sessionId], references: [sessionId], onDelete: SetNull)
+  exercise      Exercise?       @relation(fields: [exerciseId], references: [exerciseId], onDelete: SetNull)
+}
+
+model CoachClientRelationship {
+  relationshipId String   @id @default(uuid()) @db.Uuid
+  coachUserId    String   @db.Uuid
+  clientUserId   String   @db.Uuid
+  status         String   @default("active")
+  clientConsent  Boolean  @default(false)
+  accessNutrition Boolean @default(false)
+  accessWorkouts Boolean  @default(false)
+  accessMetrics  Boolean  @default(false)
+  startedAt      DateTime @default(now()) @db.Timestamptz
+  endedAt        DateTime? @db.Timestamptz
+  coach          User     @relation("CoachRelationships", fields: [coachUserId], references: [userId], onDelete: Cascade)
+  client         User     @relation("ClientRelationships", fields: [clientUserId], references: [userId], onDelete: Cascade)
+
+  @@unique([coachUserId, clientUserId])
+  @@index([coachUserId, status])
+}
+
+model CoachNote {
+  noteId       String   @id @default(uuid()) @db.Uuid
+  coachUserId  String   @db.Uuid
+  clientUserId String   @db.Uuid
+  content      String
+  isPrivate    Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz
+  coach        User     @relation("CoachNotesWritten", fields: [coachUserId], references: [userId], onDelete: Cascade)
+  client       User     @relation("CoachNotesReceived", fields: [clientUserId], references: [userId], onDelete: Cascade)
+}

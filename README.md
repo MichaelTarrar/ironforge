@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# IronForge AI Fitness Platform
 
-## Getting Started
+Enterprise-style fitness MVP built with Next.js App Router, TypeScript, Tailwind CSS, Prisma, PostgreSQL, JWT auth, Zod validation, React Hook Form, TanStack Query, Framer Motion, Lenis, lucide-react, and Recharts.
 
-First, run the development server:
+## What It Does
+
+- Registers users with a default `free_user` role and default `AthleteProfile`.
+- Authenticates with JWT plus bcrypt password hashing.
+- Resolves RBAC permissions before protected route operations.
+- Checks ownership or active coach-client consent before coach data access.
+- Logs foods with frozen calories/protein/carbs/fat at log time.
+- Starts mesocycles, starts sessions, logs sets, completes workouts, estimates PRs, and stores adaptive recommendations.
+- Ships demo roles, users, foods, exercises, mesocycle templates, workout data, body metrics, coach relationships, and admin access.
+
+## Setup
+
+```bash
+npm install
+npm run db:generate
+```
+
+Create the database if it does not exist:
+
+```bash
+psql -U postgres -d postgres -f scripts/init-db.sql
+```
+
+The app expects:
+
+```env
+DATABASE_URL="postgresql://postgres:Abdullah%4035202@localhost:5432/ironforge_fitness?schema=public"
+JWT_SECRET="replace-this-with-a-long-local-secret-for-development"
+NEXT_PUBLIC_APP_NAME="IronForge AI Fitness"
+```
+
+The secret-bearing `.env` file is ignored by git. `.env.example` documents the local values.
+
+## Database
+
+```bash
+npm run db:push
+npm run db:seed
+npm run db:studio
+```
+
+`db:push` syncs the Prisma schema. `db:seed` creates demo users, permissions, foods, exercises, training templates, body metrics, session history, PRs, and coach-client consent.
+
+## Run
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production-style check:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm run start -- -p 3002
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Demo Accounts
 
-## Learn More
+- `demo@ironforge.dev` / `password123` / `free_user`
+- `premium@ironforge.dev` / `password123` / `premium_user`
+- `coach@ironforge.dev` / `password123` / `coach`
+- `admin@ironforge.dev` / `password123` / `admin`
 
-To learn more about Next.js, take a look at the following resources:
+## Quality
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run lint
+npm run build
+npm run test:app
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Endpoint verification performed locally against the built server: login, dashboard, food search, meal logging, nutrition summary, session start, set logging, workout completion, and adaptive recommendation creation.
 
-## Deploy on Vercel
+## Docs
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `docs/schema.md`: full schema reference.
+- `docs/api.md`: route, permission, request, and response guide.
+- `docs/seed-data.md`: seeded roles, users, templates, foods, and exercises.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Auth Note
+
+The API sets an httpOnly development cookie and returns the JWT. The UI stores the token in localStorage for simple local testing; production should rely on httpOnly cookies and CSRF-aware mutations.
