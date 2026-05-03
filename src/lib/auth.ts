@@ -7,9 +7,12 @@ import { prisma } from "./prisma";
 export type AuthPayload = {
   userId: string;
   email: string;
+  roles?: string[];
+  permissions?: string[];
+  subscriptionStatus?: string;
 };
 
-const cookieName = "ironforge_token";
+export const authCookieName = "ironforge_token";
 
 function secret() {
   const value = process.env.JWT_SECRET;
@@ -36,7 +39,7 @@ export function verifyToken(token: string) {
 export async function getTokenFromRequest(request: NextRequest) {
   const bearer = request.headers.get("authorization");
   if (bearer?.startsWith("Bearer ")) return bearer.slice(7);
-  return request.cookies.get(cookieName)?.value;
+  return request.cookies.get(authCookieName)?.value;
 }
 
 export async function getCurrentUser(request: NextRequest) {
@@ -62,11 +65,22 @@ export async function getCurrentUser(request: NextRequest) {
 
 export async function setAuthCookie(token: string) {
   const store = await cookies();
-  store.set(cookieName, token, {
+  store.set(authCookieName, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
+  });
+}
+
+export async function clearAuthCookie() {
+  const store = await cookies();
+  store.set(authCookieName, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
   });
 }

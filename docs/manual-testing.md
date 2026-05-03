@@ -378,6 +378,10 @@ Expected:
 Failure checks:
 
 - Login as coach or premium and open `/admin`: API should return `403`.
+- Direct page route protection should also block it:
+  - anonymous `/admin` redirects to `/login?next=%2Fadmin`
+  - premium `/admin` redirects to `/dashboard?blocked=%2Fadmin`
+  - admin `/admin` returns `200`
 
 ## 14. Schema Page
 

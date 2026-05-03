@@ -3,22 +3,42 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Activity, BarChart3, Dumbbell, LayoutDashboard, Shield, Soup, Users } from "lucide-react";
+import * as React from "react";
+import { appNavItems, visibleNavItems, type AccessSession } from "@/lib/access-control";
+import { api } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 
-const nav = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/nutrition", label: "Nutrition", icon: Soup },
-  { href: "/training", label: "Training", icon: Dumbbell },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/coach", label: "Coach", icon: Users },
-  { href: "/admin", label: "Admin", icon: Shield },
-  { href: "/schema", label: "Schema", icon: Activity },
-];
+const iconByHref = {
+  "/dashboard": LayoutDashboard,
+  "/nutrition": Soup,
+  "/training": Dumbbell,
+  "/analytics": BarChart3,
+  "/coach": Users,
+  "/admin": Shield,
+  "/schema": Activity,
+};
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [session, setSession] = React.useState<AccessSession | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    api<{ user: AccessSession; permissions: string[] }>("/api/auth/me")
+      .then((data) => {
+        if (active) setSession({ ...data.user, permissions: data.permissions });
+      })
+      .catch(() => {
+        if (active) setSession(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const nav = session ? visibleNavItems(session) : appNavItems.filter((item) => item.href === "/dashboard");
   return (
     <div className="forge-bg min-h-screen">
       <aside className="fixed left-0 top-0 hidden h-screen w-64 border-r border-white/10 bg-black/35 p-5 backdrop-blur-xl lg:block">
@@ -31,23 +51,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <nav className="space-y-2">
           {nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm text-zinc-400 transition hover:bg-white/8 hover:text-white",
-                pathname.startsWith(item.href) && "bg-white/10 text-white",
-              )}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </Link>
+            <NavLink key={item.href} item={item} active={pathname.startsWith(item.href)} />
           ))}
         </nav>
         <Button
           variant="secondary"
           className="absolute bottom-5 left-5 right-5"
-          onClick={() => {
+          onClick={async () => {
+            await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
             localStorage.removeItem("ironforge_token");
             router.push("/login");
           }}
@@ -59,5 +70,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8">{children}</div>
       </main>
     </div>
+  );
+}
+
+function NavLink({
+  item,
+  active,
+}: {
+  item: { href: string; label: string };
+  active: boolean;
+}) {
+  const Icon = iconByHref[item.href as keyof typeof iconByHref] ?? LayoutDashboard;
+  return (
+    <Link
+      href={item.href}
+      className={cn(
+        "flex items-center gap-3 rounded-md px-3 py-2 text-sm text-zinc-400 transition hover:bg-white/8 hover:text-white",
+        active && "bg-white/10 text-white",
+      )}
+    >
+      <Icon className="h-4 w-4" />
+      {item.label}
+    </Link>
   );
 }

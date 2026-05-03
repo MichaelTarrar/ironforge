@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { fail, ok, parseJson } from "@/lib/api";
 import { hashPassword, issueToken, setAuthCookie } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveUserPermissions } from "@/lib/permissions";
 import { createDefaultFreeSubscription } from "@/lib/subscriptions";
 import { registerSchema } from "@/lib/validators";
 
@@ -38,9 +39,16 @@ export async function POST(request: NextRequest) {
       select: { userId: true, email: true, username: true, displayName: true, onboardingCompleted: true },
     });
     await createDefaultFreeSubscription(user.userId);
-    const token = issueToken({ userId: user.userId, email: user.email });
+    const permissions = await resolveUserPermissions(user.userId);
+    const token = issueToken({
+      userId: user.userId,
+      email: user.email,
+      permissions: [...permissions],
+      roles: ["free_user"],
+      subscriptionStatus: "free",
+    });
     await setAuthCookie(token);
-    return ok({ token, user }, 201);
+    return ok({ token, user, permissions: [...permissions], roles: ["free_user"] }, 201);
   } catch (error) {
     return fail(error);
   }

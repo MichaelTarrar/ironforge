@@ -16,6 +16,16 @@ This file explains where role access, subscription plans, and admin controls are
   - `guard(request, permissionKey)` blocks protected operations.
   - `ensureOwnResourceOrCoachConsent(...)` handles ownership/coach-client consent.
 
+- `src/proxy.ts`
+  - Next.js route proxy that protects page routes before render.
+  - Anonymous users visiting protected pages are redirected to `/login?next=...`.
+  - Logged-in users without the route permission are redirected to `/dashboard?blocked=...`.
+  - The proxy reads the httpOnly JWT cookie and verifies the HS256 signature with `JWT_SECRET`.
+
+- `src/lib/access-control.ts`
+  - Shared route permission map for proxy and sidebar visibility.
+  - `visibleNavItems(session)` hides irrelevant sidebar routes.
+
 - `src/lib/subscriptions.ts`
   - `planRoleAccess` maps each plan to allowed roles.
   - `allowedRolesForPlan(planKey)` returns UI/backend role choices.
@@ -69,9 +79,17 @@ This project enforces row-level access in the Next.js API layer rather than Post
 
 Rules:
 
+- `src/proxy.ts` prevents unauthorized page rendering for `/dashboard`, `/nutrition`, `/training`, `/analytics`, `/coach`, `/admin`, and `/schema`.
 - Admin-only routes require `admin:view_all_users` or `admin:assign_roles`.
 - Personal data routes query by authenticated `userId`.
 - Coach routes require both coach permissions and active consent flags.
 - Subscription upgrades work by changing roles; the next login or `/api/auth/me` call resolves the new permissions from the database.
+- `AppShell` calls `/api/auth/me` and hides navigation items that the user does not have permission to access.
 
 If true PostgreSQL RLS is added later, mirror these same ownership, admin, and coach-consent rules at the database policy layer.
+
+## Verified Route Behavior
+
+- Anonymous `GET /admin` -> `307 /login?next=%2Fadmin`
+- Premium user `GET /admin` -> `307 /dashboard?blocked=%2Fadmin`
+- Admin user `GET /admin` -> `200`

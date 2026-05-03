@@ -2,6 +2,8 @@
 
 All protected routes perform authentication, permission resolution, route guard, and ownership/coach-consent checks where relevant.
 
+Page routes are also protected by `src/proxy.ts`. The proxy redirects anonymous users to `/login` and redirects authenticated users without the required route permission back to `/dashboard`.
+
 | Method | Route | Permission | Body / Query | Response |
 | --- | --- | --- | --- | --- |
 | POST | `/api/auth/register` | public | email, username, password, displayName | token, user |

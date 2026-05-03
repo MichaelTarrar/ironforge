@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { fail, ok, parseJson } from "@/lib/api";
 import { comparePassword, issueToken, setAuthCookie } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveUserPermissions } from "@/lib/permissions";
 import { loginSchema } from "@/lib/validators";
 
 export async function POST(request: NextRequest) {
@@ -11,7 +12,17 @@ export async function POST(request: NextRequest) {
     if (!user || !(await comparePassword(input.password, user.passwordHash))) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
     }
-    const token = issueToken({ userId: user.userId, email: user.email });
+    const [permissions, roles] = await Promise.all([
+      resolveUserPermissions(user.userId),
+      prisma.userRole.findMany({ where: { userId: user.userId }, include: { role: true } }),
+    ]);
+    const token = issueToken({
+      userId: user.userId,
+      email: user.email,
+      permissions: [...permissions],
+      roles: roles.map((entry) => entry.role.roleName),
+      subscriptionStatus: user.subscriptionStatus,
+    });
     await setAuthCookie(token);
     return ok({
       token,
@@ -21,7 +32,10 @@ export async function POST(request: NextRequest) {
         username: user.username,
         displayName: user.displayName,
         onboardingCompleted: user.onboardingCompleted,
+        subscriptionStatus: user.subscriptionStatus,
       },
+      permissions: [...permissions],
+      roles: roles.map((entry) => entry.role.roleName),
     });
   } catch (error) {
     return fail(error);
