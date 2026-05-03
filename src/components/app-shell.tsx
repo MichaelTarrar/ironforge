@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, Dumbbell, LayoutDashboard, Shield, Soup, Users } from "lucide-react";
+import { Activity, BarChart3, ClipboardCheck, Dumbbell, LayoutDashboard, Shield, Soup, Users, Utensils } from "lucide-react";
 import * as React from "react";
 import { appNavItems, visibleNavItems, type AccessSession } from "@/lib/access-control";
 import { api } from "@/lib/client-api";
@@ -13,6 +13,8 @@ const iconByHref = {
   "/dashboard": LayoutDashboard,
   "/nutrition": Soup,
   "/training": Dumbbell,
+  "/assigned-exercises": ClipboardCheck,
+  "/assigned-diet": Utensils,
   "/analytics": BarChart3,
   "/coach": Users,
   "/admin": Shield,

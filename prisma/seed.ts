@@ -187,6 +187,8 @@ const exercises = [
 
 async function main() {
   await prisma.coachNote.deleteMany();
+  await prisma.coachAssignedTask.deleteMany();
+  await prisma.subscriptionApprovalRequest.deleteMany();
   await prisma.coachClientRelationship.deleteMany();
   await prisma.algorithmAdjustment.deleteMany();
   await prisma.muscleGroupVolume.deleteMany();
@@ -641,6 +643,42 @@ async function main() {
       clientUserId: demo.userId,
       content: "Free athlete is cleared for basic full-body progression; metric access is intentionally withheld.",
       isPrivate: false,
+    },
+  });
+  await prisma.coachAssignedTask.createMany({
+    data: [
+      {
+        assignedByUserId: coach.userId,
+        clientUserId: premium.userId,
+        taskType: "exercise",
+        title: "Upper session focus",
+        description: "Bench press, lat pulldown, incline dumbbell press, and lateral raises. Mark done after the full session.",
+        details: { sets: 14, targetRir: 2, priority: "progressive overload" },
+        status: "assigned",
+        dueAt: addDays(new Date(), 2),
+      },
+      {
+        assignedByUserId: coach.userId,
+        clientUserId: premium.userId,
+        taskType: "diet",
+        title: "High-protein training day",
+        description: "Hit 190g protein and keep carbs around the workout window.",
+        details: { calories: 2850, protein: 190, carbs: 330, fat: 80 },
+        status: "assigned",
+        dueAt: addDays(new Date(), 1),
+      },
+    ],
+  });
+  await prisma.subscriptionApprovalRequest.create({
+    data: {
+      userId: demo.userId,
+      planKey: "premium",
+      status: "pending",
+      cardName: "Demo Free Athlete",
+      cardBrand: "Visa",
+      cardLast4: "4242",
+      billingEmail: demo.email,
+      amountCents: 1900,
     },
   });
 }

@@ -44,6 +44,10 @@ model User {
   coachNotesWritten     CoachNote[]               @relation("CoachNotesWritten")
   coachNotesReceived    CoachNote[]               @relation("CoachNotesReceived")
   subscriptions          UserSubscription[]
+  subscriptionRequests   SubscriptionApprovalRequest[] @relation("SubscriptionRequests")
+  reviewedSubscriptionRequests SubscriptionApprovalRequest[] @relation("ReviewedSubscriptionRequests")
+  assignedTasks          CoachAssignedTask[]       @relation("ClientAssignedTasks")
+  createdAssignedTasks   CoachAssignedTask[]       @relation("CoachAssignedTasks")
 }
 
 model Role {
@@ -419,4 +423,46 @@ model CoachNote {
   createdAt    DateTime @default(now()) @db.Timestamptz
   coach        User     @relation("CoachNotesWritten", fields: [coachUserId], references: [userId], onDelete: Cascade)
   client       User     @relation("CoachNotesReceived", fields: [clientUserId], references: [userId], onDelete: Cascade)
+}
+
+model SubscriptionApprovalRequest {
+  requestId     String   @id @default(uuid()) @db.Uuid
+  userId        String   @db.Uuid
+  planKey       String   @default("premium")
+  status        String   @default("pending")
+  cardName      String
+  cardBrand     String?
+  cardLast4     String
+  billingEmail  String?
+  amountCents   Int      @default(1900)
+  requestedAt   DateTime @default(now()) @db.Timestamptz
+  reviewedAt    DateTime? @db.Timestamptz
+  reviewedBy    String?  @db.Uuid
+  reviewNote    String?
+  user          User     @relation("SubscriptionRequests", fields: [userId], references: [userId], onDelete: Cascade)
+  reviewer      User?    @relation("ReviewedSubscriptionRequests", fields: [reviewedBy], references: [userId], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([status, requestedAt])
+}
+
+model CoachAssignedTask {
+  taskId          String   @id @default(uuid()) @db.Uuid
+  clientUserId    String   @db.Uuid
+  assignedByUserId String  @db.Uuid
+  taskType        String
+  title           String
+  description     String?
+  details         Json?
+  status          String   @default("assigned")
+  startsAt        DateTime @default(now()) @db.Timestamptz
+  dueAt           DateTime? @db.Timestamptz
+  completedAt     DateTime? @db.Timestamptz
+  createdAt       DateTime @default(now()) @db.Timestamptz
+  updatedAt       DateTime @updatedAt @db.Timestamptz
+  client          User     @relation("ClientAssignedTasks", fields: [clientUserId], references: [userId], onDelete: Cascade)
+  assignedBy      User     @relation("CoachAssignedTasks", fields: [assignedByUserId], references: [userId], onDelete: Cascade)
+
+  @@index([clientUserId, taskType, status])
+  @@index([assignedByUserId, taskType, status])
 }

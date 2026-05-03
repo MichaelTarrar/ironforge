@@ -10,36 +10,72 @@ import { adminUserCreateSchema } from "@/lib/validators";
 export async function GET(request: NextRequest) {
   const auth = await guard(request, "admin:view_all_users");
   if ("error" in auth) return auth.error;
-  const users = await prisma.user.findMany({
-    select: {
-      userId: true,
-      email: true,
-      username: true,
-      displayName: true,
-      subscriptionStatus: true,
-      subscriptionExpiresAt: true,
-      onboardingCompleted: true,
-      isActive: true,
-      createdAt: true,
-      userRoles: { include: { role: true } },
-      subscriptions: {
-        where: { status: "active" },
-        include: { plan: true },
-        orderBy: { startedAt: "desc" },
-        take: 1,
+  const page = Math.max(1, Number(request.nextUrl.searchParams.get("page") ?? 1));
+  const pageSize = Math.min(50, Math.max(5, Number(request.nextUrl.searchParams.get("pageSize") ?? 8)));
+  const query = request.nextUrl.searchParams.get("query")?.trim() ?? "";
+  const where = query
+    ? {
+        OR: [
+          { displayName: { contains: query, mode: "insensitive" as const } },
+          { username: { contains: query, mode: "insensitive" as const } },
+          { email: { contains: query, mode: "insensitive" as const } },
+          { subscriptionStatus: { contains: query, mode: "insensitive" as const } },
+        ],
+      }
+    : {};
+  const [users, total, allUsers, roles, plans] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      select: {
+        userId: true,
+        email: true,
+        username: true,
+        displayName: true,
+        subscriptionStatus: true,
+        subscriptionExpiresAt: true,
+        onboardingCompleted: true,
+        isActive: true,
+        createdAt: true,
+        userRoles: { include: { role: true } },
+        subscriptions: {
+          where: { status: "active" },
+          include: { plan: true },
+          orderBy: { startedAt: "desc" },
+          take: 1,
+        },
       },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-  const roles = await prisma.role.findMany({ orderBy: { roleName: "asc" } });
-  const plans = await prisma.subscriptionPlan.findMany({ where: { isActive: true }, orderBy: { tierRank: "asc" } });
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.user.count({ where }),
+    prisma.user.findMany({
+      select: { subscriptionStatus: true, isActive: true, userRoles: { include: { role: true } } },
+    }),
+    prisma.role.findMany({ orderBy: { roleName: "asc" } }),
+    prisma.subscriptionPlan.findMany({ where: { isActive: true }, orderBy: { tierRank: "asc" } }),
+  ]);
+  const stats = {
+    totalUsers: allUsers.length,
+    activeUsers: allUsers.filter((user) => user.isActive).length,
+    premiumUsers: allUsers.filter((user) => user.userRoles.some((entry) => entry.role.roleName === "premium_user")).length,
+    coaches: allUsers.filter((user) => user.userRoles.some((entry) => entry.role.roleName === "coach")).length,
+    admins: allUsers.filter((user) => user.userRoles.some((entry) => entry.role.roleName === "admin")).length,
+  };
   return ok({
     users,
     roles,
     plans: plans.map((plan) => ({
       ...plan,
-      allowedRoleNames: allowedRolesForPlan(plan.planKey),
-    })),
+        allowedRoleNames: allowedRolesForPlan(plan.planKey),
+      })),
+    stats,
+    pagination: {
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    },
   });
 }
 

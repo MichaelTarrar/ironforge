@@ -7,9 +7,26 @@ export async function GET(request: NextRequest) {
   const auth = await guard(request, "coach:manage_clients");
   if ("error" in auth) return auth.error;
   const clients = await prisma.coachClientRelationship.findMany({
-    where: { coachUserId: auth.user.userId },
-    include: { client: { include: { athleteProfile: true } } },
+    where: { coachUserId: auth.user.userId, status: "active" },
+    include: {
+      client: {
+        include: {
+          athleteProfile: true,
+          assignedTasks: {
+            where: { assignedByUserId: auth.user.userId },
+            orderBy: { createdAt: "desc" },
+            take: 10,
+          },
+        },
+      },
+    },
     orderBy: { startedAt: "desc" },
   });
-  return ok({ clients });
+  const stats = {
+    clients: clients.length,
+    exerciseTasks: clients.reduce((total, relationship) => total + relationship.client.assignedTasks.filter((task) => task.taskType === "exercise").length, 0),
+    dietTasks: clients.reduce((total, relationship) => total + relationship.client.assignedTasks.filter((task) => task.taskType === "diet").length, 0),
+    completedTasks: clients.reduce((total, relationship) => total + relationship.client.assignedTasks.filter((task) => task.status === "completed").length, 0),
+  };
+  return ok({ clients, stats });
 }

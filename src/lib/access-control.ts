@@ -11,6 +11,8 @@ export type AppRouteAccess = {
   label: string;
   permission?: string;
   authOnly?: boolean;
+  visibleForRoles?: string[];
+  hideForRoles?: string[];
 };
 
 export const protectedRouteAccess: AppRouteAccess[] = [
@@ -18,8 +20,11 @@ export const protectedRouteAccess: AppRouteAccess[] = [
   { href: "/nutrition", label: "Nutrition", permission: "nutrition:view_history" },
   { href: "/training/session", label: "Workout Session", permission: "workout:log_session" },
   { href: "/training", label: "Training", permission: "workout:access_basic" },
+  { href: "/assigned-exercises", label: "Assigned Exercises", authOnly: true },
+  { href: "/assigned-diet", label: "Assigned Diet", authOnly: true },
+  { href: "/payment", label: "Payment", authOnly: true },
   { href: "/analytics", label: "Analytics", permission: "workout:view_analytics" },
-  { href: "/coach", label: "Coach", permission: "coach:manage_clients" },
+  { href: "/coach", label: "Coach", authOnly: true },
   { href: "/admin", label: "Admin", permission: "admin:view_all_users" },
   { href: "/schema", label: "Schema", permission: "admin:view_all_users" },
 ];
@@ -28,8 +33,10 @@ export const appNavItems: AppRouteAccess[] = [
   { href: "/dashboard", label: "Dashboard", permission: "workout:access_basic" },
   { href: "/nutrition", label: "Nutrition", permission: "nutrition:view_history" },
   { href: "/training", label: "Training", permission: "workout:access_basic" },
+  { href: "/assigned-exercises", label: "Assigned Exercises", authOnly: true, hideForRoles: ["admin", "coach"] },
+  { href: "/assigned-diet", label: "Assigned Diet", authOnly: true, hideForRoles: ["admin", "coach"] },
   { href: "/analytics", label: "Analytics", permission: "workout:view_analytics" },
-  { href: "/coach", label: "Coach", permission: "coach:manage_clients" },
+  { href: "/coach", label: "Coach", authOnly: true, hideForRoles: ["admin"] },
   { href: "/admin", label: "Admin", permission: "admin:view_all_users" },
   { href: "/schema", label: "Schema", permission: "admin:view_all_users" },
 ];
@@ -46,5 +53,11 @@ export function routeAccessForPath(pathname: string) {
 }
 
 export function visibleNavItems(session: AccessSession | null | undefined) {
-  return appNavItems.filter((item) => hasPermission(session, item.permission));
+  const roles = session?.roles ?? [];
+  return appNavItems.filter((item) => {
+    if (!hasPermission(session, item.permission)) return false;
+    if (item.visibleForRoles?.length && !item.visibleForRoles.some((role) => roles.includes(role))) return false;
+    if (item.hideForRoles?.some((role) => roles.includes(role))) return false;
+    return true;
+  });
 }

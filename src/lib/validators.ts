@@ -52,6 +52,26 @@ export const foodSchema = z.object({
   sodiumMg: z.coerce.number().min(0).optional(),
 });
 
+export const exerciseSchema = z.object({
+  name: z.string().min(2),
+  aliases: z.array(z.string()).default([]),
+  primaryMuscle: z.string().min(2),
+  secondaryMuscles: z.array(z.string()).default([]),
+  equipment: z.string().min(2),
+  movementPattern: z.string().min(2),
+  isBilateral: z.boolean().default(true),
+  forceType: z.string().min(2),
+  demoVideoUrl: z.string().url().optional().or(z.literal("")),
+  isPremium: z.boolean().default(false),
+});
+
+export const adminContentSchema = z.object({
+  resource: z.enum(["food", "exercise"]),
+  id: z.string().optional(),
+  food: foodSchema.partial().optional(),
+  exercise: exerciseSchema.partial().optional(),
+});
+
 export const targetSchema = z.object({
   effectiveDate: z.string(),
   caloriesTarget: z.coerce.number().positive(),
@@ -109,6 +129,51 @@ export const coachNoteSchema = z.object({
   clientUserId: z.string().uuid(),
   content: z.string().min(2),
   isPrivate: z.boolean().default(true),
+});
+
+export const subscriptionRequestSchema = z.object({
+  planKey: z.string().default("premium"),
+  cardName: z.string().min(2).max(80),
+  cardNumber: z.string().regex(/^[0-9 ]{12,23}$/),
+  cardBrand: z.string().max(32).optional(),
+  expiry: z.string().min(4).max(9),
+  cvc: z.string().regex(/^[0-9]{3,4}$/),
+  billingEmail: z.email().optional(),
+});
+
+export const approvalDecisionSchema = z.object({
+  requestId: z.string().uuid(),
+  status: z.enum(["approved", "denied"]),
+  reviewNote: z.string().max(300).optional(),
+});
+
+export const adminCoachAssignmentSchema = z.object({
+  coachUserId: z.string().uuid(),
+  clientUserId: z.string().uuid(),
+  status: z.string().default("active"),
+  clientConsent: z.boolean().default(true),
+  accessNutrition: z.boolean().default(true),
+  accessWorkouts: z.boolean().default(true),
+  accessMetrics: z.boolean().default(true),
+});
+
+export const assignedTaskSchema = z.object({
+  clientUserId: z.string().uuid(),
+  taskType: z.enum(["exercise", "diet"]),
+  title: z.string().min(2).max(120),
+  description: z.string().max(1000).optional(),
+  details: z.record(z.string(), z.unknown()).optional(),
+  startsAt: z.string().optional(),
+  dueAt: z.string().optional(),
+});
+
+export const assignedTaskUpdateSchema = z.object({
+  status: z.enum(["assigned", "in_progress", "completed", "archived"]).optional(),
+  title: z.string().min(2).max(120).optional(),
+  description: z.string().max(1000).optional(),
+  details: z.record(z.string(), z.unknown()).optional(),
+  startsAt: z.string().optional(),
+  dueAt: z.string().optional().nullable(),
 });
 
 export const adminUserCreateSchema = z.object({
