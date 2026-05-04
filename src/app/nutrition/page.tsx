@@ -31,6 +31,7 @@ export default function NutritionPage() {
   const [foodEditId, setFoodEditId] = React.useState<string | null>(null);
   const [foodForm, setFoodForm] = React.useState(blankFood);
   const [editingLog, setEditingLog] = React.useState<any>(null);
+  const [logMacros, setLogMacros] = React.useState({ caloriesLogged: 0, proteinLogged: 0, carbsLogged: 0, fatLogged: 0 });
 
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<any>("/api/auth/me") });
   const foods = useQuery({ queryKey: ["foods", query], queryFn: () => api<any>(`/api/foods?query=${encodeURIComponent(query)}`) });
@@ -38,8 +39,12 @@ export default function NutritionPage() {
   const assigned = useQuery({ queryKey: ["assigned-plan", date], queryFn: () => api<any>(`/api/nutrition/assigned-plan?date=${date}`) });
 
   const computed = calculate(selected, quantityG);
+  React.useEffect(() => {
+    setLogMacros(computed);
+  }, [computed.caloriesLogged, computed.proteinLogged, computed.carbsLogged, computed.fatLogged]);
+
   const logMeal = useMutation({
-    mutationFn: () => api("/api/nutrition/logs", { method: "POST", body: JSON.stringify({ logDate: date, mealSlot, foodId: selected.foodId, quantityG, mealTime: mealTime || undefined, notes: notes || undefined }) }),
+    mutationFn: () => api("/api/nutrition/logs", { method: "POST", body: JSON.stringify({ logDate: date, mealSlot, foodId: selected.foodId, quantityG, ...logMacros, mealTime: mealTime || undefined, notes: notes || undefined }) }),
     onSuccess: () => refreshNutrition(queryClient),
   });
   const saveFood = useMutation({
@@ -80,6 +85,10 @@ export default function NutritionPage() {
         mealSlot: editingLog.mealSlot,
         foodId: editingLog.foodId,
         quantityG: Number(editingLog.quantityG),
+        caloriesLogged: Number(editingLog.caloriesLogged),
+        proteinLogged: Number(editingLog.proteinLogged),
+        carbsLogged: Number(editingLog.carbsLogged),
+        fatLogged: Number(editingLog.fatLogged),
         mealTime: editingLog.mealTime || undefined,
         notes: editingLog.notes || undefined,
       }),
@@ -121,6 +130,34 @@ export default function NutritionPage() {
     setFoodModal(true);
   }
 
+  function setQuantityAndRecalculate(value: number) {
+    setQuantityG(value);
+    setLogMacros(calculate(selected, value));
+  }
+
+  function openEditLog(log: any) {
+    setEditingLog({
+      ...log,
+      logDate: log.logDate.slice(0, 10),
+      caloriesLogged: Number(log.caloriesLogged ?? 0),
+      proteinLogged: Number(log.proteinLogged ?? 0),
+      carbsLogged: Number(log.carbsLogged ?? 0),
+      fatLogged: Number(log.fatLogged ?? 0),
+    });
+  }
+
+  function updateEditingQuantity(value: number) {
+    if (!editingLog) return;
+    const food = (foods.data?.foods ?? []).find((item: any) => item.foodId === editingLog.foodId) ?? editingLog.food;
+    setEditingLog({ ...editingLog, quantityG: value, ...calculate(food, value) });
+  }
+
+  function updateEditingFood(foodId: string) {
+    if (!editingLog) return;
+    const food = (foods.data?.foods ?? []).find((item: any) => item.foodId === foodId) ?? editingLog.food;
+    setEditingLog({ ...editingLog, foodId, food, ...calculate(food, Number(editingLog.quantityG)) });
+  }
+
   return (
     <AppShell>
       <Badge>Macro ledger</Badge>
@@ -129,97 +166,106 @@ export default function NutritionPage() {
 
       {plan ? <AssignedPlan plan={plan} assigned={assigned.data} completePlan={completePlan} /> : null}
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_0.8fr]">
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <CardTitle>Food search</CardTitle>
-              <Button variant="secondary" onClick={() => openFoodForm()}><Plus className="h-4 w-4" /> Add Custom Food</Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <label className="block text-sm font-medium text-zinc-200">
-              Search food database <span className="text-xs text-zinc-500">Optional</span>
-              <span className="mt-2 flex gap-2">
-                <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search food database or add custom food..." />
-                <Button size="icon" aria-label="Search foods"><Search className="h-4 w-4" /></Button>
-              </span>
-            </label>
-            <div className="grid gap-2">
-              {(foods.data?.foods ?? []).map((food: any) => {
-                const canEdit = food.createdBy === me.data?.user?.userId || canManagePublic;
-                return (
-                  <div key={food.foodId} className="rounded-md border border-white/10 bg-white/5 p-3">
-                    <button onClick={() => setSelected(food)} className="w-full text-left">
-                      <div className="flex justify-between gap-3"><span className="font-semibold">{food.name}</span><span className="text-sm text-zinc-400">{food.calories} kcal</span></div>
-                      <p className="text-sm text-zinc-500">{food.brand || "Custom"} - P {food.proteinG}g C {food.carbohydratesG}g F {food.fatG}g per {food.servingSizeG}g</p>
-                      <p className="mt-1 text-xs text-zinc-500">{food.isPublic ? "Seeded/public food" : "Personal custom food"} {food.isVerified ? "- Verified" : ""}</p>
-                    </button>
-                    {canEdit ? (
-                      <div className="mt-3 flex gap-2">
-                        <Button variant="secondary" size="sm" onClick={() => openFoodForm(food)}><Pencil className="h-4 w-4" /> Edit</Button>
-                        {!food.isPublic || roles.includes("admin") ? <Button variant="danger" size="sm" onClick={() => confirm(`Delete ${food.name}?`) && deleteFood.mutate(food.foodId)}><Trash2 className="h-4 w-4" /> Delete</Button> : null}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-              {!foods.data?.foods?.length ? <p className="rounded-md border border-white/10 bg-black/20 p-4 text-sm text-zinc-400">No foods found. Add a custom food to log it immediately.</p> : null}
-            </div>
-          </CardContent>
-        </Card>
+      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <CardTitle>Food search</CardTitle>
+                <Button variant="secondary" onClick={() => openFoodForm()}><Plus className="h-4 w-4" /> Add Custom Food</Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <label className="block text-sm font-medium text-zinc-200">
+                Search food database <span className="text-xs text-zinc-500">Optional</span>
+                <span className="mt-2 flex gap-2">
+                  <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search food database or add custom food..." />
+                  <Button size="icon" aria-label="Search foods"><Search className="h-4 w-4" /></Button>
+                </span>
+              </label>
+              <div className="grid max-h-[380px] gap-2 overflow-y-auto pr-1">
+                {(foods.data?.foods ?? []).map((food: any) => {
+                  const canEdit = food.createdBy === me.data?.user?.userId || canManagePublic;
+                  return (
+                    <div key={food.foodId} className="rounded-md border border-white/10 bg-white/5 p-3">
+                      <button onClick={() => { setSelected(food); setLogMacros(calculate(food, quantityG)); }} className="w-full text-left">
+                        <div className="flex justify-between gap-3"><span className="font-semibold">{food.name}</span><span className="text-sm text-zinc-400">{food.calories} kcal</span></div>
+                        <p className="text-sm text-zinc-500">{food.brand || "Custom"} - P {food.proteinG}g C {food.carbohydratesG}g F {food.fatG}g per {food.servingSizeG}g</p>
+                        <p className="mt-1 text-xs text-zinc-500">{food.isPublic ? "Seeded/public food" : "Personal custom food"} {food.isVerified ? "- Verified" : ""}</p>
+                      </button>
+                      {canEdit ? (
+                        <div className="mt-3 flex gap-2">
+                          <Button variant="secondary" size="sm" onClick={() => openFoodForm(food)}><Pencil className="h-4 w-4" /> Edit</Button>
+                          {!food.isPublic || roles.includes("admin") ? <Button variant="danger" size="sm" onClick={() => confirm(`Delete ${food.name}?`) && deleteFood.mutate(food.foodId)}><Trash2 className="h-4 w-4" /> Delete</Button> : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+                {foods.isLoading ? <p className="rounded-md border border-white/10 bg-black/20 p-4 text-sm text-zinc-400">Loading foods...</p> : null}
+                {!foods.isLoading && !foods.data?.foods?.length ? <p className="rounded-md border border-white/10 bg-black/20 p-4 text-sm text-zinc-400">No foods found. Add a custom food to log it immediately.</p> : null}
+              </div>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader><CardTitle>Log meal</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="rounded-md border border-white/10 bg-black/25 p-4">
-              <p className="text-sm text-zinc-400">Food item <span className="text-lime-200">Required</span></p>
-              <p className="mt-1 text-lg font-bold">{selected?.name ?? "Select a food item from search"}</p>
-            </div>
-            <Field label="Meal date" required><Input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></Field>
-            <Field label="Meal type / slot" required><Select value={mealSlot} onChange={setMealSlot} options={mealSlots} /></Field>
-            <Field label="Quantity eaten in grams" required><Input value={quantityG} onChange={(event) => setQuantityG(Number(event.target.value))} type="number" min={1} placeholder="150" /></Field>
-            <Field label="Meal time" helper="Optional"><Input type="time" value={mealTime} onChange={(event) => setMealTime(event.target.value)} /></Field>
-            <Field label="Notes" helper="Optional"><Input value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Sauce, prep notes, appetite, or context" /></Field>
-            <div className="grid gap-2 rounded-md border border-lime-300/20 bg-lime-300/10 p-3 text-sm text-lime-50 sm:grid-cols-2">
-              <p>Calories calculated: <b>{formatNumber(computed.caloriesLogged)} kcal</b></p>
-              <p>Protein calculated: <b>{formatNumber(computed.proteinLogged, 1)} g</b></p>
-              <p>Carbs calculated: <b>{formatNumber(computed.carbsLogged, 1)} g</b></p>
-              <p>Fat calculated: <b>{formatNumber(computed.fatLogged, 1)} g</b></p>
-            </div>
-            {logMeal.error ? <p className="text-sm text-red-200">{(logMeal.error as Error).message}</p> : null}
-            <Button disabled={!selected || logMeal.isPending} className="w-full" onClick={() => logMeal.mutate()}>
-              <Soup className="h-4 w-4" /> {logMeal.isPending ? "Logging..." : "Log food"}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+          <Card>
+            <CardHeader><CardTitle>Log meal</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="rounded-md border border-white/10 bg-black/25 p-4">
+                <p className="text-sm text-zinc-400">Food item <span className="text-lime-200">Required</span></p>
+                <p className="mt-1 text-lg font-bold">{selected?.name ?? "Select a food item from search"}</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Meal date" required><Input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></Field>
+                <Field label="Meal type / slot" required><Select value={mealSlot} onChange={setMealSlot} options={mealSlots} /></Field>
+                <Field label="Quantity eaten in grams" required><Input value={quantityG} onChange={(event) => setQuantityAndRecalculate(Number(event.target.value))} type="number" min={1} placeholder="150" /></Field>
+                <Field label="Meal time" helper="Optional"><Input type="time" value={mealTime} onChange={(event) => setMealTime(event.target.value)} /></Field>
+              </div>
+              <p className="text-xs leading-5 text-zinc-500">Macros are calculated from quantity but can be adjusted before saving.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Calculated calories (kcal)" required><Input type="number" min={0} value={logMacros.caloriesLogged} onChange={(event) => setLogMacros({ ...logMacros, caloriesLogged: Number(event.target.value) })} /></Field>
+                <Field label="Protein (g)" required><Input type="number" min={0} value={logMacros.proteinLogged} onChange={(event) => setLogMacros({ ...logMacros, proteinLogged: Number(event.target.value) })} /></Field>
+                <Field label="Carbohydrates (g)" required><Input type="number" min={0} value={logMacros.carbsLogged} onChange={(event) => setLogMacros({ ...logMacros, carbsLogged: Number(event.target.value) })} /></Field>
+                <Field label="Fat (g)" required><Input type="number" min={0} value={logMacros.fatLogged} onChange={(event) => setLogMacros({ ...logMacros, fatLogged: Number(event.target.value) })} /></Field>
+              </div>
+              <Field label="Notes" helper="Optional"><Input value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Sauce, prep notes, appetite, or context" /></Field>
+              {logMeal.error ? <p className="text-sm text-red-200">{(logMeal.error as Error).message}</p> : null}
+              {logMeal.isSuccess ? <p className="text-sm text-lime-200">Meal saved. Daily totals are updated.</p> : null}
+              <Button disabled={!selected || quantityG <= 0 || logMeal.isPending} className="w-full" onClick={() => logMeal.mutate()}>
+                <Soup className="h-4 w-4" /> {logMeal.isPending ? "Logging..." : "Log food"}
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[0.7fr_1.3fr]">
-        <Card>
-          <CardHeader><CardTitle>Daily totals</CardTitle></CardHeader>
-          <CardContent>
-            <MacroChart protein={totals.protein ?? 0} carbs={totals.carbs ?? 0} fat={totals.fat ?? 0} />
-            <p className="text-center text-2xl font-black">{formatNumber(totals.calories)} kcal</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Meal table</CardTitle></CardHeader>
-          <CardContent className="overflow-x-auto">
-            <Table>
-              <THead><TR><TH>Meal</TH><TH>Food</TH><TH>Qty (g)</TH><TH>Calories</TH><TH>Protein (g)</TH><TH>Actions</TH></TR></THead>
-              <TBody>
-                {(summary.data?.logs ?? []).map((log: any) => (
-                  <TR key={log.logId}>
-                    <TD>{log.mealSlot}<span className="block text-xs text-zinc-500">{log.mealTime || "time optional"}</span></TD>
-                    <TD>{log.food.name}</TD><TD>{formatNumber(log.quantityG, 1)}</TD><TD>{formatNumber(log.caloriesLogged)}</TD><TD>{formatNumber(log.proteinLogged, 1)}</TD>
-                    <TD className="space-x-2"><Button size="sm" variant="secondary" onClick={() => setEditingLog(log)}><Pencil className="h-4 w-4" /> Edit</Button><Button size="sm" variant="danger" onClick={() => confirm("Delete this meal log?") && deleteLog.mutate(log.logId)}><Trash2 className="h-4 w-4" /> Delete</Button></TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <div className="space-y-4 lg:sticky lg:top-5 lg:self-start">
+          <Card>
+            <CardHeader><CardTitle>Today&apos;s summary</CardTitle></CardHeader>
+            <CardContent>
+              <MacroChart protein={totals.protein ?? 0} carbs={totals.carbs ?? 0} fat={totals.fat ?? 0} />
+              <p className="text-center text-2xl font-black">{formatNumber(totals.calories)} kcal</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Today&apos;s logs</CardTitle></CardHeader>
+            <CardContent className="max-h-[460px] overflow-y-auto overflow-x-auto">
+              <Table>
+                <THead><TR><TH>Meal</TH><TH>Food</TH><TH>Qty (g)</TH><TH>kcal</TH><TH>Protein (g)</TH><TH>Actions</TH></TR></THead>
+                <TBody>
+                  {(summary.data?.logs ?? []).map((log: any) => (
+                    <TR key={log.logId}>
+                      <TD>{log.mealSlot}<span className="block text-xs text-zinc-500">{log.mealTime || "time optional"}</span></TD>
+                      <TD>{log.food.name}</TD><TD>{formatNumber(log.quantityG, 1)}</TD><TD>{formatNumber(log.caloriesLogged)}</TD><TD>{formatNumber(log.proteinLogged, 1)}</TD>
+                      <TD className="space-x-2"><Button size="sm" variant="secondary" onClick={() => openEditLog(log)}><Pencil className="h-4 w-4" /> Edit</Button><Button size="sm" variant="danger" onClick={() => confirm("Delete this meal log?") && deleteLog.mutate(log.logId)}><Trash2 className="h-4 w-4" /> Delete</Button></TD>
+                    </TR>
+                  ))}
+                  {summary.isLoading ? <TR><TD colSpan={6}>Loading logs...</TD></TR> : null}
+                  {!summary.isLoading && !(summary.data?.logs ?? []).length ? <TR><TD colSpan={6}>No meals logged for this date.</TD></TR> : null}
+                </TBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       <Dialog open={foodModal} onOpenChange={setFoodModal} title={foodEditId ? "Edit custom food" : "Add custom food"}>
@@ -243,13 +289,31 @@ export default function NutritionPage() {
       <Dialog open={Boolean(editingLog)} onOpenChange={(open) => !open && setEditingLog(null)} title="Edit logged meal">
         {editingLog ? (
           <div className="space-y-4">
-            <Field label="Meal date" required><Input type="date" value={editingLog.logDate.slice(0, 10)} onChange={(event) => setEditingLog({ ...editingLog, logDate: event.target.value })} /></Field>
-            <Field label="Meal type / slot" required><Select value={editingLog.mealSlot} onChange={(value) => setEditingLog({ ...editingLog, mealSlot: value })} options={mealSlots} /></Field>
-            <Field label="Quantity eaten in grams" required><Input type="number" value={editingLog.quantityG} onChange={(event) => setEditingLog({ ...editingLog, quantityG: Number(event.target.value) })} /></Field>
-            <Field label="Meal time" helper="Optional"><Input type="time" value={editingLog.mealTime ?? ""} onChange={(event) => setEditingLog({ ...editingLog, mealTime: event.target.value })} /></Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Meal date" required><Input type="date" value={editingLog.logDate.slice(0, 10)} onChange={(event) => setEditingLog({ ...editingLog, logDate: event.target.value })} /></Field>
+              <Field label="Meal type / slot" required><Select value={editingLog.mealSlot} onChange={(value) => setEditingLog({ ...editingLog, mealSlot: value })} options={mealSlots} /></Field>
+              <Field label="Food item" required>
+                <select className="h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white" value={editingLog.foodId} onChange={(event) => updateEditingFood(event.target.value)}>
+                  {[
+                    editingLog.food,
+                    ...(foods.data?.foods ?? []).filter((food: any) => food.foodId !== editingLog.foodId),
+                  ].filter(Boolean).map((food: any) => <option key={food.foodId} value={food.foodId}>{food.name}</option>)}
+                </select>
+              </Field>
+              <Field label="Quantity eaten in grams" required><Input type="number" min={1} value={editingLog.quantityG} onChange={(event) => updateEditingQuantity(Number(event.target.value))} /></Field>
+              <Field label="Meal time" helper="Optional"><Input type="time" value={editingLog.mealTime ?? ""} onChange={(event) => setEditingLog({ ...editingLog, mealTime: event.target.value })} /></Field>
+            </div>
+            <p className="text-xs leading-5 text-zinc-500">Macros are calculated from quantity but can be adjusted before saving.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Calculated calories (kcal)" required><Input type="number" min={0} value={editingLog.caloriesLogged} onChange={(event) => setEditingLog({ ...editingLog, caloriesLogged: Number(event.target.value) })} /></Field>
+              <Field label="Protein (g)" required><Input type="number" min={0} value={editingLog.proteinLogged} onChange={(event) => setEditingLog({ ...editingLog, proteinLogged: Number(event.target.value) })} /></Field>
+              <Field label="Carbohydrates (g)" required><Input type="number" min={0} value={editingLog.carbsLogged} onChange={(event) => setEditingLog({ ...editingLog, carbsLogged: Number(event.target.value) })} /></Field>
+              <Field label="Fat (g)" required><Input type="number" min={0} value={editingLog.fatLogged} onChange={(event) => setEditingLog({ ...editingLog, fatLogged: Number(event.target.value) })} /></Field>
+            </div>
             <Field label="Notes" helper="Optional"><Input value={editingLog.notes ?? ""} onChange={(event) => setEditingLog({ ...editingLog, notes: event.target.value })} /></Field>
             {updateLog.error ? <p className="text-sm text-red-200">{(updateLog.error as Error).message}</p> : null}
-            <Button disabled={updateLog.isPending} onClick={() => updateLog.mutate()}><CheckCircle2 className="h-4 w-4" /> Save log</Button>
+            {updateLog.isSuccess ? <p className="text-sm text-lime-200">Meal updated. Daily totals are refreshed.</p> : null}
+            <Button disabled={updateLog.isPending || Number(editingLog.quantityG) <= 0} onClick={() => updateLog.mutate()}><CheckCircle2 className="h-4 w-4" /> Save log</Button>
           </div>
         ) : null}
       </Dialog>
@@ -292,10 +356,10 @@ function calculate(food: any, quantityG: number) {
   if (!food || !quantityG) return { caloriesLogged: 0, proteinLogged: 0, carbsLogged: 0, fatLogged: 0 };
   const factor = quantityG / food.servingSizeG;
   return {
-    caloriesLogged: food.calories * factor,
-    proteinLogged: food.proteinG * factor,
-    carbsLogged: food.carbohydratesG * factor,
-    fatLogged: food.fatG * factor,
+    caloriesLogged: Number((food.calories * factor).toFixed(1)),
+    proteinLogged: Number((food.proteinG * factor).toFixed(1)),
+    carbsLogged: Number((food.carbohydratesG * factor).toFixed(1)),
+    fatLogged: Number((food.fatG * factor).toFixed(1)),
   };
 }
 

@@ -41,6 +41,16 @@ export default function DashboardPage() {
             <StatCard label="PRs" value={`${data.records?.length ?? 0}`} detail="tracked estimated 1RM records" icon={Trophy} />
           </div>
 
+          <Card>
+            <CardHeader><CardTitle>Plan details</CardTitle></CardHeader>
+            <CardContent className="grid gap-3 text-sm text-zinc-300 md:grid-cols-4">
+              <ReadOnly label="Current plan" value={data.subscription?.plan?.name ?? (data.user.subscriptionStatus === "free" ? "Free plan" : data.user.subscriptionStatus)} />
+              <ReadOnly label="Status" value={data.subscription?.status ?? data.user.subscriptionStatus ?? "free"} />
+              <ReadOnly label="Start date" value={data.subscription?.startedAt ? new Date(data.subscription.startedAt).toLocaleDateString() : "Not available"} />
+              <ReadOnly label="Expiry date" value={data.subscription?.currentPeriodEnd ? new Date(data.subscription.currentPeriodEnd).toLocaleDateString() : "No expiry set"} />
+            </CardContent>
+          </Card>
+
           <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
             <Card>
               <CardHeader><CardTitle>Bodyweight trend</CardTitle></CardHeader>
@@ -93,5 +103,14 @@ export default function DashboardPage() {
         </div>
       ) : null}
     </AppShell>
+  );
+}
+
+function ReadOnly({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs uppercase text-zinc-500">{label}</p>
+      <p className="mt-1 font-semibold text-white">{value || "Not set"}</p>
+    </div>
   );
 }

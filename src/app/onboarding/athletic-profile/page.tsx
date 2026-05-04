@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { api } from "@/lib/client-api";
 import { todayIso } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -62,6 +63,7 @@ export default function AthleticProfileOnboardingPage() {
   return (
     <main className="forge-bg min-h-screen px-4 py-10">
       <div className="mx-auto max-w-4xl">
+        <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Platform</Link>
         <Badge>Mandatory onboarding</Badge>
         <h1 className="mt-3 text-4xl font-black">Athletic profile</h1>
         <p className="mt-2 text-zinc-400">Complete these required fields before entering the dashboard. Today’s first body metric will be recorded for {todayIso()}.</p>

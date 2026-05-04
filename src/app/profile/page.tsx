@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Save } from "lucide-react";
+import { CheckCircle2, Circle, Plus, Save, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { TrendChart } from "@/components/charts";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api } from "@/lib/client-api";
+import { passwordRules } from "@/lib/validators";
 import { formatNumber, todayIso } from "@/lib/utils";
 
 export default function ProfilePage() {
@@ -19,6 +20,7 @@ export default function ProfilePage() {
   const metrics = useQuery({ queryKey: ["body-metrics"], queryFn: () => api<any>("/api/body-metrics") });
   const [profileForm, setProfileForm] = React.useState<Partial<Record<"displayName" | "biologicalSex" | "heightCm" | "primaryGoal" | "experienceLevel" | "availableDaysPerWeek" | "trainingAgeYears" | "injuryNotes" | "availableEquipment", string>>>({});
   const [metricForm, setMetricForm] = React.useState({ recordedAt: todayIso(), weightKg: "", bodyFatPct: "", waistCm: "", notes: "" });
+  const [passwordForm, setPasswordForm] = React.useState({ currentPassword: "", newPassword: "", confirmNewPassword: "" });
   const profileData = profile.data?.profile;
   const profileValues = {
     displayName: profileForm.displayName ?? profileData?.displayName ?? "",
@@ -62,12 +64,18 @@ export default function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
+  const changePassword = useMutation({
+    mutationFn: () => api("/api/profile/change-password", { method: "POST", body: JSON.stringify(passwordForm) }),
+    onSuccess: () => setPasswordForm({ currentPassword: "", newPassword: "", confirmNewPassword: "" }),
+  });
   const trend = (metrics.data?.metrics ?? []).map((metric: any) => ({ label: new Date(metric.recordedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: metric.weightKg }));
 
   return (
     <AppShell>
       <Badge>Account + athletic profile</Badge>
       <h1 className="mt-3 text-4xl font-black">Profile</h1>
+      <p className="mt-2 text-sm text-zinc-400">Manage your athlete profile, body metrics, subscription details, and account security.</p>
+      <PlanDetails profile={profileData} />
       <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_0.9fr]">
         <Card>
           <CardHeader><CardTitle>Account details</CardTitle></CardHeader>
@@ -123,7 +131,53 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-4">
+        <CardHeader><CardTitle><ShieldCheck className="mr-2 inline h-5 w-5 text-lime-200" />Change password</CardTitle></CardHeader>
+        <CardContent className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="space-y-4">
+            <Field label="Current password" required><Input type="password" autoComplete="current-password" value={passwordForm.currentPassword} onChange={(event) => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })} /></Field>
+            <Field label="New password" required><Input type="password" autoComplete="new-password" value={passwordForm.newPassword} onChange={(event) => setPasswordForm({ ...passwordForm, newPassword: event.target.value })} /></Field>
+            <Field label="Confirm new password" required><Input type="password" autoComplete="new-password" value={passwordForm.confirmNewPassword} onChange={(event) => setPasswordForm({ ...passwordForm, confirmNewPassword: event.target.value })} /></Field>
+            {passwordForm.confirmNewPassword && passwordForm.newPassword !== passwordForm.confirmNewPassword ? <p className="text-sm text-amber-100">Passwords do not match</p> : null}
+            {changePassword.error ? <p className="rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(changePassword.error as Error).message}</p> : null}
+            {changePassword.isSuccess ? <p className="rounded-md border border-lime-300/30 bg-lime-300/10 p-3 text-sm text-lime-200">Password updated successfully.</p> : null}
+            <Button disabled={!passwordForm.currentPassword || !passwordForm.newPassword || passwordForm.newPassword !== passwordForm.confirmNewPassword || changePassword.isPending} onClick={() => changePassword.mutate()}>
+              <Save className="h-4 w-4" /> {changePassword.isPending ? "Saving..." : "Update password"}
+            </Button>
+          </div>
+          <div className="rounded-md border border-white/10 bg-black/25 p-4">
+            <p className="text-sm font-semibold text-zinc-200">Password rules</p>
+            <div className="mt-3 grid gap-2 text-sm">
+              {passwordRules.map((rule) => {
+                const passed = rule.test(passwordForm.newPassword);
+                const Icon = passed ? CheckCircle2 : Circle;
+                return <span key={rule.key} className={passed ? "flex items-center gap-2 text-lime-200" : "flex items-center gap-2 text-zinc-400"}><Icon className="h-4 w-4" />{rule.label}</span>;
+              })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </AppShell>
+  );
+}
+
+function PlanDetails({ profile }: { profile: any }) {
+  const subscription = profile?.subscriptions?.[0];
+  const planName = subscription?.plan?.name ?? (profile?.subscriptionStatus === "free" ? "Free plan" : profile?.subscriptionStatus ?? "Free plan");
+  const status = subscription?.status ?? profile?.subscriptionStatus ?? "free";
+  const startedAt = subscription?.startedAt ? new Date(subscription.startedAt).toLocaleDateString() : "Not available";
+  const expiresAt = subscription?.currentPeriodEnd ?? profile?.subscriptionExpiresAt;
+  return (
+    <Card className="mt-6">
+      <CardHeader><CardTitle>Subscription details</CardTitle></CardHeader>
+      <CardContent className="grid gap-3 text-sm text-zinc-300 sm:grid-cols-2 lg:grid-cols-4">
+        <ReadOnly label="Current plan" value={planName} />
+        <ReadOnly label="Subscription status" value={status} />
+        <ReadOnly label="Start date" value={startedAt} />
+        <ReadOnly label="Expiry date" value={expiresAt ? new Date(expiresAt).toLocaleDateString() : "No expiry set"} />
+      </CardContent>
+    </Card>
   );
 }
 

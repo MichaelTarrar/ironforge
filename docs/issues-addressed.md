@@ -1,643 +1,725 @@
-# IronForge Issues Addressed And How To Test Them
+# IronForge Product Correctness Fixes
 
-This document explains what was broken or missing, how it was fixed, where the fix lives, what changed after the fix, and the exact routes to test.
+This document explains what was broken, how it was fixed, what changed afterward, and exactly how to test each workflow.
 
-Use seeded demo accounts after running `npm run db:seed`:
+## Demo Accounts
 
-- `demo@ironforge.dev` / `Password123!` / `free_user`
-- `premium@ironforge.dev` / `Password123!` / `premium_user`
-- `coach@ironforge.dev` / `Password123!` / `coach`
-- `admin@ironforge.dev` / `Password123!` / `admin`
+- Free user: `demo@ironforge.dev` / `Password123!`
+- Premium user: `premium@ironforge.dev` / `Password123!`
+- Coach: `coach@ironforge.dev` / `Password123!`
+- Admin: `admin@ironforge.dev` / `Password123!`
 
-Before testing, run:
+## Verification Commands
 
-```bash
-npm install
-npx prisma generate
-npx prisma db push
-npm run db:seed
-npm run build
-npm run dev
-```
+- `npm install`
+- `npx prisma generate`
+- `npx prisma db push`
+- `npm run db:seed`
+- `npm run build`
 
-Expected verification result:
+Expected:
 
-- `npm run build` passes.
-- `npm run lint` passes.
-- The app runs at `http://localhost:3000` unless Next.js chooses another port.
+- Prisma client generation passes.
+- `prisma db push` reports the database is in sync.
+- Seed completes.
+- `npm run build` passes with no TypeScript or Next.js errors.
 
-Important seed warning:
+Seed warning:
 
-- `npm run db:seed` deletes and recreates demo data.
-- Do not run the destructive seed against real user data.
+- `npm run db:seed` is destructive.
+- It deletes and recreates demo data.
+- Do not run seed after real users exist.
 
-## 1. Public Platform Pages
+## 1. Strict Role Separation
 
-### Before
+### What Was Happening Before
 
-- The landing page felt like a basic join/login page.
-- It did not explain the full platform.
-- There were no real public marketing/platform routes.
-- Logged-in users had no clear way back to the public platform pages.
-- Auth route protection could steer authenticated users away from public pages.
+- Coach and admin accounts still inherited personal athlete permissions.
+- Coach/admin users could manually visit athlete routes like `/dashboard`, `/nutrition`, `/training`, and `/analytics`.
+- Coach/admin sidebars could expose athlete-style navigation.
+- Coach/admin seed accounts had personal nutrition, workouts, mesocycles, weight trends, and PR data.
+- This created hybrid behavior where management roles looked like athletes with extra tools.
 
-### Fixed
+### How It Was Fixed
 
-- Rebuilt the public landing page as a premium IronForge platform overview.
-- Added a reusable public navigation bar.
-- Added public pages for platform positioning, coaching, plans, and about content.
-- Public pages stay public before and after login.
-- Added `Back to Platform` in the logged-in sidebar.
-- Removed middleware behavior that redirected logged-in users away from `/login` and `/register` automatically.
+- Added strict role helpers in `src/lib/access-control.ts`:
+  - `primaryRole`
+  - `roleHomePath`
+  - `isManagementRole`
+  - `isAthleteRole`
+- Updated `src/proxy.ts` to redirect management users away from athlete workspaces.
+- Updated sidebar rendering in `src/components/app-shell.tsx`.
+- Updated seeded role permissions so:
+  - Coach gets coach/client-management permissions only.
+  - Admin gets platform/admin permissions only.
+  - Coach/admin no longer receive athlete workout/nutrition permissions.
+- Updated `prisma/seed.ts` so coach/admin demo accounts are no longer seeded with personal athlete dashboard data.
 
-### Routes
+### Routes To Test
+
+- Athlete routes:
+  - `/dashboard`
+  - `/profile`
+  - `/nutrition`
+  - `/training`
+  - `/analytics`
+  - `/assigned-diet`
+  - `/assigned-exercises`
+- Coach routes:
+  - `/coach`
+  - `/coach/clients`
+  - `/coach/clients/[clientUserId]`
+  - `/coach/diet-plans`
+  - `/coach/workout-plans`
+  - `/coach/reports`
+  - `/coach/notes`
+  - `/coach/profile`
+- Admin routes:
+  - `/admin`
+  - `/admin/users`
+  - `/admin/roles`
+  - `/admin/permissions`
+  - `/admin/foods`
+  - `/admin/exercises`
+  - `/admin/subscriptions`
+  - `/admin/analytics`
+  - `/admin/schema`
+  - `/admin/profile`
+
+### How To Test
+
+- Login as `premium@ironforge.dev`.
+- Visit `/dashboard`, `/nutrition`, `/training`, and `/analytics`.
+- Confirm these athlete routes load.
+- Visit `/coach`.
+- Expected redirect: `/dashboard?blocked=/coach` or athlete dashboard.
+- Visit `/admin`.
+- Expected redirect: `/dashboard?blocked=/admin` or athlete dashboard.
+- Logout.
+- Login as `coach@ironforge.dev`.
+- Visit `/coach`.
+- Confirm coach dashboard loads.
+- Manually visit `/dashboard`.
+- Expected redirect: `/coach`.
+- Manually visit `/nutrition`, `/training`, or `/analytics`.
+- Expected redirect: `/coach`.
+- Manually visit `/admin`.
+- Expected redirect: `/coach?blocked=admin`.
+- Logout.
+- Login as `admin@ironforge.dev`.
+- Visit `/admin`.
+- Confirm admin dashboard loads.
+- Manually visit `/dashboard`.
+- Expected redirect: `/admin`.
+- Manually visit `/coach`.
+- Expected redirect: `/admin?blocked=coach`.
+
+### Expected After Fix
+
+- Normal/premium users use personal fitness tracking.
+- Coaches only manage clients.
+- Admins only manage platform operations.
+- Coach/admin primary dashboards show no personal calories, macros, mesocycles, workouts, weight trends, food logs, or body metrics.
+
+## 2. Sidebar And Navigation Hierarchy
+
+### What Was Happening Before
+
+- Sidebar ordering was inconsistent.
+- Coach/admin navigation mixed in athlete links.
+- Public platform navigation was not always obvious after login.
+
+### How It Was Fixed
+
+- Rebuilt `appNavItems` in `src/lib/access-control.ts`.
+- Updated `visibleNavItems` behavior through role-aware metadata.
+- Updated icons in `src/components/app-shell.tsx`.
+- Kept a stable `Platform Home` link in the logged-in sidebar.
+
+### Routes To Test
+
+- User sidebar:
+  - `/dashboard`
+  - `/profile`
+  - `/nutrition`
+  - `/training`
+  - `/analytics`
+  - `/assigned-diet`
+  - `/`
+- Coach sidebar:
+  - `/coach`
+  - `/coach/clients`
+  - `/coach/diet-plans`
+  - `/coach/workout-plans`
+  - `/coach/reports`
+  - `/coach/notes`
+  - `/coach/profile`
+  - `/`
+- Admin sidebar:
+  - `/admin`
+  - `/admin/users`
+  - `/admin/roles`
+  - `/admin/permissions`
+  - `/admin/foods`
+  - `/admin/exercises`
+  - `/admin/subscriptions`
+  - `/admin/analytics`
+  - `/admin/schema`
+  - `/admin/profile`
+  - `/`
+
+### How To Test
+
+- Login as `premium@ironforge.dev`.
+- Confirm sidebar order:
+  - Dashboard
+  - Profile
+  - Nutrition
+  - Training
+  - Analytics
+  - Assigned Plan
+  - Platform Home
+- Login as `coach@ironforge.dev`.
+- Confirm no athlete links appear in the coach sidebar.
+- Login as `admin@ironforge.dev`.
+- Confirm no athlete links appear in the admin sidebar.
+
+### Expected After Fix
+
+- Sidebar is role-specific.
+- Coach/admin sidebars are management-only.
+- Public platform link always exists.
+
+## 3. Login, Register, And Stable Back Navigation
+
+### What Was Happening Before
+
+- `/login` had no stable Back button.
+- `/register` had no stable Back button.
+- Auth pages relied too much on browser history.
+- Login redirect did not strictly respect role separation.
+
+### How It Was Fixed
+
+- Added explicit `Back` link to `/login`.
+- Added explicit `Back` link to `/register`.
+- Added `Back to Platform` on auth pages.
+- Added top-right auth switch:
+  - `/login` links to `/register`
+  - `/register` links to `/login`
+- Back target is role-aware:
+  - Unauthenticated: `/`
+  - User/premium: `/dashboard`
+  - Coach: `/coach`
+  - Admin: `/admin`
+- Login redirect now uses `roleHomePath`.
+- Incomplete onboarding redirects only normal/premium users to `/onboarding/athletic-profile`.
+
+### Routes To Test
+
+- `/login`
+- `/register`
+- `/onboarding/athletic-profile`
+- API:
+  - `POST /api/auth/login`
+  - `POST /api/auth/register`
+  - `GET /api/auth/me`
+
+### How To Test
+
+- Open `/login` while logged out.
+- Click `Back`.
+- Expected route: `/`.
+- Click `Back to Platform`.
+- Expected route: `/`.
+- Open `/register` while logged out.
+- Click `Back`.
+- Expected route: `/`.
+- Login as `premium@ironforge.dev`.
+- Go to `/login`.
+- Click `Back`.
+- Expected route: `/dashboard`.
+- Login as `coach@ironforge.dev`.
+- Go to `/login`.
+- Click `Back`.
+- Expected route: `/coach`.
+- Login as `admin@ironforge.dev`.
+- Go to `/login`.
+- Click `Back`.
+- Expected route: `/admin`.
+
+### Expected After Fix
+
+- Auth pages never trap users.
+- Back buttons use stable routes, not `router.back()` or `window.history.back()`.
+- Login sends each role to the correct primary workspace.
+- Public pages remain accessible after login.
+
+## 4. Public Platform Access
+
+### What Was Happening Before
+
+- Logged-in users could lose clear access back to public platform pages.
+- Public navigation did not adapt to an existing logged-in session.
+
+### How It Was Fixed
+
+- Updated `src/components/public-nav.tsx`.
+- Public nav now detects authenticated users through `/api/auth/me`.
+- Logged-in users see `Back to Dashboard`, routed by role.
+- Public pages are not blocked by middleware.
+
+### Routes To Test
 
 - `/`
 - `/why-choose-us`
 - `/coaching`
 - `/subscriptions`
 - `/about`
-- Logged-in app sidebar link: `Back to Platform` -> `/`
 
 ### How To Test
 
-- Open `http://localhost:3000/`.
-- Click `Why Choose Us`, `Coaching`, `Subscriptions`, and `About`.
-- Login as `premium@ironforge.dev`.
-- Open `/` again while logged in.
-- In the logged-in sidebar, click `Back to Platform`.
+- Login as any account.
+- Open `/`.
+- Click public nav links.
+- Confirm pages load without signing out.
+- Confirm `Back to Dashboard` goes to:
+  - `/dashboard` for user/premium
+  - `/coach` for coach
+  - `/admin` for admin
 
-### Expected
+### Expected After Fix
 
-- All public pages load without requiring login.
-- Logged-in users can browse public pages without signing out.
-- Sidebar `Back to Platform` returns to `/`.
+- Public marketing/platform pages are accessible to everyone.
+- Logged-in users have a stable route back to the platform and back to their role workspace.
 
-## 2. Registration, Login, And Password UX
+## 5. Subscription And Payment Request Cleanup
 
-### Before
+### What Was Happening Before
 
-- Password rules were unclear.
-- Frontend and backend password validation only required length.
-- Users did not know why password submission failed.
-- Auth inputs relied too heavily on placeholders.
-- Login error text was generic.
+- `/subscriptions` exposed a request-style CTA.
+- `/payment` let logged-in users submit a plan/payment request.
+- Premium gates linked users into the payment-request flow.
+- Admin subscription pages were centered on payment request approval.
 
-### Fixed
+### How It Was Fixed
 
-- Added shared password rules in `src/lib/validators.ts`.
-- Strengthened registration and admin-created-user passwords.
-- Added visible labels, placeholders, helper text, and real-time password feedback.
-- Added confirm password validation.
-- Improved backend login errors:
-  - `Invalid email or password`
-  - `Account not active`
-  - Zod validation errors for missing fields
-- Updated seed passwords to `Password123!`.
+- Removed exposed payment request CTAs from `/subscriptions`.
+- Replaced subscription CTAs with:
+  - `Join Now`
+  - `Log In`
+  - `Talk to Coach`
+- Updated premium gates to link to `/subscriptions`, not `/payment`.
+- Replaced `/payment` with a dead-end informational page explaining self-service requests are disabled.
+- Changed `POST /api/subscription/requests` to return `410 Gone`.
+- Reworked `/admin/subscriptions` into subscription plan and platform subscription visibility, not payment approval.
+- Removed payment/request validation schema that was no longer used.
 
-### Routes
+### Routes To Test
 
-- `/register`
-- `/login`
+- `/subscriptions`
+- `/payment`
+- `/assigned-exercises`
+- `/coach`
+- `/admin/subscriptions`
 - API:
-  - `POST /api/auth/register`
-  - `POST /api/auth/login`
-  - `GET /api/auth/me`
+  - `POST /api/subscription/requests`
 
 ### How To Test
 
-- Go to `/register`.
-- Enter a weak password like `password`.
-- Watch the password rules stay incomplete.
-- Enter `Password123!`.
-- Confirm password with a different value.
-- Submit.
-- Go to `/login`.
-- Try an incorrect password.
-- Login with `premium@ironforge.dev` / `Password123!`.
+- Open `/subscriptions` logged out.
+- Confirm there is no `Payment Request`, `Request Premium`, or `Request Plan` button.
+- Click `Join Now`.
+- Expected route: `/register`.
+- Click `Log In`.
+- Expected route: `/login`.
+- Click `Talk to Coach`.
+- Expected route: `/coaching`.
+- Login as `premium@ironforge.dev`.
+- Open `/subscriptions`.
+- Click `Join Now`.
+- Expected route: `/dashboard`.
+- Login as `coach@ironforge.dev`.
+- Open `/subscriptions`.
+- Click `Join Now`.
+- Expected route: `/coach`.
+- Login as `admin@ironforge.dev`.
+- Open `/subscriptions`.
+- Click `Join Now`.
+- Expected route: `/admin`.
+- Open `/payment`.
+- Expected page says payment requests are not available.
+- Send a direct POST to `/api/subscription/requests`.
+- Expected response: `410 Gone`.
 
-### Expected
+### Expected After Fix
 
-- Weak password shows exact unmet rules.
-- Mismatched confirm password shows `Passwords do not match`.
-- Valid registration sends the new user to `/onboarding/athletic-profile`.
-- Invalid login shows human-readable error text.
-- Valid login routes onboarded users to `/dashboard`.
+- No unauthenticated user can request a plan or access a dashboard through subscriptions.
+- Subscription pages explain plans but do not grant access.
+- Plan access is handled by account creation, login, or admin assignment.
 
-## 3. Mandatory Athletic Profile Onboarding
+## 6. Nutrition Search Layout And Meal Editing
 
-### Before
+### What Was Happening Before
 
-- New users could access the dashboard before completing athletic details.
-- Dashboard, nutrition, training, and analytics could be reached with incomplete profiles.
-- The app had no dedicated onboarding route.
+- Food search results made users scroll the whole page.
+- Today's summary and meal logs were too far down.
+- Food results had no contained scrolling area.
+- Edit Meal only supported quantity, meal slot/time, and notes.
+- Manual macro edits were ignored by the PATCH route.
 
-### Fixed
+### How It Was Fixed
 
-- Added mandatory onboarding route.
-- Middleware blocks protected app areas until onboarding is complete.
-- Onboarding writes:
-  - `User.heightCm`
-  - `User.biologicalSex`
-  - `AthleteProfile`
-  - first `BodyMetric`
-  - `User.onboardingCompleted = true`
-- Auth token now includes onboarding state.
+- Reworked `/nutrition` into a split layout:
+  - Left/top: food search, add custom food, meal logging form.
+  - Right/sticky: today's summary and today's logs.
+- Food results now use a scrollable container with max height.
+- Search input is empty by default.
+- New meal logging includes editable macro fields:
+  - Calculated calories (kcal)
+  - Protein (g)
+  - Carbohydrates (g)
+  - Fat (g)
+- Edit Meal modal now includes:
+  - Meal date
+  - Meal slot/type
+  - Food item
+  - Quantity eaten in grams
+  - Calories logged
+  - Protein logged
+  - Carbs logged
+  - Fat logged
+  - Meal time
+  - Notes
+- Quantity changes recalculate macros.
+- Users can manually override macros before saving.
+- Backend `POST /api/nutrition/logs` accepts manual macro values.
+- Backend `PATCH /api/nutrition/logs/[logId]` accepts and persists manual macro values.
 
-### Routes
+### Routes To Test
 
-- `/onboarding/athletic-profile`
-- Blocked until onboarded:
-  - `/dashboard`
-  - `/nutrition`
-  - `/training`
-  - `/analytics`
-  - `/coach`
-  - `/admin`
-- Still public:
-  - `/`
-  - `/why-choose-us`
-  - `/coaching`
-  - `/subscriptions`
-  - `/login`
-  - `/register`
-
-### API
-
-- `POST /api/onboarding/athletic-profile`
-- `GET /api/auth/me`
+- `/nutrition`
+- Coach visibility:
+  - `/coach/clients/[clientUserId]`
+- API:
+  - `GET /api/foods`
+  - `POST /api/nutrition/logs`
+  - `PATCH /api/nutrition/logs/[logId]`
+  - `GET /api/nutrition/summary`
+  - `GET /api/coach/clients/[clientUserId]`
 
 ### How To Test
 
-- Register a new user at `/register`.
-- After submit, confirm redirect to `/onboarding/athletic-profile`.
-- Try manually opening `/dashboard` before completing onboarding.
-- Fill:
-  - Height in cm
-  - Current weight in kg
-  - Primary fitness goal
-  - Experience level
-  - Available training days per week
-  - Training age in years
-  - Biological sex
-  - Optional body fat percentage, injury notes, equipment, waist, notes
-- Submit.
+- Login as `premium@ironforge.dev`.
+- Open `/nutrition`.
+- Confirm the search box is empty.
+- Search for a food.
+- Confirm results scroll inside their own container.
+- Select a food.
+- Enter quantity in grams.
+- Confirm calories/protein/carbs/fat recalculate.
+- Manually change protein or carbs.
+- Click `Log food`.
+- Confirm today's summary updates.
+- In today's logs, click `Edit`.
+- Change quantity.
+- Confirm macros recalculate.
+- Manually adjust calories/protein/carbs/fat.
+- Save.
+- Confirm the table and summary update with the edited values.
+- Logout.
+- Login as `coach@ironforge.dev`.
+- Open `/coach/clients`.
+- Open the premium client detail page.
+- Confirm nutrition logs show the edited calories/protein values.
 
-### Expected
+### Expected After Fix
 
-- Protected routes redirect to onboarding until the form is complete.
-- After submit, user goes to `/dashboard`.
-- First weight/body metric exists for today.
-- `GET /api/auth/me` shows `onboardingCompleted: true`.
+- Users do not need to scroll the whole page just to reach logs.
+- Logs and summary stay visible and usable.
+- Macro edits persist in the database.
+- Coach-visible logs reflect edited macro values.
 
-## 4. Profile And Body Metric History
+## 7. Workout History, Stable Training Back Links, And Permanent Edit Flow
 
-### Before
+### What Was Happening Before
 
-- There was no full user profile workflow.
-- Bodyweight trend could feel static unless seed data existed.
-- Users could not clearly add a weight entry from dashboard/profile.
+- Standalone workout pages did not consistently include stable Back to Training links.
+- Users could only edit workouts immediately after entry.
+- Workout history did not expose permanent edit links.
+- Old standalone/cardio/mobility sessions were hard to revise later.
 
-### Fixed
+### How It Was Fixed
 
-- Added `/profile`.
-- Added role aliases:
-  - `/coach/profile`
-  - `/admin/profile`
-- Added editable athletic profile fields.
-- Added body metric add/update/delete API routes.
-- Dashboard now links to `Add Weight Entry`.
-- Profile shows body metric history and chart.
+- Added stable `Back to Training` links on:
+  - `/training/new`
+  - `/training/log-workout`
+  - `/training/session/[sessionId]`
+  - `/training/sessions/[sessionId]`
+  - `/training/sessions/[sessionId]/edit`
+- Updated `/training` workout history rows with:
+  - `View Details`
+  - `Edit`
+  - `Delete`
+  - Status badge
+  - Type badge
+- Added permanent edit route:
+  - `/training/sessions/[sessionId]/edit`
+- Edit route updates:
+  - Workout title
+  - Workout date
+  - Workout type
+  - Status
+  - Start time
+  - Duration
+  - Notes
+  - Strength sets
+  - Cardio fields
+- Edit flow updates session and sets through real APIs.
+- Mesocycle session editing updates the session record only, not template data.
 
-### Routes
+### Routes To Test
 
+- `/training`
+- `/training/new`
+- `/training/log-workout`
+- `/training/session/[sessionId]`
+- `/training/sessions/[sessionId]`
+- `/training/sessions/[sessionId]/edit`
+- API:
+  - `GET /api/workouts/history`
+  - `GET /api/workouts/sessions/[sessionId]`
+  - `PATCH /api/workouts/sessions/[sessionId]`
+  - `DELETE /api/workouts/sessions/[sessionId]`
+  - `POST /api/workouts/sessions/[sessionId]/sets`
+  - `PATCH /api/workouts/sets/[setId]`
+  - `DELETE /api/workouts/sets/[setId]`
+
+### How To Test
+
+- Login as `premium@ironforge.dev`.
+- Open `/training`.
+- Confirm workout history includes mesocycle, standalone strength, and cardio sessions.
+- Click `Start standalone workout`.
+- Add a strength workout with at least one set.
+- Save.
+- Leave the page.
+- Return to `/training`.
+- Find the workout in history.
+- Click `Edit`.
+- Change title, date, status, notes, and one set.
+- Save.
+- Refresh the detail page.
+- Confirm changes persist.
+- Return to `/training`.
+- Click `Edit` on the seeded cardio workout.
+- Change cardio duration or intensity.
+- Save.
+- Refresh and confirm changes persist.
+- Click `Delete` on a test session.
+- Confirm deletion removes it from history.
+
+### Expected After Fix
+
+- Users can edit old workouts later from history.
+- History does not hide standalone/cardio/mesocycle sessions.
+- Back links return to `/training` without browser history reliance.
+- Deletion requires confirmation.
+
+## 8. Profile, Security, And Plan Visibility
+
+### What Was Happening Before
+
+- `/profile` had no password change section.
+- Current subscription details were not visible enough.
+- Coach/admin profiles reused the athlete profile page.
+
+### How It Was Fixed
+
+- Added password change section to `/profile`.
+- Added real backend route:
+  - `POST /api/profile/change-password`
+- Backend verifies current password using bcrypt.
+- Backend hashes the new password before saving.
+- Backend never returns password hashes.
+- UI validates:
+  - Current password required.
+  - New password follows registration rules.
+  - Confirm password matches.
+  - New password cannot equal current password.
+- Added subscription details to `/dashboard`.
+- Added subscription details to `/profile`.
+- Rebuilt `/coach/profile` as coach-account-only profile/security.
+- Rebuilt `/admin/profile` as admin-account-only profile/security.
+
+### Routes To Test
+
+- `/dashboard`
 - `/profile`
 - `/coach/profile`
 - `/admin/profile`
-- Dashboard button: `/dashboard` -> `Add Weight Entry`
-
-### API
-
-- `GET /api/profile`
-- `PATCH /api/profile`
-- `GET /api/body-metrics`
-- `POST /api/body-metrics`
-- `PATCH /api/body-metrics/[metricId]`
-- `DELETE /api/body-metrics/[metricId]`
+- API:
+  - `GET /api/profile`
+  - `PATCH /api/profile`
+  - `POST /api/profile/change-password`
 
 ### How To Test
 
 - Login as `premium@ironforge.dev`.
 - Open `/dashboard`.
-- Click `Add Weight Entry`.
-- On `/profile`, edit athletic profile fields.
-- Add a weight entry with today auto-filled.
-- Refresh `/dashboard`.
-
-### Expected
-
-- Profile fields save.
-- New weight appears in body metric history.
-- Dashboard bodyweight trend uses actual `BodyMetric` data.
-
-## 5. Global Labels And Date Defaults
-
-### Before
-
-- Many inputs used placeholder-only UI.
-- Numeric fields were not always clear about units.
-- Date fields often required manual entry.
-
-### Fixed
-
-- Added visible labels across updated forms.
-- Numeric labels now include units:
-  - grams
-  - kcal
-  - kg
-  - cm
-  - seconds
-  - minutes
-  - percent
-- Added `Required` and `Optional` indicators.
-- Meal, body metric, workout, task, and plan dates default to current date where relevant.
-
-### Routes To Inspect
-
-- `/register`
-- `/login`
-- `/onboarding/athletic-profile`
-- `/profile`
-- `/nutrition`
-- `/training/new`
-- `/training/session/[sessionId]`
-- `/coach`
-- `/admin`
-- `/payment`
-
-### Expected
-
-- No important form should rely only on placeholder text.
-- Log dates default to today.
-- Users can change dates when needed.
-
-## 6. Food Search, Food CRUD, And Meal Logging
-
-### Before
-
-- Food search defaulted to `chicken`.
-- Search felt seeded-only.
-- Users could not add/edit/delete their own foods.
-- Meal logging did not clearly label fields.
-- Logged meal edit/delete routes were missing.
-- Meal time and notes were not stored.
-
-### Fixed
-
-- Food search starts empty.
-- Users can add personal custom foods.
-- Users can edit/delete foods they created.
-- Admin/moderator can manage public foods.
-- Global seeded foods are searchable and preserved.
-- Meal logging computes calories/protein/carbs/fat before submit.
-- Logged macros are frozen in `DailyNutritionLog`.
-- Meal logs can be edited and deleted.
-- Added `mealTime` and `notes` to nutrition logs.
-
-### Routes
-
-- `/nutrition`
-
-### API
-
-- `GET /api/foods?query=`
-- `POST /api/foods`
-- `PATCH /api/foods/[foodId]`
-- `DELETE /api/foods/[foodId]`
-- `GET /api/nutrition/logs`
-- `POST /api/nutrition/logs`
-- `PATCH /api/nutrition/logs/[logId]`
-- `DELETE /api/nutrition/logs/[logId]`
-- `GET /api/nutrition/summary`
-
-### How To Test
-
-- Login as `premium@ironforge.dev`.
-- Open `/nutrition`.
-- Confirm search input is empty.
-- Search `chicken`.
-- Select `Chicken breast`.
-- Change quantity eaten in grams and watch computed macros update.
-- Click `Log food`.
-- Edit the logged meal quantity.
-- Delete the logged meal.
-- Click `Add Custom Food`.
-- Create a food with:
-  - Food name
-  - Serving size in grams
-  - Calories per serving
-  - Protein/carbs/fat grams per serving
-- Edit that custom food.
-- Delete that custom food.
-
-### Expected
-
-- Seeded foods stay searchable.
-- Personal foods appear in search for their owner.
-- Users cannot delete public seeded foods unless admin/moderator.
-- Quantity changes recalculate macros.
-- Meal table updates after log/edit/delete.
-
-## 7. Assigned Diet Plan Completion
-
-### Before
-
-- Coach-assigned diet work could be marked complete without real food logs.
-- Coach could not properly inspect the food that made up the completion.
-
-### Fixed
-
-- Added `CoachDietPlan`.
-- Added `DietPlanDayCompletion`.
-- Client completion is validated against actual daily nutrition logs.
-- Completion requires calorie and protein threshold.
-- Coach can assign plans with:
-  - Client
-  - Title
-  - Start date
-  - End date
-  - Daily calorie target
-  - Protein target
-  - Optional carbs/fat targets
-  - Minimum completion threshold percentage
-  - Notes
-  - Duration label
-- User-facing assigned plan page reads real logged totals.
-
-### Routes
-
-- User:
-  - `/nutrition`
-  - `/assigned-diet`
-- Coach:
-  - `/coach`
-  - `/coach/clients/[clientUserId]`
-
-### API
-
-- `GET /api/nutrition/assigned-plan`
-- `POST /api/nutrition/assigned-plan/complete`
-- `POST /api/coach/diet-plans`
-- `GET /api/coach/clients/[clientUserId]/diet-plan`
-- `GET /api/coach/clients/[clientUserId]/nutrition`
-
-### How To Test
-
-- Login as `premium@ironforge.dev`.
-- Open `/assigned-diet`.
-- Open `/nutrition`.
-- Review the assigned plan card.
-- If completion is locked, log more food until calories and protein meet threshold.
-- Click `Mark day complete`.
+- Confirm current plan, status, start date, and expiry are visible.
+- Open `/profile`.
+- Confirm same plan details are visible.
+- Enter wrong current password.
+- Expected error: `Current password is incorrect`.
+- Enter weak new password.
+- Expected password rule failure.
+- Enter mismatched confirmation.
+- Expected mismatch message.
+- Enter valid password and matching confirmation.
+- Expected success message.
+- Logout and login with the new password.
 - Login as `coach@ironforge.dev`.
-- Open `/coach`.
-- Click a client detail route.
-- Review active diet plan and nutrition logs.
+- Open `/coach/profile`.
+- Confirm it does not show athlete body metrics or weight logging.
+- Login as `admin@ironforge.dev`.
+- Open `/admin/profile`.
+- Confirm it does not show athlete body metrics or weight logging.
 
-### Expected
+### Expected After Fix
 
-- Client cannot complete a plan day below threshold.
-- Error explains logged calories versus required calories.
-- Once threshold is met, completion succeeds.
-- Coach sees client foods, meal slots, quantities, macros, and completion status.
+- Password changes are real and secure.
+- Plan details are visible to normal/premium users.
+- Coach/admin profile pages are account/security focused, not personal fitness pages.
 
-## 8. Standalone Workouts, Cardio, And Session Detail
+## 9. Coach Dashboard And Client Management
 
-### Before
+### What Was Happening Before
 
-- Training was mostly mesocycle-only.
-- Users could not log a single standalone workout.
-- Cardio options were missing.
-- Session details were thin.
-- Workout inputs were not fully labeled.
+- Coach dashboard could show personal athlete widgets.
+- Client lists could drift away from strict relationship-backed data.
+- Coach sub-navigation pages were missing or thin.
 
-### Fixed
+### How It Was Fixed
 
-- Added standalone workout route.
-- Added workout type choices:
-  - Strength
-  - Hypertrophy
-  - Cardio
-  - Mobility
-  - Recovery
-  - Conditioning
-  - Sport
-  - Custom
-- Added cardio activity fields.
-- Added exercise/set fields with labels and units.
-- Added session detail page.
-- Added edit/delete for workout sessions.
-
-### Routes
-
-- `/training`
-- `/training/new`
-- `/training/new?type=cardio`
-- `/training/new?type=mobility`
-- `/training/session/[sessionId]`
-- `/training/sessions/[sessionId]`
-
-### API
-
-- `POST /api/workouts/standalone`
-- `GET /api/workouts/history`
-- `GET /api/workouts/sessions/[sessionId]`
-- `PATCH /api/workouts/sessions/[sessionId]`
-- `DELETE /api/workouts/sessions/[sessionId]`
-- `POST /api/workouts/sessions/[sessionId]/sets`
-- `PATCH /api/workouts/sets/[setId]`
-- `DELETE /api/workouts/sets/[setId]`
-
-### How To Test
-
-- Login as `premium@ironforge.dev`.
-- Open `/training`.
-- Click `Start standalone workout`.
-- Fill workout title and date.
-- Choose `strength` or `hypertrophy`.
-- Add exercise sets with:
-  - Exercise name/select
-  - Reps completed
-  - Weight in kg
-  - RIR
-  - RPE
-  - Rest period in seconds
-  - Warm-up checkbox
-  - Notes
-- Save.
-- Open the generated `/training/sessions/[sessionId]`.
-- Edit the workout details.
-- Delete a test workout if desired.
-- Open `/training/new?type=cardio`.
-- Fill:
-  - Activity type
-  - Duration in minutes
-  - Optional distance in km
-  - Optional average heart rate
-  - Optional calories burned
-  - Intensity
-- Save and inspect the detail page.
-
-### Expected
-
-- Strength/hypertrophy workouts require sets.
-- Cardio requires duration.
-- Detail page shows workout title, type, date/time, status, sets, cardio details, PRs, recommendations, and notes.
-- Owned standalone workouts can be edited/deleted.
-
-## 9. Mesocycle State Management
-
-### Before
-
-- Starting a new mesocycle archived/overwrote the active state automatically.
-- Users had no choice about what happened to the old active cycle.
-- History visibility was weak.
-
-### Fixed
-
-- Active mesocycles are never deleted.
-- Starting a new mesocycle while another is active now requires a choice.
-- Supported statuses:
-  - `active`
-  - `paused`
-  - `completed`
-  - `cancelled`
-  - `archived`
-- Training page shows current, paused, completed, cancelled, archived/old cycles.
-- Added controls:
-  - Pause
-  - Resume
-  - Complete
-  - Cancel
-  - Archive
-
-### Routes
-
-- `/training`
-
-### API
-
-- `GET /api/mesocycles/current`
-- `GET /api/mesocycles/history`
-- `POST /api/mesocycles/start`
-- `PATCH /api/mesocycles/[userMesoId]/status`
-
-### How To Test
-
-- Login as `premium@ironforge.dev`.
-- Open `/training`.
-- Confirm active mesocycle is shown.
-- Click `Start` on another template.
-- In the confirmation modal, choose:
-  - `Pause current and start new`
-  - or `Complete current and start new`
-  - or `Cancel current and start new`
-  - or `Keep current and do not start new`
-- Review history cards.
-
-### Expected
-
-- Starting a new cycle with an active cycle does not silently overwrite history.
-- Old cycle remains visible in history with correct status.
-- API returns `409` if no action is provided while an active mesocycle exists.
-
-## 10. Coach Dashboard And Client Detail
-
-### Before
-
-- Coach dashboard showed user-centric data.
-- Client list could include users that should not be treated as coach clients.
-- Coach could not see a rich client detail view.
-- Notes and plan duration context were thin.
-
-### Fixed
-
-- Coach dashboard now focuses on client management.
-- Client list comes from `CoachClientRelationship`.
-- Coach sees only active assigned clients.
-- Added client detail page.
-- Added private coach notes.
-- Added diet plan assignment from coach dashboard.
-- Added contract/plan duration fields.
-
-### Routes
-
-- `/coach`
-- `/coach/profile`
-- `/coach/clients/[clientUserId]`
-
-### API
-
-- `GET /api/coach/clients`
-- `GET /api/coach/clients/[clientUserId]`
-- `GET /api/coach/clients/[clientUserId]/nutrition`
-- `GET /api/coach/clients/[clientUserId]/workouts`
-- `GET /api/coach/clients/[clientUserId]/diet-plan`
-- `POST /api/coach/diet-plans`
-- `GET /api/coach/notes?clientUserId=`
-- `POST /api/coach/notes`
-
-### How To Test
-
-- Login as `coach@ironforge.dev`.
-- Open `/coach`.
-- Confirm dashboard shows clients, tasks, diet plans, alerts, notes/report concepts.
-- Confirm it does not show the coach's own calorie dashboard as the main content.
-- Click a client in the table.
-- On `/coach/clients/[clientUserId]`, inspect:
-  - Account info
+- Coach dashboard now shows management stats only:
+  - Active clients
+  - Pending clients
+  - Diet plans
+  - Workout plans/tasks
+  - Nutrition alerts
+  - Completed client work
+- Client API uses only `CoachClientRelationship`.
+- Query filters by:
+  - `coachUserId = current coach`
+  - `status = active/pending`
+  - relationship exists
+- Coach client cards/table show:
+  - Client name
+  - Email/username
+  - Goal
+  - Current plan
+  - Duration
+  - Nutrition compliance
+  - Workout adherence
+  - Last log
+  - Consent status
+  - View Client button
+- Added management pages:
+  - `/coach/clients`
+  - `/coach/diet-plans`
+  - `/coach/workout-plans`
+  - `/coach/reports`
+  - `/coach/notes`
+- Client detail page shows:
   - Athletic profile
-  - Body metrics
-  - Current weight trend
+  - Body metrics if consent allows
   - Active diet plan
-  - Nutrition logs
-  - Workout sessions
+  - Nutrition logs if consent allows
+  - Workout sessions if consent allows
   - Mesocycle status
+  - Coach notes
+  - Contract/plan duration
   - Consent flags
-  - Private notes
-- Create a private note.
 
-### Expected
+### Routes To Test
 
-- Only assigned active clients appear.
-- Client data respects consent/access flags.
-- Free users do not appear unless they have an explicit active coach relationship.
-- Private notes are coach-facing.
+- `/coach`
+- `/coach/clients`
+- `/coach/clients/[clientUserId]`
+- `/coach/diet-plans`
+- `/coach/workout-plans`
+- `/coach/reports`
+- `/coach/notes`
+- API:
+  - `GET /api/coach/clients`
+  - `GET /api/coach/clients/[clientUserId]`
+  - `GET /api/coach/clients/[clientUserId]/nutrition`
+  - `GET /api/coach/clients/[clientUserId]/workouts`
+  - `GET /api/coach/clients/[clientUserId]/diet-plan`
+  - `GET /api/coach/notes`
+  - `POST /api/coach/notes`
 
-## 11. Admin Dashboard And Admin Pages
+### How To Test
 
-### Before
+- Login as `coach@ironforge.dev`.
+- Open `/coach`.
+- Confirm dashboard has no coach personal calories, macros, workouts, mesocycles, weight trend, or food logs.
+- Confirm stats are client-management stats.
+- Open `/coach/clients`.
+- Confirm only relationship-backed clients appear.
+- Confirm random free users do not appear unless they have a coach-client relationship.
+- Open a client detail page from `View Client`.
+- Confirm profile, plan, logs, workouts, mesocycle status, notes, and consent flags appear.
+- Open `/coach/diet-plans`.
+- Confirm active client diet plans appear.
+- Open `/coach/workout-plans`.
+- Confirm workout assignments/adherence appear.
+- Open `/coach/reports`.
+- Confirm platform-style client report stats appear.
+- Open `/coach/notes`.
+- Confirm notes across clients appear.
 
-- Admin dashboard showed personal athlete-style widgets.
-- Admin did not have enough platform-management-focused pages.
+### Expected After Fix
 
-### Fixed
+- Coach dashboard is management-only.
+- Coach sees only actual clients from relationships.
+- Consent flags control nutrition/workout/metric visibility.
+- Coach cannot use this as a personal fitness dashboard.
 
-- Admin dashboard now focuses on platform operations.
-- Added admin management routes.
-- Added platform counts:
-  - users
-  - active users
-  - premium users
-  - coaches
-  - food items
-  - exercises
-  - workout sessions
-  - nutrition logs
-- Added content moderation views for food and exercises.
-- Added analytics and schema summary APIs/pages.
+## 10. Admin Dashboard And Platform Management
 
-### Routes
+### What Was Happening Before
+
+- Admin dashboard could include irrelevant personal athlete widgets.
+- Admin subscription page was centered on payment requests.
+- User filtering was limited.
+
+### How It Was Fixed
+
+- Admin dashboard now shows platform stats:
+  - Total users
+  - Active users
+  - Free users
+  - Premium users
+  - Coaches
+  - Admins
+  - Food items
+  - Exercises
+  - Workout sessions
+  - Nutrition logs
+  - Active subscriptions
+  - Content approvals
+- Removed payment approval UI from main admin dashboard and admin subscriptions page.
+- Rebuilt `/admin/subscriptions` around plan and active subscription visibility.
+- Added user filters:
+  - Role
+  - Subscription status
+  - Active/inactive
+  - Onboarding completed/incomplete
+- Added stable Back to Admin links on nested admin pages.
+
+### Routes To Test
 
 - `/admin`
 - `/admin/users`
@@ -649,235 +731,186 @@ Important seed warning:
 - `/admin/analytics`
 - `/admin/schema`
 - `/admin/profile`
-
-### API
-
-- `GET /api/admin/overview`
-- `GET /api/admin/users`
-- `PATCH /api/admin/users/[userId]/roles`
-- `GET /api/admin/foods`
-- `GET /api/admin/exercises`
-- `GET /api/admin/analytics`
-- `GET /api/admin/schema-summary`
+- API:
+  - `GET /api/admin/overview`
+  - `GET /api/admin/users`
+  - `GET /api/admin/analytics`
+  - `GET /api/admin/schema-summary`
+  - `GET /api/admin/foods`
+  - `GET /api/admin/exercises`
 
 ### How To Test
 
 - Login as `admin@ironforge.dev`.
 - Open `/admin`.
-- Confirm platform stats and management tabs are visible.
-- Open each admin route listed above.
-- In `/admin`, create/edit a test user.
-- Open `/admin/foods` and `/admin/exercises`.
+- Confirm dashboard shows platform stats only.
+- Confirm no admin personal calories, macros, mesocycles, workouts, food logs, or weight trend appear.
+- Open `/admin/users`.
+- Use role filter.
+- Use subscription filter.
+- Use active/inactive filter.
+- Use onboarding filter.
+- Open `/admin/subscriptions`.
+- Confirm it shows plans and active subscription counts, not payment request approval.
+- Open `/admin/analytics`.
+- Confirm it shows platform analytics.
+- Open `/admin/schema`.
+- Confirm schema/system overview loads.
+- Use Back to Admin links on nested admin pages.
 
-### Expected
+### Expected After Fix
 
-- Admin sees platform management data, not personal calorie widgets.
-- Users, roles, subscriptions, foods, exercises, analytics, and schema routes load.
-- Non-admin users are blocked from admin routes.
+- Admin dashboard is platform-management-only.
+- Admin routes focus on users, roles, permissions, foods, exercises, subscriptions, analytics, and schema/system.
+- Admin does not use the app as a personal fitness dashboard.
 
-## 12. Premium, Paid, Coach, And Admin Labels
+## 11. API And Data Consistency
 
-### Before
+### What Was Happening Before
 
-- Premium/paid/admin-only features were not clear.
-- Locked or role-specific features could look empty or confusing.
+- Some UI flows looked real but did not fully persist all fields.
+- Meal edit did not save manual macros.
+- Workout history did not provide a lasting edit path.
+- Password change did not exist.
+- Role dashboards could fetch the wrong data shape for strict separation.
 
-### Fixed
+### How It Was Fixed
 
-- Added badges and labels:
-  - `Free`
-  - `Premium`
-  - `Coach Plan`
-  - `Admin Only`
-- Added labels to:
-  - Mesocycle templates
-  - Assigned diet plan
-  - Subscription page
-  - Admin pages
-  - Exercise access labels
-- Role navigation now hides irrelevant main dashboard items.
+- Nutrition API now persists manual macros when supplied.
+- Nutrition summary uses stored logged macros.
+- Coach client detail reads stored client logs, so edited values are visible to coaches.
+- Workout session PATCH persists general and cardio fields.
+- Set PATCH/DELETE endpoints are used by the permanent edit route.
+- Password change verifies and hashes server-side.
+- Dashboard API rejects coach/admin personal dashboard access.
+- Middleware enforces role redirects before pages render.
 
-### Routes To Test
+### Routes/API To Test
 
-- `/subscriptions`
-- `/training`
-- `/assigned-diet`
-- `/admin`
-- `/coach`
+- `PATCH /api/nutrition/logs/[logId]`
+- `GET /api/nutrition/summary`
+- `GET /api/coach/clients/[clientUserId]`
+- `PATCH /api/workouts/sessions/[sessionId]`
+- `PATCH /api/workouts/sets/[setId]`
+- `DELETE /api/workouts/sets/[setId]`
+- `POST /api/profile/change-password`
+- `GET /api/dashboard`
+- `GET /api/coach/clients`
+- `GET /api/admin/overview`
 
-### Expected
+### How To Test
 
-- Users understand which features are free, premium, coach-plan, or admin-only.
-- Wrong-role dashboards are not cluttered with irrelevant panels.
+- Use the UI flows above first.
+- Confirm database-backed state survives refresh.
+- Confirm coach/admin manual visits to `/dashboard` redirect.
+- Confirm normal/premium users cannot open `/coach` or `/admin`.
 
-## 13. Backend And API Consistency
+### Expected After Fix
 
-### Before
+- User-facing actions are backed by real route/API/server logic.
+- No critical workflow depends on frontend-only state.
+- Data visible to coach/admin comes from the correct role-specific APIs.
 
-- Several frontend workflows had no matching API routes.
-- Some routes could not edit/delete records.
-- Coach plan completion and mesocycle history behavior were incomplete.
+## 12. Seed Data Changes
 
-### Fixed
+### What Was Happening Before
 
-- Added missing API routes for frontend workflows.
-- Added ownership checks for user-owned resources.
-- Added coach relationship and consent checks for client resources.
-- Added 401/403/404/422-style behavior where appropriate.
+- Coach/admin accounts were seeded with athlete-style personal fitness data.
+- Seed created a pending admin-as-client relationship.
+- Seed created a pending subscription approval request.
+- This made strict role testing confusing.
 
-### Core API Groups Added Or Fixed
+### How It Was Fixed
 
-- Auth/Profile:
-  - `GET /api/auth/me`
-  - `PATCH /api/profile`
-  - `POST /api/onboarding/athletic-profile`
-  - `GET /api/body-metrics`
-  - `POST /api/body-metrics`
-  - `PATCH /api/body-metrics/[metricId]`
-  - `DELETE /api/body-metrics/[metricId]`
-- Food:
-  - `GET /api/foods`
-  - `POST /api/foods`
-  - `PATCH /api/foods/[foodId]`
-  - `DELETE /api/foods/[foodId]`
-- Nutrition:
-  - `GET /api/nutrition/logs`
-  - `POST /api/nutrition/logs`
-  - `PATCH /api/nutrition/logs/[logId]`
-  - `DELETE /api/nutrition/logs/[logId]`
-  - `GET /api/nutrition/summary`
-  - `GET /api/nutrition/assigned-plan`
-  - `POST /api/nutrition/assigned-plan/complete`
-- Training:
-  - `GET /api/exercises`
-  - `GET /api/mesocycles/current`
-  - `GET /api/mesocycles/history`
-  - `POST /api/mesocycles/start`
-  - `PATCH /api/mesocycles/[userMesoId]/status`
-  - `POST /api/workouts/standalone`
-  - `GET /api/workouts/history`
-  - `GET /api/workouts/sessions/[sessionId]`
-  - `PATCH /api/workouts/sessions/[sessionId]`
-  - `DELETE /api/workouts/sessions/[sessionId]`
-  - `POST /api/workouts/sessions/[sessionId]/sets`
-  - `PATCH /api/workouts/sets/[setId]`
-  - `DELETE /api/workouts/sets/[setId]`
-- Coach:
-  - `GET /api/coach/clients`
-  - `GET /api/coach/clients/[clientUserId]`
-  - `POST /api/coach/diet-plans`
-  - `GET /api/coach/clients/[clientUserId]/diet-plan`
-  - `GET /api/coach/clients/[clientUserId]/nutrition`
-  - `GET /api/coach/clients/[clientUserId]/workouts`
-  - `POST /api/coach/notes`
-  - `GET /api/coach/notes?clientUserId=`
-- Admin:
-  - `GET /api/admin/overview`
-  - `GET /api/admin/users`
-  - `PATCH /api/admin/users/[userId]/roles`
-  - `GET /api/admin/foods`
-  - `GET /api/admin/exercises`
-  - `GET /api/admin/analytics`
-  - `GET /api/admin/schema-summary`
-
-## 14. Database And Seed Data
-
-### Before
-
-- Schema did not support all requested workflow fields.
-- Seed data did not cover standalone/cardio workouts, diet plan completion, paused/completed mesocycles, or custom foods.
-
-### Fixed
-
-- Added optional fields to avoid destructive schema changes.
-- Added new coach diet plan models.
-- Added updated seed data:
-  - Demo onboarded users
-  - Body metrics
-  - Personal custom food
-  - Standalone strength workout
-  - Cardio workout
-  - Completed mesocycle
-  - Active mesocycle
-  - Paused mesocycle
-  - Active coach-client relationship
-  - Assigned coach diet plan
-  - Diet plan completion
-  - Coach notes
-  - Admin-visible content
-
-### Files
-
-- `prisma/schema.prisma`
-- `prisma/seed.ts`
+- Kept normal user and premium user with personal athlete dashboard data.
+- Kept premium user with subscription plan details.
+- Kept coach user with client-management role only.
+- Kept admin user with platform-management role only.
+- Removed coach/admin seeded personal athlete data.
+- Removed pending admin-as-client relationship.
+- Removed seeded pending subscription request.
+- Kept active coach-client relationships.
+- Kept assigned client diet plan and nutrition logs.
+- Kept standalone strength workout.
+- Kept standalone cardio workout.
+- Kept mesocycle history for athlete testing.
 
 ### How To Test
 
 - Run `npm run db:seed`.
-- Login as each demo user.
-- Check:
-  - `/dashboard`
-  - `/nutrition`
-  - `/training`
-  - `/coach`
-  - `/admin`
+- Login as `premium@ironforge.dev`.
+- Confirm athlete dashboard has personal fitness data.
+- Login as `coach@ironforge.dev`.
+- Confirm coach dashboard has no personal fitness widgets.
+- Login as `admin@ironforge.dev`.
+- Confirm admin dashboard has no personal fitness widgets.
 
-### Expected
+### Expected After Fix
 
-- Demo data supports realistic workflows across athlete, coach, and admin roles.
+- Seed data demonstrates strict role separation.
+- Demo accounts make QA flows predictable.
 
-## 15. Final Verification Checklist
+## 13. Final Manual QA Checklist
 
-Run:
+### Auth And Navigation
 
-```bash
-npm install
-npx prisma generate
-npx prisma db push
-npm run db:seed
-npm run lint
-npm run build
-```
+- `/login` has Back and Back to Platform.
+- `/register` has Back and Back to Platform.
+- Back buttons use stable routes.
+- Login redirects by role.
+- Public pages stay accessible after login.
 
-Expected:
+### Subscriptions
 
-- Prisma client generation passes.
-- Prisma schema push passes.
-- Seed runs successfully.
-- Lint passes.
-- Build passes.
+- `/subscriptions` has no payment request CTA.
+- `Join Now` sends unauthenticated users to `/register`.
+- Logged-in `Join Now` sends users to their role home.
+- `/payment` does not submit payment requests.
 
-Smoke routes:
+### Nutrition
 
-- `/`
-- `/why-choose-us`
-- `/coaching`
-- `/subscriptions`
-- `/about`
-- `/login`
-- `/register`
-- `/onboarding/athletic-profile`
-- `/dashboard`
-- `/profile`
-- `/nutrition`
-- `/assigned-diet`
-- `/training`
-- `/training/new`
-- `/coach`
-- `/admin`
+- Food search input is empty by default.
+- Food results scroll inside their own container.
+- Logs and summary stay accessible.
+- Edit Meal includes quantity, calories, protein, carbs, fat, meal time, and notes.
+- Quantity recalculates macros.
+- Manual macro changes save.
+- Daily summary updates.
+- Coach-visible logs reflect edited values.
 
-Smoke API checks:
+### Training
 
-- Login:
-  - `POST /api/auth/login`
-- Assigned plan:
-  - `GET /api/nutrition/assigned-plan`
-- Coach clients:
-  - `GET /api/coach/clients`
-- Food CRUD:
-  - `POST /api/foods`
-  - `PATCH /api/foods/[foodId]`
-  - `DELETE /api/foods/[foodId]`
-- Mesocycle conflict:
-  - `POST /api/mesocycles/start` while active cycle exists should return `409` unless an action is provided.
+- Standalone workout pages have Back to Training.
+- Workout history shows mesocycle, standalone strength, cardio, and other session types.
+- History has permanent Edit links.
+- Old standalone workouts can be edited later.
+- Changes persist after refresh.
 
+### Profile
+
+- `/profile` has Change Password.
+- Current password is verified.
+- Weak new passwords fail validation.
+- Plan/subscription details are visible.
+- Coach/admin profile pages are not athlete profile pages.
+
+### Coach
+
+- `/coach` has no coach personal tracking widgets.
+- `/coach/clients` only shows relationship-backed clients.
+- Client detail shows profile/logs/plans/workouts/notes/consent.
+
+### Admin
+
+- `/admin` has no admin personal tracking widgets.
+- `/admin` shows platform management stats.
+- `/admin/users` filters work.
+- `/admin/subscriptions` focuses on plans/subscription records, not payment requests.
+
+### Build
+
+- `npm run build` passes.
+- No Prisma errors.
+- No TypeScript errors.
+- No missing env errors.
+- No main navigation dead links.

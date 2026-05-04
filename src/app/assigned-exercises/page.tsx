@@ -25,7 +25,7 @@ export default function AssignedExercisesPage() {
       <Badge>Coach-assigned work</Badge>
       <h1 className="mt-3 text-4xl font-black">Assigned Exercises</h1>
       {tasks.data?.premium === false ? (
-        <PremiumGate latestStatus={tasks.data.latestRequest?.status} />
+        <PremiumGate />
       ) : (
         <Card className="mt-6">
           <CardHeader><CardTitle>Exercise assignments</CardTitle></CardHeader>
@@ -51,14 +51,13 @@ export default function AssignedExercisesPage() {
   );
 }
 
-function PremiumGate({ latestStatus }: { latestStatus?: string }) {
+function PremiumGate() {
   return (
     <Card className="mt-6">
       <CardHeader><CardTitle>Premium exercise coaching</CardTitle></CardHeader>
       <CardContent>
         <p className="text-zinc-400">Assigned exercises are available to paid users after an admin approves the subscription and assigns a coach.</p>
-        {latestStatus ? <p className="mt-3 text-sm text-lime-200">Latest request: {latestStatus}</p> : null}
-        <Link href="/payment"><Button className="mt-4">Subscribe now</Button></Link>
+        <Link href="/subscriptions"><Button className="mt-4">View Plans</Button></Link>
       </CardContent>
     </Card>
   );

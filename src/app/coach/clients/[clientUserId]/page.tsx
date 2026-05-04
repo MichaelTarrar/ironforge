@@ -37,7 +37,7 @@ export default function CoachClientDetailPage() {
 
   return (
     <AppShell>
-      <Link href="/coach" className="text-sm font-semibold text-lime-200">Back to Coach Dashboard</Link>
+      <Link href="/coach/clients" className="text-sm font-semibold text-lime-200">Back to Clients</Link>
       <div className="mt-4">
         <Badge>Coach client detail</Badge>
         <h1 className="mt-3 text-4xl font-black">{client?.displayName ?? "Client"}</h1>
@@ -68,9 +68,25 @@ export default function CoachClientDetailPage() {
             <p>Workouts: {detail.data?.relationship?.accessWorkouts ? "yes" : "blocked"}</p>
             <p>Metrics: {detail.data?.relationship?.accessMetrics ? "yes" : "blocked"}</p>
             <p>Plan duration: {detail.data?.relationship?.planDurationLabel ?? "Not set"}</p>
+            <p>Contract start: {detail.data?.relationship?.contractStartDate ? new Date(detail.data.relationship.contractStartDate).toLocaleDateString() : "Not set"}</p>
+            <p>Contract end: {detail.data?.relationship?.contractEndDate ? new Date(detail.data.relationship.contractEndDate).toLocaleDateString() : "Not set"}</p>
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-4">
+        <CardHeader><CardTitle>Mesocycle status</CardTitle></CardHeader>
+        <CardContent className="grid gap-3 md:grid-cols-3">
+          {(detail.data?.mesocycles ?? []).map((meso: any) => (
+            <div key={meso.userMesoId} className="rounded-md border border-white/10 bg-white/5 p-3 text-sm text-zinc-300">
+              <p className="font-semibold text-white">{meso.template.name}</p>
+              <p className="mt-1">Week {meso.currentWeek} of {meso.totalWeeks}</p>
+              <Badge className="mt-2">{meso.status}</Badge>
+            </div>
+          ))}
+          {!(detail.data?.mesocycles ?? []).length ? <p className="text-sm text-zinc-400">No mesocycles recorded.</p> : null}
+        </CardContent>
+      </Card>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <Card>

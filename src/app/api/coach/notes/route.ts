@@ -9,7 +9,15 @@ export async function GET(request: NextRequest) {
   const auth = await guard(request, "coach:manage_clients");
   if ("error" in auth) return auth.error;
   const clientUserId = request.nextUrl.searchParams.get("clientUserId");
-  if (!clientUserId) return ok({ notes: [] });
+  if (!clientUserId) {
+    const notes = await prisma.coachNote.findMany({
+      where: { coachUserId: auth.user.userId },
+      include: { client: { select: { userId: true, displayName: true, email: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+    return ok({ notes });
+  }
   if (!(await ensureOwnResourceOrCoachConsent({ actorUserId: auth.user.userId, ownerUserId: clientUserId, access: "workouts" }))) {
     return forbidden("Active coach-client consent is required");
   }

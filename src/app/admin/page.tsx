@@ -76,8 +76,12 @@ const blankExercise = { name: "", primaryMuscle: "", equipment: "", movementPatt
 
 export default function AdminPage() {
   const queryClient = useQueryClient();
-  const [tab, setTab] = React.useState<"users" | "approvals" | "coaches" | "content">("users");
+  const [tab, setTab] = React.useState<"users" | "coaches" | "content">("users");
   const [query, setQuery] = React.useState("");
+  const [roleFilter, setRoleFilter] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState("");
+  const [activeFilter, setActiveFilter] = React.useState("");
+  const [onboardingFilter, setOnboardingFilter] = React.useState("");
   const [page, setPage] = React.useState(1);
   const [userModal, setUserModal] = React.useState(false);
   const [mode, setMode] = React.useState<"create" | "edit">("create");
@@ -91,10 +95,9 @@ export default function AdminPage() {
   const [contentQuery, setContentQuery] = React.useState("");
 
   const admin = useQuery({
-    queryKey: ["admin-users", query, page],
-    queryFn: () => api<AdminResponse>(`/api/admin/users?query=${encodeURIComponent(query)}&page=${page}&pageSize=8`),
+    queryKey: ["admin-users", query, roleFilter, statusFilter, activeFilter, onboardingFilter, page],
+    queryFn: () => api<AdminResponse>(`/api/admin/users?query=${encodeURIComponent(query)}&role=${encodeURIComponent(roleFilter)}&subscriptionStatus=${encodeURIComponent(statusFilter)}&active=${encodeURIComponent(activeFilter)}&onboarding=${encodeURIComponent(onboardingFilter)}&page=${page}&pageSize=8`),
   });
-  const approvals = useQuery({ queryKey: ["admin-approvals"], queryFn: () => api<{ requests: Approval[]; stats: any }>("/api/admin/approvals") });
   const coachAssignments = useQuery({
     queryKey: ["admin-coach-assignments"],
     queryFn: () => api<{ coaches: SimpleUser[]; clients: SimpleUser[]; relationships: Relationship[] }>("/api/admin/coach-assignments"),
@@ -136,14 +139,6 @@ export default function AdminPage() {
       refreshUsers();
     },
   });
-  const decideApproval = useMutation({
-    mutationFn: (payload: { requestId: string; status: "approved" | "denied" }) => api("/api/admin/approvals", { method: "PATCH", body: JSON.stringify(payload) }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-approvals"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
-      refreshUsers();
-    },
-  });
   const assignCoach = useMutation({
     mutationFn: () => api("/api/admin/coach-assignments", { method: "POST", body: JSON.stringify(assignment) }),
     onSuccess: () => {
@@ -169,7 +164,7 @@ export default function AdminPage() {
     mutationFn: ({ resource, id }: { resource: "food" | "exercise"; id: string }) => api(`/api/admin/content?resource=${resource}&id=${id}`, { method: "DELETE" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-content"] }),
   });
-  const error = createUser.error || updateUser.error || deleteUser.error || assignCoach.error || decideApproval.error || saveContent.error || deleteContent.error;
+  const error = createUser.error || updateUser.error || deleteUser.error || assignCoach.error || saveContent.error || deleteContent.error;
 
   function setPlan(planKey: string) {
     const plan = plans.find((item) => item.planKey === planKey);
@@ -247,7 +242,7 @@ export default function AdminPage() {
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-4xl font-black">Admin</h1>
-          <p className="mt-2 text-sm text-zinc-400">Manage users, approvals, coach assignments, and platform content from one operations console.</p>
+          <p className="mt-2 text-sm text-zinc-400">Manage users, roles, coach assignments, platform content, subscriptions, analytics, and system health.</p>
         </div>
         <Button variant="secondary" onClick={openCreateUser}>
           <Plus className="h-4 w-4" /> New user
@@ -256,24 +251,26 @@ export default function AdminPage() {
 
       {error ? <p className="mt-4 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(error as Error).message}</p> : null}
 
-      <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-6">
         <StatCard label="Users" value={String(overview.data?.counts.users ?? admin.data?.stats.totalUsers ?? 0)} detail="All accounts" icon={Users} />
         <StatCard label="Active" value={String(overview.data?.counts.activeUsers ?? admin.data?.stats.activeUsers ?? 0)} detail="Enabled accounts" icon={ShieldCheck} />
+        <StatCard label="Free" value={String(overview.data?.counts.freeUsers ?? 0)} detail="Free athletes" icon={Users} />
         <StatCard label="Premium" value={String(overview.data?.counts.premiumUsers ?? admin.data?.stats.premiumUsers ?? 0)} detail="Paid athletes" icon={Check} />
         <StatCard label="Coaches" value={String(overview.data?.counts.coaches ?? admin.data?.stats.coaches ?? 0)} detail="Coach role" icon={UserCog} />
-        <StatCard label="Pending" value={String(approvals.data?.stats.pending ?? 0)} detail="Payment approvals" icon={ClipboardCheck} />
+        <StatCard label="Admins" value={String(overview.data?.counts.admins ?? admin.data?.stats.admins ?? 0)} detail="Platform operators" icon={ShieldCheck} />
       </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-6">
         <StatCard label="Food items" value={String(overview.data?.counts.foodItems ?? 0)} detail="Food database" icon={Database} />
         <StatCard label="Exercises" value={String(overview.data?.counts.exercises ?? 0)} detail="Exercise library" icon={ClipboardCheck} />
         <StatCard label="Workout sessions" value={String(overview.data?.counts.workoutSessions ?? 0)} detail="Logged sessions" icon={Check} />
         <StatCard label="Nutrition logs" value={String(overview.data?.counts.nutritionLogs ?? 0)} detail="Logged meals" icon={ClipboardCheck} />
+        <StatCard label="Active subs" value={String(overview.data?.counts.activeSubscriptions ?? 0)} detail="Active plan records" icon={ShieldCheck} />
+        <StatCard label="Approvals" value={String(overview.data?.counts.pendingApprovals ?? 0)} detail="Content review" icon={ClipboardCheck} />
       </div>
 
       <div className="mt-6 flex flex-wrap gap-2">
         {[
           ["users", "Users"],
-          ["approvals", "Approvals"],
           ["coaches", "Coach assignments"],
           ["content", "Content CRUD"],
         ].map(([value, label]) => (
@@ -295,6 +292,12 @@ export default function AdminPage() {
             </div>
           </CardHeader>
           <CardContent className="overflow-x-auto">
+            <div className="mb-4 grid gap-2 md:grid-cols-4">
+              <FilterSelect label="Role" value={roleFilter} onChange={(value) => { setRoleFilter(value); setPage(1); }} options={["", ...(admin.data?.roles ?? []).map((role) => role.roleName)]} labels={["All roles", ...(admin.data?.roles ?? []).map((role) => role.roleName)]} />
+              <FilterSelect label="Subscription" value={statusFilter} onChange={(value) => { setStatusFilter(value); setPage(1); }} options={["", "free", "premium", "coach", "admin"]} labels={["All statuses", "Free", "Premium", "Coach", "Admin"]} />
+              <FilterSelect label="Account" value={activeFilter} onChange={(value) => { setActiveFilter(value); setPage(1); }} options={["", "active", "inactive"]} labels={["Active and inactive", "Active", "Inactive"]} />
+              <FilterSelect label="Onboarding" value={onboardingFilter} onChange={(value) => { setOnboardingFilter(value); setPage(1); }} options={["", "completed", "incomplete"]} labels={["All onboarding", "Completed", "Incomplete"]} />
+            </div>
             <Table>
               <THead><TR><TH>User</TH><TH>Email</TH><TH>Plan</TH><TH>Roles</TH><TH>Status</TH><TH>Options</TH></TR></THead>
               <TBody>
@@ -320,32 +323,6 @@ export default function AdminPage() {
                 <Button variant="secondary" size="sm" disabled={page >= (admin.data?.pagination.totalPages ?? 1)} onClick={() => setPage((value) => value + 1)}>Next</Button>
               </div>
             </div>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {tab === "approvals" ? (
-        <Card className="mt-4">
-          <CardHeader><CardTitle>Subscription approvals</CardTitle></CardHeader>
-          <CardContent className="overflow-x-auto">
-            <Table>
-              <THead><TR><TH>User</TH><TH>Plan</TH><TH>Payment</TH><TH>Requested</TH><TH>Status</TH><TH>Options</TH></TR></THead>
-              <TBody>
-                {(approvals.data?.requests ?? []).map((requestRecord) => (
-                  <TR key={requestRecord.requestId}>
-                    <TD>{requestRecord.user.displayName}<span className="block text-xs text-zinc-500">{requestRecord.user.email}</span></TD>
-                    <TD>{requestRecord.planKey}</TD>
-                    <TD>{requestRecord.cardBrand} ending {requestRecord.cardLast4}<span className="block text-xs text-zinc-500">${(requestRecord.amountCents / 100).toFixed(0)}/mo</span></TD>
-                    <TD>{new Date(requestRecord.requestedAt).toLocaleDateString()}</TD>
-                    <TD><Badge>{requestRecord.status}</Badge></TD>
-                    <TD className="space-x-2">
-                      <Button size="sm" disabled={requestRecord.status !== "pending"} onClick={() => decideApproval.mutate({ requestId: requestRecord.requestId, status: "approved" })}>Approve</Button>
-                      <Button size="sm" variant="danger" disabled={requestRecord.status !== "pending"} onClick={() => decideApproval.mutate({ requestId: requestRecord.requestId, status: "denied" })}>Deny</Button>
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
           </CardContent>
         </Card>
       ) : null}
@@ -498,5 +475,16 @@ function ContentTable<T extends { name: string }>({
         </TBody>
       </Table>
     </div>
+  );
+}
+
+function FilterSelect({ label, value, options, labels, onChange }: { label: string; value: string; options: string[]; labels: string[]; onChange: (value: string) => void }) {
+  return (
+    <label className="block text-sm font-medium text-zinc-300">
+      {label}
+      <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map((option, index) => <option key={`${label}-${option || "all"}`} value={option}>{labels[index] ?? option}</option>)}
+      </select>
+    </label>
   );
 }

@@ -13,8 +13,13 @@ export async function GET(request: NextRequest) {
   const page = Math.max(1, Number(request.nextUrl.searchParams.get("page") ?? 1));
   const pageSize = Math.min(50, Math.max(5, Number(request.nextUrl.searchParams.get("pageSize") ?? 8)));
   const query = request.nextUrl.searchParams.get("query")?.trim() ?? "";
-  const where = query
-    ? {
+  const role = request.nextUrl.searchParams.get("role")?.trim() ?? "";
+  const subscriptionStatus = request.nextUrl.searchParams.get("subscriptionStatus")?.trim() ?? "";
+  const active = request.nextUrl.searchParams.get("active")?.trim() ?? "";
+  const onboarding = request.nextUrl.searchParams.get("onboarding")?.trim() ?? "";
+  const where: any = {
+    ...(query
+      ? {
         OR: [
           { displayName: { contains: query, mode: "insensitive" as const } },
           { username: { contains: query, mode: "insensitive" as const } },
@@ -22,7 +27,12 @@ export async function GET(request: NextRequest) {
           { subscriptionStatus: { contains: query, mode: "insensitive" as const } },
         ],
       }
-    : {};
+      : {}),
+    ...(role ? { userRoles: { some: { role: { roleName: role } } } } : {}),
+    ...(subscriptionStatus ? { subscriptionStatus } : {}),
+    ...(active === "active" ? { isActive: true } : active === "inactive" ? { isActive: false } : {}),
+    ...(onboarding === "completed" ? { onboardingCompleted: true } : onboarding === "incomplete" ? { onboardingCompleted: false } : {}),
+  };
   const [users, total, allUsers, roles, plans] = await Promise.all([
     prisma.user.findMany({
       where,

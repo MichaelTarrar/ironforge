@@ -16,16 +16,26 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ l
     const input = nutritionLogUpdateSchema.parse(await request.json().catch(() => ({})));
     const foodId = input.foodId ?? existing.foodId;
     const quantityG = input.quantityG ?? existing.quantityG;
+    const mealSlot = input.mealSlot ?? existing.mealSlot;
+    const logDate = input.logDate ? new Date(input.logDate) : existing.logDate;
+    if (!mealSlot) return NextResponse.json({ error: "Meal slot is required" }, { status: 422 });
+    if (!logDate) return NextResponse.json({ error: "Meal date is required" }, { status: 422 });
     const food = await prisma.foodItem.findFirst({
       where: { foodId, OR: [{ isPublic: true }, { createdBy: auth.user.userId }] },
     });
     if (!food) return NextResponse.json({ error: "Food not found" }, { status: 404 });
-    const macros = calculateLoggedMacros(food, quantityG);
+    const calculated = calculateLoggedMacros(food, quantityG);
+    const macros = {
+      caloriesLogged: input.caloriesLogged ?? calculated.caloriesLogged,
+      proteinLogged: input.proteinLogged ?? calculated.proteinLogged,
+      carbsLogged: input.carbsLogged ?? calculated.carbsLogged,
+      fatLogged: input.fatLogged ?? calculated.fatLogged,
+    };
     const log = await prisma.dailyNutritionLog.update({
       where: { logId },
       data: {
-        logDate: input.logDate ? new Date(input.logDate) : undefined,
-        mealSlot: input.mealSlot,
+        logDate,
+        mealSlot,
         foodId,
         quantityG,
         mealTime: input.mealTime,

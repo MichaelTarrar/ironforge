@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { hasPermission, routeAccessForPath, type AccessSession } from "@/lib/access-control";
+import { hasPermission, isAthleteRole, isManagementRole, primaryRole, roleHomePath, routeAccessForPath, type AccessSession } from "@/lib/access-control";
 import { authCookieName } from "@/lib/auth";
 
 const onboardingPath = "/onboarding/athletic-profile";
@@ -56,12 +56,38 @@ export async function proxy(request: NextRequest) {
 
   if (!session) return redirectToLogin(request);
 
-  if (session.onboardingCompleted === false && pathname !== onboardingPath && !pathname.startsWith("/profile")) {
+  const role = primaryRole(session.roles);
+  const homePath = roleHomePath(session);
+  const athleteWorkspacePaths = ["/dashboard", "/nutrition", "/training", "/analytics", "/assigned-diet", "/assigned-exercises"];
+
+  if (isManagementRole(session) && athleteWorkspacePaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
+    return NextResponse.redirect(new URL(homePath, request.url));
+  }
+
+  if (role === "coach" && (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/schema" || pathname.startsWith("/schema/"))) {
+    return NextResponse.redirect(new URL("/coach?blocked=admin", request.url));
+  }
+
+  if (role === "admin" && (pathname === "/coach" || pathname.startsWith("/coach/"))) {
+    return NextResponse.redirect(new URL("/admin?blocked=coach", request.url));
+  }
+
+  if (isAthleteRole(session) && (pathname === "/coach" || pathname.startsWith("/coach/") || pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/schema" || pathname.startsWith("/schema/"))) {
+    const url = new URL("/dashboard", request.url);
+    url.searchParams.set("blocked", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  if (isManagementRole(session) && pathname === "/profile") {
+    return NextResponse.redirect(new URL(role === "admin" ? "/admin/profile" : "/coach/profile", request.url));
+  }
+
+  if (session.onboardingCompleted === false && isAthleteRole(session) && pathname !== onboardingPath && !pathname.startsWith("/profile")) {
     return NextResponse.redirect(new URL(onboardingPath, request.url));
   }
 
   if (!access.authOnly && !hasPermission(session, access.permission)) {
-    const url = new URL("/dashboard", request.url);
+    const url = new URL(homePath, request.url);
     url.searchParams.set("blocked", pathname);
     return NextResponse.redirect(url);
   }

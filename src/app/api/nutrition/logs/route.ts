@@ -25,7 +25,13 @@ export async function POST(request: NextRequest) {
     const input = await parseJson(request, nutritionLogSchema);
     const food = await prisma.foodItem.findUnique({ where: { foodId: input.foodId } });
     if (!food) return NextResponse.json({ error: "Food not found" }, { status: 404 });
-    const macros = calculateLoggedMacros(food, input.quantityG);
+    const calculated = calculateLoggedMacros(food, input.quantityG);
+    const macros = {
+      caloriesLogged: input.caloriesLogged ?? calculated.caloriesLogged,
+      proteinLogged: input.proteinLogged ?? calculated.proteinLogged,
+      carbsLogged: input.carbsLogged ?? calculated.carbsLogged,
+      fatLogged: input.fatLogged ?? calculated.fatLogged,
+    };
     const log = await prisma.dailyNutritionLog.create({
       data: {
         userId: auth.user.userId,

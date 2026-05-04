@@ -5,6 +5,16 @@ import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { workoutSessionUpdateSchema } from "@/lib/validators";
 
+function sessionStartedAt(workoutDate: Date | string | null | undefined, startTime: string | null | undefined, fallback: Date) {
+  if (!workoutDate && !startTime) return undefined;
+  const startedAt = workoutDate ? new Date(workoutDate) : new Date(fallback);
+  if (startTime) {
+    const [hours, minutes] = startTime.split(":").map(Number);
+    if (Number.isFinite(hours)) startedAt.setHours(hours, Number.isFinite(minutes) ? minutes : 0, 0, 0);
+  }
+  return startedAt;
+}
+
 export async function GET(request: NextRequest, context: { params: Promise<{ sessionId: string }> }) {
   const auth = await guard(request, "workout:log_session");
   if ("error" in auth) return auth.error;
@@ -35,6 +45,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ s
     const existing = await prisma.workoutSession.findFirst({ where: { sessionId, userId: auth.user.userId } });
     if (!existing) return NextResponse.json({ error: "Workout session not found" }, { status: 404 });
     const input = workoutSessionUpdateSchema.parse(await request.json().catch(() => ({})));
+    const workoutDate = input.workoutDate ? new Date(input.workoutDate) : existing.workoutDate;
+    const startTime = input.startTime ?? existing.startTime;
     const session = await prisma.workoutSession.update({
       where: { sessionId },
       data: {
@@ -46,6 +58,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ s
         status: input.status,
         completedAt: input.status === "completed" ? new Date() : input.status === "in_progress" ? null : undefined,
         rpeOverall: input.rpeOverall,
+        durationSeconds: input.durationSeconds,
+        startedAt: sessionStartedAt(workoutDate, startTime, existing.startedAt),
         cardioActivity: input.cardioActivity,
         cardioDurationMinutes: input.cardioDurationMinutes,
         cardioDistanceKm: input.cardioDistanceKm,

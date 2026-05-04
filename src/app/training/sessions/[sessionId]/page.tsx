@@ -54,7 +54,7 @@ export default function WorkoutSessionDetailPage() {
           <p className="mt-2 text-sm text-zinc-400">{session ? `${session.workoutType ?? session.sessionType} - ${new Date(session.workoutDate ?? session.startedAt).toLocaleString()}` : "Loading session..."}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => setEditOpen(true)}><Pencil className="h-4 w-4" /> Edit</Button>
+          <Link href={`/training/sessions/${params.sessionId}/edit`}><Button variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link>
           <Button variant="danger" onClick={() => confirm("Delete this standalone workout/session?") && remove.mutate()}><Trash2 className="h-4 w-4" /> Delete</Button>
         </div>
       </div>

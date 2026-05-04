@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, ClipboardCheck, Dumbbell, Home, LayoutDashboard, Shield, Soup, UserCircle, Users, Utensils } from "lucide-react";
+import { Activity, BarChart3, ClipboardCheck, Dumbbell, FileText, Home, LayoutDashboard, NotebookPen, Shield, Soup, UserCircle, Users, Utensils } from "lucide-react";
 import * as React from "react";
 import { appNavItems, visibleNavItems, type AccessSession } from "@/lib/access-control";
 import { api } from "@/lib/client-api";
@@ -18,6 +18,11 @@ const iconByHref = {
   "/assigned-diet": Utensils,
   "/analytics": BarChart3,
   "/coach": Users,
+  "/coach/clients": Users,
+  "/coach/diet-plans": Utensils,
+  "/coach/workout-plans": ClipboardCheck,
+  "/coach/reports": FileText,
+  "/coach/notes": NotebookPen,
   "/coach/profile": UserCircle,
   "/admin": Shield,
   "/admin/users": Users,
@@ -27,8 +32,10 @@ const iconByHref = {
   "/admin/exercises": Dumbbell,
   "/admin/subscriptions": Activity,
   "/admin/analytics": BarChart3,
+  "/admin/schema": Activity,
   "/admin/profile": UserCircle,
   "/schema": Activity,
+  "/": Home,
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -63,15 +70,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
         </Link>
         <nav className="space-y-2">
-          <Link
-            href="/"
-            className="mb-3 flex items-center gap-3 rounded-md border border-lime-300/20 bg-lime-300/10 px-3 py-2 text-sm font-semibold text-lime-100 transition hover:bg-lime-300/15"
-          >
-            <Home className="h-4 w-4" />
-            Back to Platform
-          </Link>
           {nav.map((item) => (
-            <NavLink key={item.href} item={item} active={pathname.startsWith(item.href)} />
+            <NavLink key={item.href} item={item} active={pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`))} />
           ))}
         </nav>
         <Button

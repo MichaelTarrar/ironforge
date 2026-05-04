@@ -118,21 +118,21 @@ const rolePermissionMap: Record<string, string[]> = {
     "content:submit_exercise",
   ],
   coach: [
-    "nutrition:log_food",
-    "nutrition:view_history",
-    "nutrition:set_targets",
-    "workout:access_basic",
-    "workout:access_premium",
-    "workout:log_session",
-    "workout:view_analytics",
-    "adaptive:access_engine",
     "coach:manage_clients",
     "coach:view_client_logs",
     "coach:assign_programs",
   ],
   content_creator: ["content:submit_food", "content:submit_exercise", "workout:create_template"],
   moderator: ["mod:approve_food", "mod:approve_exercise"],
-  admin: permissionKeys,
+  admin: [
+    "content:submit_food",
+    "content:submit_exercise",
+    "mod:approve_food",
+    "mod:approve_exercise",
+    "admin:view_all_users",
+    "admin:assign_roles",
+    "admin:manage_food_db",
+  ],
 };
 
 const foods = [
@@ -617,8 +617,6 @@ async function main() {
 
   await seedAthleteDemo({ user: demo, template: beginnerTemplate, baseWeight: 78, targetCalories: 2300, proteinTarget: 160, carbsTarget: 245, fatTarget: 70, currentWeek: 2, trainingOffset: 0 });
   await seedAthleteDemo({ user: premium, template: hypertrophyTemplate, baseWeight: 89, targetCalories: 2850, proteinTarget: 190, carbsTarget: 330, fatTarget: 80, currentWeek: 3, trainingOffset: 1 });
-  await seedAthleteDemo({ user: coach, template: hypertrophyTemplate, baseWeight: 84, targetCalories: 2600, proteinTarget: 180, carbsTarget: 290, fatTarget: 75, currentWeek: 4, trainingOffset: 2 });
-  await seedAthleteDemo({ user: admin, template: hypertrophyTemplate, baseWeight: 92, targetCalories: 3000, proteinTarget: 205, carbsTarget: 350, fatTarget: 85, currentWeek: 5, trainingOffset: 3 });
 
   await prisma.userMesocycle.create({
     data: {
@@ -711,17 +709,6 @@ async function main() {
       accessMetrics: false,
     },
   });
-  await prisma.coachClientRelationship.create({
-    data: {
-      coachUserId: coach.userId,
-      clientUserId: admin.userId,
-      status: "pending",
-      clientConsent: false,
-      accessNutrition: false,
-      accessWorkouts: false,
-      accessMetrics: false,
-    },
-  });
   const premiumDietPlan = await prisma.coachDietPlan.create({
     data: {
       coachUserId: coach.userId,
@@ -796,18 +783,6 @@ async function main() {
         dueAt: addDays(new Date(), 4),
       },
     ],
-  });
-  await prisma.subscriptionApprovalRequest.create({
-    data: {
-      userId: demo.userId,
-      planKey: "premium",
-      status: "pending",
-      cardName: "Demo Free Athlete",
-      cardBrand: "Visa",
-      cardLast4: "4242",
-      billingEmail: demo.email,
-      amountCents: 1900,
-    },
   });
 }
 

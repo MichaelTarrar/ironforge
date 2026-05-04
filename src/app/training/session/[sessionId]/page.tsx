@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
-import { CheckCircle2, Plus } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Plus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,8 +36,10 @@ export default function SessionPage() {
   });
   return (
     <AppShell>
+      <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
       <Badge>Session logger</Badge>
       <h1 className="mt-3 text-4xl font-black">Workout session</h1>
+      <p className="mt-2 text-sm text-zinc-400">Log sets for this in-progress session, then complete it when the work is done.</p>
       <Card className="mt-6 max-w-3xl">
         <CardHeader><CardTitle>Log working set</CardTitle></CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">

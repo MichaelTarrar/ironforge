@@ -1,9 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import * as React from "react";
 import { CheckCircle2 } from "lucide-react";
 import { PublicNav } from "@/components/public-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { api } from "@/lib/client-api";
+import { roleHomePath, type AccessSession } from "@/lib/access-control";
 
 const plans = [
   { name: "Free", price: "$0", label: "Free", features: ["Nutrition logging", "Basic workout logging", "Custom food submissions", "Athletic profile"] },
@@ -13,13 +18,29 @@ const plans = [
 ];
 
 export default function SubscriptionsPage() {
+  const [joinHref, setJoinHref] = React.useState("/register");
+
+  React.useEffect(() => {
+    let active = true;
+    api<{ user: AccessSession }>("/api/auth/me")
+      .then((data) => {
+        if (active) setJoinHref(roleHomePath(data.user));
+      })
+      .catch(() => {
+        if (active) setJoinHref("/register");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <main className="forge-bg min-h-screen">
       <PublicNav />
       <section className="mx-auto max-w-7xl px-6 py-16">
         <Badge>Subscriptions</Badge>
         <h1 className="mt-5 max-w-3xl text-5xl font-black tracking-tight">Clear plans for athletes, coaches, and operators.</h1>
-        <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-300">The UI labels paid capabilities before users click into them, with locked states for features their current role cannot access.</p>
+        <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-300">Plans explain what each role can use. Access is granted only through account creation, login, or administrator-managed subscription assignment.</p>
         <div className="mt-10 grid gap-4 lg:grid-cols-4">
           {plans.map((plan) => (
             <Card key={plan.name} className="p-5">
@@ -38,8 +59,9 @@ export default function SubscriptionsPage() {
           ))}
         </div>
         <div className="mt-10 flex flex-wrap gap-3">
-          <Link href="/register"><Button>Join Now</Button></Link>
-          <Link href="/payment"><Button variant="secondary">Request Premium</Button></Link>
+          <Link href={joinHref}><Button>Join Now</Button></Link>
+          <Link href="/login"><Button variant="secondary">Log In</Button></Link>
+          <Link href="/coaching"><Button variant="secondary">Talk to Coach</Button></Link>
         </div>
       </section>
     </main>

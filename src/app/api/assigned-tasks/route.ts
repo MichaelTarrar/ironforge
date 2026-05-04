@@ -14,15 +14,11 @@ export async function GET(request: NextRequest) {
   const auth = await authenticate(request);
   if ("error" in auth) return auth.error;
   const roles = await userRoles(auth.user.userId);
-  const premium = roles.includes("premium_user") || roles.includes("coach") || roles.includes("admin");
+  const premium = roles.includes("premium_user");
   const taskType = request.nextUrl.searchParams.get("type") ?? undefined;
 
   if (!premium) {
-    const latestRequest = await prisma.subscriptionApprovalRequest.findFirst({
-      where: { userId: auth.user.userId },
-      orderBy: { requestedAt: "desc" },
-    });
-    return ok({ premium: false, tasks: [], latestRequest });
+    return ok({ premium: false, tasks: [] });
   }
 
   const [coachRelationship, tasks] = await Promise.all([

@@ -20,8 +20,15 @@ export async function GET(request: NextRequest) {
       unitsPreference: true,
       timezone: true,
       subscriptionStatus: true,
+      subscriptionExpiresAt: true,
       onboardingCompleted: true,
       athleteProfile: true,
+      subscriptions: {
+        where: { status: "active" },
+        include: { plan: true },
+        orderBy: { startedAt: "desc" },
+        take: 1,
+      },
     },
   });
   return ok({ profile });
@@ -74,8 +81,15 @@ export async function PATCH(request: NextRequest) {
         unitsPreference: true,
         timezone: true,
         subscriptionStatus: true,
+        subscriptionExpiresAt: true,
         onboardingCompleted: true,
         athleteProfile: true,
+        subscriptions: {
+          where: { status: "active" },
+          include: { plan: true },
+          orderBy: { startedAt: "desc" },
+          take: 1,
+        },
       },
     });
     return ok({ profile: user });

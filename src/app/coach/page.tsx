@@ -23,6 +23,9 @@ type ClientRelationship = {
   accessWorkouts: boolean;
   accessMetrics: boolean;
   planDurationLabel?: string | null;
+  nutritionCompliancePct?: number;
+  workoutAdherencePct?: number;
+  lastClientLogAt?: string | null;
   client: {
     userId: string;
     displayName: string;
@@ -48,7 +51,7 @@ export default function CoachPage() {
   const isAdmin = me.data?.user.roles?.includes("admin");
   const clients = useQuery({
     queryKey: ["coach-clients"],
-    queryFn: () => api<{ clients: ClientRelationship[]; stats: { clients: number; exerciseTasks: number; dietTasks: number; completedTasks: number } }>("/api/coach/clients"),
+    queryFn: () => api<{ clients: ClientRelationship[]; pendingClients: ClientRelationship[]; stats: { clients: number; pendingClients: number; assignedDietPlans: number; assignedWorkoutPlans: number; belowNutritionThreshold: number; completedToday: number; exerciseTasks: number; dietTasks: number; completedTasks: number } }>("/api/coach/clients"),
     enabled: Boolean(isCoach),
   });
   const assigned = useQuery({ queryKey: ["assigned-tasks-all"], queryFn: () => api<any>("/api/assigned-tasks"), enabled: Boolean(me.data && !isCoach && !isAdmin) });
@@ -120,7 +123,7 @@ export default function CoachPage() {
             </Card>
           </div>
         ) : (
-          <PremiumGate latestStatus={assigned.data?.latestRequest?.status} />
+          <PremiumGate />
         )}
       </AppShell>
     );
@@ -141,10 +144,16 @@ export default function CoachPage() {
       </div>
       {clients.error ? <p className="mt-4 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(clients.error as Error).message}</p> : null}
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Clients" value={String(clients.data?.stats.clients ?? 0)} detail="Active assignments" icon={Users} />
+        <StatCard label="Active clients" value={String(clients.data?.stats.clients ?? 0)} detail="Relationship-backed" icon={Users} />
+        <StatCard label="Pending clients" value={String(clients.data?.stats.pendingClients ?? 0)} detail="Awaiting consent/access" icon={AlertTriangle} />
+        <StatCard label="Diet plans" value={String(clients.data?.stats.assignedDietPlans ?? 0)} detail="Active assignments" icon={Utensils} />
+        <StatCard label="Workout plans" value={String(clients.data?.stats.assignedWorkoutPlans ?? 0)} detail="Assigned tasks" icon={ClipboardCheck} />
+      </div>
+      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Below nutrition" value={String(clients.data?.stats.belowNutritionThreshold ?? 0)} detail="Under plan threshold" icon={AlertTriangle} />
+        <StatCard label="Completed today" value={String(clients.data?.stats.completedToday ?? 0)} detail="Workout adherence" icon={UserCheck} />
         <StatCard label="Exercise tasks" value={String(clients.data?.stats.exerciseTasks ?? 0)} detail="Recent assigned" icon={ClipboardCheck} />
-        <StatCard label="Diet tasks" value={String(clients.data?.stats.dietTasks ?? 0)} detail="Recent assigned" icon={Utensils} />
-        <StatCard label="Completed" value={String(clients.data?.stats.completedTasks ?? 0)} detail="Recent completions" icon={UserCheck} />
+        <StatCard label="Completed tasks" value={String(clients.data?.stats.completedTasks ?? 0)} detail="Recent completions" icon={UserCheck} />
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-3">
         <Card className="p-4"><AlertTriangle className="h-5 w-5 text-amber-200" /><p className="mt-2 text-sm font-semibold">Alerts</p><p className="mt-1 text-sm text-zinc-400">Missed logs and under-target days appear in client detail.</p></Card>
@@ -155,20 +164,23 @@ export default function CoachPage() {
         <CardHeader><CardTitle>Active clients</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
           <Table>
-            <THead><TR><TH>Client</TH><TH>Profile</TH><TH>Plan</TH><TH>Nutrition</TH><TH>Workouts</TH><TH>Metrics</TH><TH>Latest tasks</TH><TH>Detail</TH></TR></THead>
+            <THead><TR><TH>Client</TH><TH>Goal</TH><TH>Current plan</TH><TH>Duration</TH><TH>Nutrition compliance</TH><TH>Workout adherence</TH><TH>Last log</TH><TH>Consent</TH><TH>Detail</TH></TR></THead>
             <TBody>
               {(clients.data?.clients ?? []).map((relationship) => (
                 <TR key={relationship.relationshipId}>
-                  <TD>{relationship.client.displayName}<span className="block text-xs text-zinc-500">{relationship.client.email}</span><Badge className="mt-1">{relationship.status}</Badge></TD>
+                  <TD>{relationship.client.displayName}<span className="block text-xs text-zinc-500">{relationship.client.email}</span><span className="block text-xs text-zinc-500">@{relationship.client.username}</span></TD>
                   <TD>{relationship.client.athleteProfile?.primaryGoal ?? "No goal"}<span className="block text-xs text-zinc-500">{relationship.client.athleteProfile?.experienceLevel ?? "No level"}</span></TD>
-                  <TD>{relationship.client.coachDietPlansReceived?.[0]?.title ?? "No active plan"}<span className="block text-xs text-zinc-500">{relationship.planDurationLabel ?? "duration not set"}</span></TD>
-                  <TD>{relationship.accessNutrition ? "yes" : "blocked"}</TD>
-                  <TD>{relationship.accessWorkouts ? "yes" : "blocked"}</TD>
-                  <TD>{relationship.accessMetrics ? "yes" : "blocked"}</TD>
-                  <TD>{relationship.client.assignedTasks.slice(0, 2).map((task) => `${task.title} (${task.status})`).join(", ") || "none"}</TD>
-                  <TD><Link className="text-lime-200" href={`/coach/clients/${relationship.client.userId}`}>Open</Link></TD>
+                  <TD>{relationship.client.coachDietPlansReceived?.[0]?.title ?? "No active plan"}</TD>
+                  <TD>{relationship.planDurationLabel ?? "Duration not set"}</TD>
+                  <TD>{relationship.accessNutrition ? `${relationship.nutritionCompliancePct ?? 0}%` : "blocked"}</TD>
+                  <TD>{relationship.accessWorkouts ? `${relationship.workoutAdherencePct ?? 0}%` : "blocked"}</TD>
+                  <TD>{relationship.lastClientLogAt ? new Date(relationship.lastClientLogAt).toLocaleDateString() : "No recent log"}</TD>
+                  <TD>{relationship.clientConsent ? "consented" : "pending"}<span className="block text-xs text-zinc-500">N {relationship.accessNutrition ? "yes" : "no"} / W {relationship.accessWorkouts ? "yes" : "no"} / M {relationship.accessMetrics ? "yes" : "no"}</span></TD>
+                  <TD><Link href={`/coach/clients/${relationship.client.userId}`}><Button size="sm" variant="secondary">View Client</Button></Link></TD>
                 </TR>
               ))}
+              {clients.isLoading ? <TR><TD colSpan={9}>Loading clients...</TD></TR> : null}
+              {!clients.isLoading && !(clients.data?.clients ?? []).length ? <TR><TD colSpan={9}>No active clients yet.</TD></TR> : null}
             </TBody>
           </Table>
         </CardContent>
@@ -237,14 +249,13 @@ export default function CoachPage() {
   );
 }
 
-function PremiumGate({ latestStatus }: { latestStatus?: string }) {
+function PremiumGate() {
   return (
     <Card className="mt-6">
       <CardHeader><CardTitle>Premium coaching required</CardTitle></CardHeader>
       <CardContent>
         <p className="text-zinc-400">Premium users get coach assignment, exercise tasks, and diet assignments. Your current access is free.</p>
-        {latestStatus ? <p className="mt-3 text-sm text-lime-200">Latest request: {latestStatus}</p> : null}
-        <Link href="/payment"><Button className="mt-4">Subscribe now</Button></Link>
+        <Link href="/subscriptions"><Button className="mt-4">View Plans</Button></Link>
       </CardContent>
     </Card>
   );

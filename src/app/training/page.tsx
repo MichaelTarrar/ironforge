@@ -3,7 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bike, Dumbbell, Pause, Play, RotateCcw, Square, Trophy } from "lucide-react";
+import { Bike, Dumbbell, Eye, Pause, Pencil, Play, RotateCcw, Square, Trash2, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +40,10 @@ export default function TrainingPage() {
   const startSession = useMutation({
     mutationFn: (payload: any) => api<any>("/api/workouts/sessions/start", { method: "POST", body: JSON.stringify(payload) }),
     onSuccess: (data) => router.push(`/training/session/${data.session.sessionId}`),
+  });
+  const deleteSession = useMutation({
+    mutationFn: (sessionId: string) => api(`/api/workouts/sessions/${sessionId}`, { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["workout-history"] }),
   });
 
   function requestStart(template: any) {
@@ -124,18 +128,26 @@ export default function TrainingPage() {
         <CardHeader><CardTitle>Workout history</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
           <Table>
-            <THead><TR><TH>Workout</TH><TH>Type</TH><TH>Date/time</TH><TH>Status</TH><TH>Sets</TH><TH>Details</TH></TR></THead>
+            <THead><TR><TH>Workout</TH><TH>Type</TH><TH>Date/time</TH><TH>Status</TH><TH>Sets</TH><TH>Actions</TH></TR></THead>
             <TBody>
               {(sessions.data?.sessions ?? []).map((session: any) => (
                 <TR key={session.sessionId}>
                   <TD>{session.title ?? session.dayTemplate?.dayLabel ?? session.template?.name ?? "Workout session"}</TD>
-                  <TD>{session.workoutType ?? session.sessionType}</TD>
+                  <TD><Badge>{session.workoutType ?? session.sessionType}</Badge></TD>
                   <TD>{new Date(session.workoutDate ?? session.startedAt).toLocaleDateString()}</TD>
                   <TD><Badge>{session.status}</Badge></TD>
                   <TD>{session.sets?.length ?? 0}</TD>
-                  <TD><Link className="text-lime-200" href={`/training/sessions/${session.sessionId}`}>Open</Link></TD>
+                  <TD>
+                    <div className="flex flex-wrap gap-2">
+                      <Link href={`/training/sessions/${session.sessionId}`}><Button size="sm" variant="secondary"><Eye className="h-4 w-4" /> View Details</Button></Link>
+                      <Link href={`/training/sessions/${session.sessionId}/edit`}><Button size="sm" variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link>
+                      <Button size="sm" variant="danger" disabled={deleteSession.isPending} onClick={() => confirm("Delete this workout session?") && deleteSession.mutate(session.sessionId)}><Trash2 className="h-4 w-4" /> Delete</Button>
+                    </div>
+                  </TD>
                 </TR>
               ))}
+              {sessions.isLoading ? <TR><TD colSpan={6}>Loading workout history...</TD></TR> : null}
+              {!sessions.isLoading && !(sessions.data?.sessions ?? []).length ? <TR><TD colSpan={6}>No workout history yet. Start a standalone workout or mesocycle session.</TD></TR> : null}
             </TBody>
           </Table>
         </CardContent>

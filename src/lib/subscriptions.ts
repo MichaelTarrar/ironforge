@@ -4,9 +4,9 @@ import { prisma } from "./prisma";
 export const planRoleAccess: Record<string, string[]> = {
   free: ["free_user"],
   premium: ["free_user", "premium_user"],
-  coach_pro: ["premium_user", "coach"],
-  creator: ["free_user", "content_creator"],
-  moderator: ["free_user", "content_creator", "moderator"],
+  coach_pro: ["coach"],
+  creator: ["content_creator"],
+  moderator: ["content_creator", "moderator"],
   admin_internal: ["admin"],
 };
 

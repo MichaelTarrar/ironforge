@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Bike, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Bike, Plus, Save, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,8 +63,10 @@ export default function NewWorkoutPage() {
 
   return (
     <AppShell>
+      <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
       <Badge>Standalone logging</Badge>
       <h1 className="mt-3 text-4xl font-black">Log workout</h1>
+      <p className="mt-2 text-sm text-zinc-400">Create a standalone strength, cardio, mobility, recovery, or custom session backed by the workout API.</p>
       <div className="mt-6 grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
         <Card>
           <CardHeader><CardTitle>Workout details</CardTitle></CardHeader>

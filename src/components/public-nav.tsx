@@ -1,8 +1,29 @@
+"use client";
+
 import Link from "next/link";
+import * as React from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { api } from "@/lib/client-api";
+import { roleHomePath, type AccessSession } from "@/lib/access-control";
 
 export function PublicNav() {
+  const [dashboardHref, setDashboardHref] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    api<{ user: AccessSession }>("/api/auth/me")
+      .then((data) => {
+        if (active) setDashboardHref(roleHomePath(data.user));
+      })
+      .catch(() => {
+        if (active) setDashboardHref(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
       <Link href="/" className="flex items-center gap-3">
@@ -20,12 +41,20 @@ export function PublicNav() {
         <Link href="/about" className="hover:text-white">About</Link>
       </div>
       <div className="flex items-center gap-2">
-        <Link href="/login">
-          <Button variant="secondary" size="sm">Login</Button>
-        </Link>
-        <Link href="/register">
-          <Button size="sm">Join Now <ArrowRight className="h-4 w-4" /></Button>
-        </Link>
+        {dashboardHref ? (
+          <Link href={dashboardHref}>
+            <Button size="sm">Back to Dashboard <ArrowRight className="h-4 w-4" /></Button>
+          </Link>
+        ) : (
+          <>
+            <Link href="/login">
+              <Button variant="secondary" size="sm">Login</Button>
+            </Link>
+            <Link href="/register">
+              <Button size="sm">Join Now <ArrowRight className="h-4 w-4" /></Button>
+            </Link>
+          </>
+        )}
       </div>
     </nav>
   );

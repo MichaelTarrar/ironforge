@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Circle, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, CheckCircle2, Circle, UserPlus } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { api } from "@/lib/client-api";
+import { roleHomePath, type AccessSession } from "@/lib/access-control";
 import { passwordRules, registerSchema } from "@/lib/validators";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,12 +22,27 @@ export default function RegisterPage() {
   const [serverError, setServerError] = useState("");
   const [passwordPreview, setPasswordPreview] = useState("");
   const [confirmPreview, setConfirmPreview] = useState("");
+  const [backHref, setBackHref] = useState("/");
   const { register, handleSubmit, formState } = useForm<FormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { email: "", username: "", displayName: "", password: "", confirmPassword: "" },
   });
   const passwordRegister = register("password");
   const confirmPasswordRegister = register("confirmPassword");
+
+  useEffect(() => {
+    let active = true;
+    api<{ user: AccessSession }>("/api/auth/me")
+      .then((data) => {
+        if (active) setBackHref(roleHomePath(data.user));
+      })
+      .catch(() => {
+        if (active) setBackHref("/");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function submit(values: FormValues) {
     setServerError("");
@@ -42,9 +58,15 @@ export default function RegisterPage() {
   return (
     <main className="forge-bg grid min-h-screen place-items-center px-4 py-10">
       <Card className="gradient-border w-full max-w-lg p-6">
-        <Link href="/" className="text-sm font-semibold text-lime-200">Home</Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/" className="text-sm font-semibold text-lime-200">Back to Platform</Link>
+          <Link href="/login" className="text-sm font-semibold text-zinc-300 hover:text-white">Login</Link>
+        </div>
+        <Link href={backHref} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-zinc-300 hover:text-white">
+          <ArrowLeft className="h-4 w-4" /> Back
+        </Link>
         <span className="mt-4 grid h-12 w-12 place-items-center rounded-md bg-cyan-300 text-black"><UserPlus /></span>
-        <h1 className="mt-5 text-3xl font-black">Create account</h1>
+        <h1 className="mt-5 text-3xl font-black">Create IronForge account</h1>
         <p className="mt-2 text-sm text-zinc-400">Registration creates your account. Your athletic profile is required before the dashboard unlocks.</p>
         <form onSubmit={handleSubmit(submit)} className="mt-6 space-y-4">
           <Field label="Email address" error={formState.errors.email?.message}><Input placeholder="you@example.com" type="email" autoComplete="email" {...register("email")} /></Field>

@@ -15,30 +15,6 @@ export const passwordSchema = z
   .regex(/[^A-Za-z0-9]/, "Must include at least one special character");
 
 const optionalText = z.preprocess((value) => (value === "" ? undefined : value), z.string().optional());
-const optionalEmail = z.preprocess(
-  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-  z.email("Enter a valid email address").optional(),
-);
-const optionalTrimmedText = z.preprocess(
-  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-  z.string().trim().optional(),
-);
-const cardDigits = z.preprocess(
-  (value) => (typeof value === "string" ? value.replace(/\D/g, "") : value),
-  z.string().optional(),
-);
-
-function hasValidExpiry(value?: string) {
-  const match = value?.trim().match(/^(\d{1,2})\s*[/-]?\s*(\d{2}|\d{4})$/);
-  if (!match) return false;
-  const month = Number(match[1]);
-  const year = Number(match[2].length === 2 ? `20${match[2]}` : match[2]);
-  if (month < 1 || month > 12) return false;
-  const now = new Date();
-  const expiresAt = new Date(year, month, 0, 23, 59, 59, 999);
-  return expiresAt >= now;
-}
-
 export const registerSchema = z.object({
   email: z.email("Enter a valid email address"),
   username: z.string().min(3, "Username must be at least 3 characters").max(32),
@@ -69,6 +45,18 @@ export const profileSchema = z.object({
   availableDaysPerWeek: z.coerce.number().int().min(1).max(7).optional(),
   availableEquipment: z.array(z.string()).optional(),
   onboardingCompleted: z.boolean().optional(),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: passwordSchema,
+  confirmNewPassword: z.string().min(1, "Confirm new password is required"),
+}).refine((input) => input.newPassword === input.confirmNewPassword, {
+  message: "Passwords do not match",
+  path: ["confirmNewPassword"],
+}).refine((input) => input.currentPassword !== input.newPassword, {
+  message: "New password cannot match current password",
+  path: ["newPassword"],
 });
 
 export const athleticProfileOnboardingSchema = z.object({
@@ -142,10 +130,14 @@ export const targetSchema = z.object({
 });
 
 export const nutritionLogSchema = z.object({
-  logDate: z.string(),
+  logDate: z.string().min(1, "Meal date is required"),
   mealSlot: z.string().min(2),
   foodId: z.string().uuid(),
   quantityG: z.coerce.number().positive(),
+  caloriesLogged: z.coerce.number().min(0).optional(),
+  proteinLogged: z.coerce.number().min(0).optional(),
+  carbsLogged: z.coerce.number().min(0).optional(),
+  fatLogged: z.coerce.number().min(0).optional(),
   mealTime: optionalText,
   notes: optionalText,
 });
@@ -208,6 +200,7 @@ export const standaloneWorkoutSchema = z.object({
 export const workoutSessionUpdateSchema = standaloneWorkoutSchema.partial().extend({
   status: z.enum(["in_progress", "completed", "archived", "cancelled"]).optional(),
   rpeOverall: z.coerce.number().min(1).max(10).optional(),
+  durationSeconds: z.coerce.number().int().min(0).optional(),
 });
 
 export const mesocycleStatusSchema = z.object({
@@ -243,50 +236,6 @@ export const coachDietPlanSchema = z.object({
   completionThresholdPct: z.coerce.number().min(1).max(100).default(90),
   notes: optionalText,
   durationLabel: z.enum(["1 month", "3 months", "6 months", "custom"]).default("custom"),
-});
-
-export const subscriptionRequestSchema = z.object({
-  planKey: z.string().trim().min(1).default("premium"),
-  paymentMethod: z.enum(["card", "paypal", "bank_transfer"]).default("card"),
-  cardName: z.string().trim().min(2, "Name on payment method is required").max(80),
-  cardNumber: cardDigits,
-  cardBrand: optionalTrimmedText,
-  expiry: optionalTrimmedText,
-  cvc: cardDigits,
-  billingEmail: optionalEmail,
-}).superRefine((input, context) => {
-  if (input.paymentMethod !== "card") {
-    if (!input.billingEmail) {
-      context.addIssue({
-        code: "custom",
-        message: "Billing email is required for this payment option",
-        path: ["billingEmail"],
-      });
-    }
-    return;
-  }
-
-  if (!/^\d{12,19}$/.test(input.cardNumber ?? "")) {
-    context.addIssue({
-      code: "custom",
-      message: "Enter a valid card number",
-      path: ["cardNumber"],
-    });
-  }
-  if (!hasValidExpiry(input.expiry)) {
-    context.addIssue({
-      code: "custom",
-      message: "Enter a valid future expiry date",
-      path: ["expiry"],
-    });
-  }
-  if (!/^\d{3,4}$/.test(input.cvc ?? "")) {
-    context.addIssue({
-      code: "custom",
-      message: "Enter a valid CVC",
-      path: ["cvc"],
-    });
-  }
 });
 
 export const approvalDecisionSchema = z.object({
