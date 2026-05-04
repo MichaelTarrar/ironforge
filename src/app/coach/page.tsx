@@ -139,7 +139,7 @@ export default function CoachPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setDietModal(true)}><Target className="h-4 w-4" /> Assign diet plan</Button>
-          <Button variant="secondary" onClick={() => setTaskModal(true)}><Plus className="h-4 w-4" /> Assign workout task</Button>
+          <Link href="/coach/workout-plans"><Button variant="secondary"><Plus className="h-4 w-4" /> Assign workout plan</Button></Link>
         </div>
       </div>
       {clients.error ? <p className="mt-4 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(clients.error as Error).message}</p> : null}

@@ -98,6 +98,9 @@ export const foodSchema = z.object({
   sodiumMg: z.coerce.number().min(0).optional(),
   notes: optionalText,
   mealCategory: optionalText,
+  isVerified: z.boolean().optional(),
+  isPublic: z.boolean().optional(),
+  dataSource: z.string().optional(),
 });
 
 export const exerciseSchema = z.object({
@@ -111,6 +114,8 @@ export const exerciseSchema = z.object({
   forceType: z.string().min(2),
   demoVideoUrl: z.string().url().optional().or(z.literal("")),
   isPremium: z.boolean().default(false),
+  isVerified: z.boolean().optional(),
+  isPublic: z.boolean().optional(),
 });
 
 export const adminContentSchema = z.object({
@@ -236,6 +241,94 @@ export const coachDietPlanSchema = z.object({
   completionThresholdPct: z.coerce.number().min(1).max(100).default(90),
   notes: optionalText,
   durationLabel: z.enum(["1 month", "3 months", "6 months", "custom"]).default("custom"),
+});
+
+const workoutTypeSchema = z.enum(["strength", "hypertrophy", "cardio", "mobility", "recovery", "conditioning", "sport", "custom"]);
+const completionRuleSchema = z.enum(["exact_match", "minimum_sets", "minimum_duration", "minimum_distance", "manual_review"]);
+const workoutPlanStatusSchema = z.enum(["assigned", "in_progress", "completed", "missed", "cancelled"]);
+
+export const coachWorkoutPlanExerciseSchema = z.object({
+  itemId: z.string().uuid().optional(),
+  exerciseId: z.string().uuid().optional().nullable(),
+  exerciseName: z.string().min(2),
+  setsRequired: z.coerce.number().int().positive().default(1),
+  repsMin: z.coerce.number().int().positive().optional(),
+  repsMax: z.coerce.number().int().positive().optional(),
+  repsTarget: z.coerce.number().int().positive().optional(),
+  weightTargetKg: z.coerce.number().min(0).optional(),
+  rirTarget: z.coerce.number().min(0).max(10).optional(),
+  rpeTarget: z.coerce.number().min(1).max(10).optional(),
+  restSecondsTarget: z.coerce.number().int().min(0).optional(),
+  warmupAllowed: z.boolean().default(true),
+  notes: optionalText,
+});
+
+export const coachWorkoutPlanCardioSchema = z.object({
+  cardioId: z.string().uuid().optional(),
+  activityType: z.string().min(2),
+  durationTargetMinutes: z.coerce.number().positive(),
+  distanceTargetKm: z.coerce.number().positive().optional(),
+  intensityTarget: optionalText,
+  caloriesBurnedTarget: z.coerce.number().min(0).optional(),
+  averageHeartRateTarget: z.coerce.number().positive().optional(),
+  setsOrRoundsTarget: z.coerce.number().int().positive().optional(),
+  notes: optionalText,
+});
+
+const coachWorkoutPlanBaseSchema = z.object({
+  clientUserId: z.string().uuid(),
+  title: z.string().min(2).max(140),
+  description: optionalText,
+  assignedDate: z.string(),
+  dueDate: z.string().optional().nullable(),
+  workoutType: workoutTypeSchema,
+  completionRule: completionRuleSchema.default("minimum_sets"),
+  status: workoutPlanStatusSchema.default("assigned"),
+  notes: optionalText,
+  exercises: z.array(coachWorkoutPlanExerciseSchema).default([]),
+  cardioItems: z.array(coachWorkoutPlanCardioSchema).default([]),
+});
+
+export const coachWorkoutPlanSchema = coachWorkoutPlanBaseSchema.refine((input) => {
+  if (["strength", "hypertrophy", "conditioning", "sport", "custom"].includes(input.workoutType)) return input.exercises.length > 0;
+  return input.cardioItems.length > 0 || input.exercises.length > 0;
+}, {
+  message: "Add at least one prescription item",
+  path: ["exercises"],
+});
+
+export const coachWorkoutPlanUpdateSchema = coachWorkoutPlanBaseSchema.partial().extend({
+  status: workoutPlanStatusSchema.optional(),
+  exercises: z.array(coachWorkoutPlanExerciseSchema).optional(),
+  cardioItems: z.array(coachWorkoutPlanCardioSchema).optional(),
+});
+
+export const assignedWorkoutCompleteSchema = standaloneWorkoutSchema.extend({
+  sessionId: z.string().uuid().optional(),
+  progressNotes: optionalText,
+});
+
+export const coachReportSchema = z.object({
+  clientUserId: z.string().uuid(),
+  title: z.string().min(2).max(140),
+  reportType: z.string().min(2).default("progress"),
+  summary: z.string().min(2),
+  startDate: z.string(),
+  endDate: z.string(),
+  data: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const coachReportUpdateSchema = coachReportSchema.partial();
+
+export const subscriptionRequestSchema = z.object({
+  requestedPlan: z.enum(["free", "premium", "coach_pro"]).default("premium"),
+  billingDuration: z.enum(["monthly", "3_months", "6_months", "yearly"]).default("monthly"),
+  userMessage: z.string().max(800).optional(),
+});
+
+export const adminSubscriptionRequestDecisionSchema = z.object({
+  status: z.enum(["approved", "rejected", "cancelled"]),
+  adminMessage: z.string().max(800).optional(),
 });
 
 export const approvalDecisionSchema = z.object({

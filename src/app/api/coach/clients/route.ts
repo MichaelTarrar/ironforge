@@ -25,6 +25,12 @@ export async function GET(request: NextRequest) {
             orderBy: { createdAt: "desc" },
             take: 1,
           },
+          coachWorkoutPlansReceived: {
+            where: { coachUserId: auth.user.userId, status: { in: ["assigned", "in_progress", "completed"] } },
+            include: { completions: { orderBy: { createdAt: "desc" }, take: 1 } },
+            orderBy: { createdAt: "desc" },
+            take: 10,
+          },
           workoutSessions: { orderBy: { startedAt: "desc" }, take: 5 },
           nutritionLogs: { orderBy: { loggedAt: "desc" }, take: 5 },
         },
@@ -63,12 +69,12 @@ export async function GET(request: NextRequest) {
     clients: activeClients.length,
     pendingClients: pendingClients.length,
     assignedDietPlans: activeClients.filter((relationship) => relationship.client.coachDietPlansReceived.length).length,
-    assignedWorkoutPlans: activeClients.reduce((total, relationship) => total + relationship.client.assignedTasks.filter((task) => task.taskType === "exercise").length, 0),
+    assignedWorkoutPlans: activeClients.reduce((total, relationship) => total + relationship.client.coachWorkoutPlansReceived.length, 0),
     belowNutritionThreshold: activeClients.filter((relationship: any) => relationship.nutritionCompliancePct > 0 && relationship.nutritionCompliancePct < 90).length,
     completedToday: activeClients.filter((relationship: any) => relationship.workoutAdherencePct >= 100).length,
-    exerciseTasks: activeClients.reduce((total, relationship) => total + relationship.client.assignedTasks.filter((task) => task.taskType === "exercise").length, 0),
+    exerciseTasks: activeClients.reduce((total, relationship) => total + relationship.client.coachWorkoutPlansReceived.length, 0),
     dietTasks: activeClients.reduce((total, relationship) => total + relationship.client.assignedTasks.filter((task) => task.taskType === "diet").length, 0),
-    completedTasks: activeClients.reduce((total, relationship) => total + relationship.client.assignedTasks.filter((task) => task.status === "completed").length, 0),
+    completedTasks: activeClients.reduce((total, relationship) => total + relationship.client.coachWorkoutPlansReceived.filter((task) => task.status === "completed").length, 0),
   };
   return ok({ clients: activeClients, pendingClients, stats });
 }

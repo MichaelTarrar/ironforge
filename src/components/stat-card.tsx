@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { Card } from "./ui/card";
 
@@ -16,8 +15,7 @@ export function StatCard({
   icon: LucideIcon;
 }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-      <Card className="gradient-border p-5">
+    <Card className="gradient-border min-h-36 p-5">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">{label}</p>
@@ -29,6 +27,5 @@ export function StatCard({
           </span>
         </div>
       </Card>
-    </motion.div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ClipboardCheck, Database, Pencil, Plus, Save, Search, ShieldCheck, Trash2, UserCog, Users } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -310,7 +311,7 @@ export default function AdminPage() {
                       <TD><span className="font-semibold text-white">{plan?.name ?? user.subscriptionStatus}</span><span className="block text-xs text-zinc-500">{user.subscriptionExpiresAt ? `expires ${new Date(user.subscriptionExpiresAt).toLocaleDateString()}` : "no expiry"}</span></TD>
                       <TD>{user.userRoles.map((role) => role.role.roleName).join(", ")}</TD>
                       <TD>{user.isActive ? <Badge>active</Badge> : <Badge className="border-red-300/30 bg-red-500/10 text-red-200">disabled</Badge>}</TD>
-                      <TD><Button variant="secondary" size="sm" onClick={() => openEditUser(user)}><Pencil className="h-4 w-4" /> Edit</Button></TD>
+                      <TD><div className="flex flex-wrap gap-2"><Link href={`/admin/users/${user.userId}`}><Button variant="secondary" size="sm">View</Button></Link><Button variant="secondary" size="sm" onClick={() => openEditUser(user)}><Pencil className="h-4 w-4" /> Edit / Assign Role</Button></div></TD>
                     </TR>
                   );
                 })}

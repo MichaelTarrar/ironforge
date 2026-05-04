@@ -186,10 +186,16 @@ const exercises = [
 ];
 
 async function main() {
+  await prisma.assignedWorkoutCompletion.deleteMany();
+  await prisma.coachWorkoutPlanExercise.deleteMany();
+  await prisma.coachWorkoutPlanCardio.deleteMany();
+  await prisma.coachWorkoutPlan.deleteMany();
+  await prisma.coachReport.deleteMany();
   await prisma.dietPlanDayCompletion.deleteMany();
   await prisma.coachDietPlan.deleteMany();
   await prisma.coachNote.deleteMany();
   await prisma.coachAssignedTask.deleteMany();
+  await prisma.subscriptionRequest.deleteMany();
   await prisma.subscriptionApprovalRequest.deleteMany();
   await prisma.coachClientRelationship.deleteMany();
   await prisma.algorithmAdjustment.deleteMany();
@@ -321,6 +327,8 @@ async function main() {
       isBilateral: true,
       forceType: movementPattern.includes("pull") ? "pull" : "push",
       isPremium: false,
+      isVerified: true,
+      isPublic: true,
     })),
   });
 
@@ -725,6 +733,58 @@ async function main() {
       notes: "Complete only after logged food reaches the calorie and protein threshold.",
     },
   });
+  await prisma.coachWorkoutPlan.create({
+    data: {
+      coachUserId: coach.userId,
+      clientUserId: premium.userId,
+      title: "Trackable Bench Prescription",
+      description: "Bench press assignment that completes automatically when the client logs the prescribed sets and reps.",
+      assignedDate: new Date(new Date().toISOString().slice(0, 10)),
+      dueDate: addDays(new Date(new Date().toISOString().slice(0, 10)), 3),
+      workoutType: "strength",
+      completionRule: "exact_match",
+      status: "assigned",
+      notes: "Warmups are allowed, but three working sets must meet the target.",
+      exercises: {
+        create: {
+          exerciseId: byName.get("Barbell Bench Press")!.exerciseId,
+          exerciseName: "Barbell Bench Press",
+          setsRequired: 3,
+          repsMin: 8,
+          repsMax: 10,
+          repsTarget: 8,
+          weightTargetKg: 80,
+          rirTarget: 2,
+          rpeTarget: 8,
+          restSecondsTarget: 150,
+          warmupAllowed: true,
+          notes: "Three working sets at or above 8 reps.",
+        },
+      },
+    },
+  });
+  await prisma.coachWorkoutPlan.create({
+    data: {
+      coachUserId: coach.userId,
+      clientUserId: premium.userId,
+      title: "Easy Run Recovery",
+      description: "Cardio assignment that completes at 30 minutes or more.",
+      assignedDate: new Date(new Date().toISOString().slice(0, 10)),
+      dueDate: addDays(new Date(new Date().toISOString().slice(0, 10)), 5),
+      workoutType: "cardio",
+      completionRule: "minimum_duration",
+      status: "assigned",
+      cardioItems: {
+        create: {
+          activityType: "running",
+          durationTargetMinutes: 30,
+          distanceTargetKm: 3,
+          intensityTarget: "easy",
+          notes: "Keep it conversational.",
+        },
+      },
+    },
+  });
   const today = new Date(new Date().toISOString().slice(0, 10));
   const premiumToday = await prisma.dailyNutritionLog.aggregate({
     where: { userId: premium.userId, logDate: today },
@@ -760,29 +820,30 @@ async function main() {
       isPrivate: false,
     },
   });
-  await prisma.coachAssignedTask.createMany({
-    data: [
-      {
-        assignedByUserId: coach.userId,
-        clientUserId: premium.userId,
-        taskType: "exercise",
-        title: "Upper session focus",
-        description: "Bench press, lat pulldown, incline dumbbell press, and lateral raises. Mark done after the full session.",
-        details: { sets: 14, targetRir: 2, priority: "progressive overload" },
-        status: "assigned",
-        dueAt: addDays(new Date(), 2),
+  await prisma.coachReport.create({
+    data: {
+      coachUserId: coach.userId,
+      clientUserId: premium.userId,
+      title: "Seeded Weekly Progress Report",
+      reportType: "weekly_progress",
+      summary: "Nutrition compliance is strong, training volume is trending up, and the next focus is bench prescription completion.",
+      startDate: subDays(new Date(new Date().toISOString().slice(0, 10)), 7),
+      endDate: new Date(new Date().toISOString().slice(0, 10)),
+      data: {
+        nutritionCompliancePct: 96,
+        workoutPlansAssigned: 2,
+        notes: "Demo report for View/Edit QA.",
       },
-      {
-        assignedByUserId: coach.userId,
-        clientUserId: premium.userId,
-        taskType: "exercise",
-        title: "Cardio recovery check",
-        description: "Complete a 30 minute easy cardio session and keep notes on recovery.",
-        details: { durationMinutes: 30, intensity: "easy" },
-        status: "assigned",
-        dueAt: addDays(new Date(), 4),
-      },
-    ],
+    },
+  });
+  await prisma.subscriptionRequest.create({
+    data: {
+      userId: demo.userId,
+      requestedPlan: "premium",
+      billingDuration: "monthly",
+      status: "pending",
+      userMessage: "Seeded request so admins can approve or reject a premium upgrade.",
+    },
   });
 }
 

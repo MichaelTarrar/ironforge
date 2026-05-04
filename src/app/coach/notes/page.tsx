@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, Eye, FileText, Pencil } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/client-api";
 
@@ -24,6 +25,11 @@ export default function CoachNotesPage() {
               <p className="flex items-center gap-2 font-semibold text-white"><FileText className="h-4 w-4 text-lime-200" />{note.client?.displayName ?? "Client"}</p>
               <p className="mt-2 text-sm text-zinc-300">{note.content}</p>
               <p className="mt-2 text-xs text-zinc-500">{note.isPrivate ? "Private" : "Shared"} - {new Date(note.createdAt).toLocaleString()}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link href={`/coach/notes/${note.noteId}`}><Button size="sm" variant="secondary"><Eye className="h-4 w-4" /> View</Button></Link>
+                <Link href={`/coach/notes/${note.noteId}/edit`}><Button size="sm" variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link>
+                <Link href={`/coach/clients/${note.client?.userId}/notes`}><Button size="sm" variant="secondary">Client Notes</Button></Link>
+              </div>
             </div>
           ))}
           {notes.isLoading ? <p className="text-sm text-zinc-400">Loading notes...</p> : null}

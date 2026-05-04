@@ -7,6 +7,31 @@ import { prisma } from "@/lib/prisma";
 import { applySubscriptionAndRoles } from "@/lib/subscriptions";
 import { adminUserUpdateSchema } from "@/lib/validators";
 
+export async function GET(request: NextRequest, context: { params: Promise<{ userId: string }> }) {
+  const auth = await guard(request, "admin:view_all_users");
+  if ("error" in auth) return auth.error;
+  const { userId } = await context.params;
+  const user = await prisma.user.findUnique({
+    where: { userId },
+    select: {
+      userId: true,
+      email: true,
+      username: true,
+      displayName: true,
+      subscriptionStatus: true,
+      subscriptionExpiresAt: true,
+      onboardingCompleted: true,
+      isActive: true,
+      createdAt: true,
+      userRoles: { include: { role: true } },
+      subscriptions: { where: { status: "active" }, include: { plan: true }, take: 1 },
+      athleteProfile: true,
+    },
+  });
+  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+  return ok({ user });
+}
+
 export async function PATCH(request: NextRequest, context: { params: Promise<{ userId: string }> }) {
   try {
     const auth = await guard(request, "admin:assign_roles");

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Gauge, Trophy, Utensils } from "lucide-react";
+import { ClipboardCheck, Flame, Gauge, Trophy, Utensils } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { MacroChart, TrendChart, VolumeChart } from "@/components/charts";
 import { StatCard } from "@/components/stat-card";
@@ -15,6 +15,7 @@ import { formatNumber } from "@/lib/utils";
 
 export default function DashboardPage() {
   const { data, isLoading, error } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<any>("/api/dashboard") });
+  const assigned = useQuery({ queryKey: ["assigned-training-summary"], queryFn: () => api<any>("/api/training/assigned"), enabled: Boolean(data) });
   const totals = data?.nutrition?.totals ?? {};
   const target = data?.nutrition?.target;
   const weightData = (data?.bodyMetrics ?? []).map((metric: any) => ({ label: new Date(metric.recordedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: metric.weightKg }));
@@ -30,7 +31,7 @@ export default function DashboardPage() {
         </div>
         <Link href="/profile"><Button variant="secondary">Add Weight Entry</Button></Link>
       </div>
-      {isLoading ? <p className="text-zinc-400">Loading command center...</p> : null}
+      {isLoading ? <DashboardSkeleton /> : null}
       {error ? <Card className="p-5 text-red-200">{(error as Error).message}</Card> : null}
       {data ? (
         <div className="space-y-6">
@@ -43,11 +44,29 @@ export default function DashboardPage() {
 
           <Card>
             <CardHeader><CardTitle>Plan details</CardTitle></CardHeader>
-            <CardContent className="grid gap-3 text-sm text-zinc-300 md:grid-cols-4">
+            <CardContent className="grid gap-3 text-sm text-zinc-300 md:grid-cols-5">
               <ReadOnly label="Current plan" value={data.subscription?.plan?.name ?? (data.user.subscriptionStatus === "free" ? "Free plan" : data.user.subscriptionStatus)} />
               <ReadOnly label="Status" value={data.subscription?.status ?? data.user.subscriptionStatus ?? "free"} />
               <ReadOnly label="Start date" value={data.subscription?.startedAt ? new Date(data.subscription.startedAt).toLocaleDateString() : "Not available"} />
               <ReadOnly label="Expiry date" value={data.subscription?.currentPeriodEnd ? new Date(data.subscription.currentPeriodEnd).toLocaleDateString() : "No expiry set"} />
+              <Link href="/profile/subscription"><Button variant="secondary" className="w-full">Manage Plan</Button></Link>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle><ClipboardCheck className="mr-2 inline h-5 w-5 text-lime-200" />Assigned training</CardTitle></CardHeader>
+            <CardContent className="grid gap-3 md:grid-cols-3">
+              {(assigned.data?.plans ?? []).slice(0, 3).map((plan: any) => (
+                <div key={plan.planId} className="rounded-md border border-white/10 bg-white/5 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold text-white">{plan.title}</p>
+                    <Badge>{plan.status}</Badge>
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-500">{plan.dueDate ? `Due ${new Date(plan.dueDate).toLocaleDateString()}` : "Open due date"} - {plan.completionRule}</p>
+                  <Link href={`/training/assigned/${plan.planId}`}><Button className="mt-3" size="sm" variant="secondary">View assignment</Button></Link>
+                </div>
+              ))}
+              {!assigned.isLoading && !(assigned.data?.plans ?? []).length ? <p className="text-sm text-zinc-400">No assigned training right now.</p> : null}
             </CardContent>
           </Card>
 
@@ -103,6 +122,17 @@ export default function DashboardPage() {
         </div>
       ) : null}
     </AppShell>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {[1, 2, 3, 4].map((item) => <div key={item} className="h-36 rounded-lg border border-white/10 bg-white/5" />)}
+      </div>
+      <div className="h-32 rounded-lg border border-white/10 bg-white/5" />
+    </div>
   );
 }
 

@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
-import { ok } from "@/lib/api";
+import { fail, ok, parseJson } from "@/lib/api";
 import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { exerciseSchema } from "@/lib/validators";
 
 export async function GET(request: NextRequest) {
   const auth = await guard(request, "admin:view_all_users");
@@ -22,4 +23,24 @@ export async function GET(request: NextRequest) {
     take: 100,
   });
   return ok({ exercises });
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const auth = await guard(request, "admin:manage_food_db");
+    if ("error" in auth) return auth.error;
+    const input = await parseJson(request, exerciseSchema);
+    const exercise = await prisma.exercise.create({
+      data: {
+        ...input,
+        demoVideoUrl: input.demoVideoUrl || null,
+        createdBy: auth.user.userId,
+        isVerified: input.isVerified ?? true,
+        isPublic: input.isPublic ?? true,
+      },
+    });
+    return ok({ exercise }, 201);
+  } catch (error) {
+    return fail(error);
+  }
 }

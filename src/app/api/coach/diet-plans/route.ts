@@ -5,6 +5,22 @@ import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { coachDietPlanSchema } from "@/lib/validators";
 
+export async function GET(request: NextRequest) {
+  const auth = await guard(request, "coach:assign_programs");
+  if ("error" in auth) return auth.error;
+  const clientUserId = request.nextUrl.searchParams.get("clientUserId") ?? undefined;
+  const plans = await prisma.coachDietPlan.findMany({
+    where: { coachUserId: auth.user.userId, ...(clientUserId ? { clientUserId } : {}) },
+    include: {
+      client: { select: { userId: true, displayName: true, username: true, email: true, subscriptionStatus: true } },
+      completions: { orderBy: { logDate: "desc" }, take: 14 },
+    },
+    orderBy: [{ status: "asc" }, { startDate: "desc" }],
+    take: 100,
+  });
+  return ok({ plans });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const auth = await guard(request, "coach:assign_programs");

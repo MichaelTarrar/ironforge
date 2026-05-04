@@ -78,7 +78,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (isManagementRole(session) && pathname === "/profile") {
+  if (isManagementRole(session) && (pathname === "/profile" || pathname.startsWith("/profile/"))) {
     return NextResponse.redirect(new URL(role === "admin" ? "/admin/profile" : "/coach/profile", request.url));
   }
 

@@ -19,15 +19,18 @@ const plans = [
 
 export default function SubscriptionsPage() {
   const [joinHref, setJoinHref] = React.useState("/register");
+  const [authenticated, setAuthenticated] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
     api<{ user: AccessSession }>("/api/auth/me")
       .then((data) => {
         if (active) setJoinHref(roleHomePath(data.user));
+        if (active) setAuthenticated(true);
       })
       .catch(() => {
         if (active) setJoinHref("/register");
+        if (active) setAuthenticated(false);
       });
     return () => {
       active = false;
@@ -60,6 +63,7 @@ export default function SubscriptionsPage() {
         </div>
         <div className="mt-10 flex flex-wrap gap-3">
           <Link href={joinHref}><Button>Join Now</Button></Link>
+          {authenticated ? <Link href="/profile/subscription"><Button>Request / Upgrade</Button></Link> : null}
           <Link href="/login"><Button variant="secondary">Log In</Button></Link>
           <Link href="/coaching"><Button variant="secondary">Talk to Coach</Button></Link>
         </div>

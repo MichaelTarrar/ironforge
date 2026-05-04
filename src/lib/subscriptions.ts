@@ -1,4 +1,4 @@
-import { addYears } from "date-fns";
+import { addMonths, addYears } from "date-fns";
 import { prisma } from "./prisma";
 
 export const planRoleAccess: Record<string, string[]> = {
@@ -38,11 +38,15 @@ export async function applySubscriptionAndRoles({
   planKey,
   roleNames,
   assignedBy,
+  billingDuration,
+  source = "admin",
 }: {
   userId: string;
   planKey: string;
   roleNames?: string[];
   assignedBy?: string;
+  billingDuration?: string;
+  source?: string;
 }) {
   const plan = await prisma.subscriptionPlan.findUnique({ where: { planKey } });
   if (!plan || !plan.isActive) throw new Error(`Subscription plan is unavailable: ${planKey}`);
@@ -50,6 +54,16 @@ export async function applySubscriptionAndRoles({
   const normalizedRoles = normalizeRolesForPlan(planKey, roleNames);
   const roles = await prisma.role.findMany({ where: { roleName: { in: normalizedRoles } } });
   if (roles.length !== normalizedRoles.length) throw new Error("One or more selected roles do not exist");
+  const periodEnd =
+    plan.planKey === "free"
+      ? null
+      : billingDuration === "monthly"
+        ? addMonths(new Date(), 1)
+        : billingDuration === "3_months"
+          ? addMonths(new Date(), 3)
+          : billingDuration === "6_months"
+            ? addMonths(new Date(), 6)
+            : addYears(new Date(), 1);
 
   await prisma.$transaction([
     prisma.userSubscription.updateMany({
@@ -62,15 +76,15 @@ export async function applySubscriptionAndRoles({
         planId: plan.planId,
         status: "active",
         startedAt: new Date(),
-        currentPeriodEnd: plan.planKey === "free" ? null : addYears(new Date(), 1),
-        source: "admin",
+        currentPeriodEnd: periodEnd,
+        source,
       },
     }),
     prisma.user.update({
       where: { userId },
       data: {
         subscriptionStatus: subscriptionStatusByPlan[plan.planKey] ?? plan.planKey,
-        subscriptionExpiresAt: plan.planKey === "free" ? null : addYears(new Date(), 1),
+        subscriptionExpiresAt: periodEnd,
       },
     }),
     prisma.userRole.deleteMany({ where: { userId } }),

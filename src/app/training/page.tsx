@@ -3,7 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bike, Dumbbell, Eye, Pause, Pencil, Play, RotateCcw, Square, Trash2, Trophy } from "lucide-react";
+import { Bike, ClipboardCheck, Dumbbell, Eye, Pause, Pencil, Play, RotateCcw, Square, Trash2, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,7 @@ export default function TrainingPage() {
   const current = useQuery({ queryKey: ["current-meso"], queryFn: () => api<any>("/api/mesocycles/current") });
   const history = useQuery({ queryKey: ["meso-history"], queryFn: () => api<any>("/api/mesocycles/history") });
   const sessions = useQuery({ queryKey: ["workout-history"], queryFn: () => api<any>("/api/workouts/history") });
+  const assignedTraining = useQuery({ queryKey: ["assigned-training"], queryFn: () => api<any>("/api/training/assigned") });
   const startMeso = useMutation({
     mutationFn: ({ templateId, actionOnActive }: { templateId: string; actionOnActive?: string }) => api<any>("/api/mesocycles/start", { method: "POST", body: JSON.stringify({ templateId, actionOnActive }) }),
     onSuccess: () => {
@@ -61,10 +62,28 @@ export default function TrainingPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/training/new"><Button><Dumbbell className="h-4 w-4" /> Start standalone workout</Button></Link>
+          <Link href="/training/assigned"><Button variant="secondary"><ClipboardCheck className="h-4 w-4" /> Assigned Training</Button></Link>
           <Link href="/training/new?type=cardio"><Button variant="secondary"><Bike className="h-4 w-4" /> Start cardio session</Button></Link>
           <Link href="/training/new?type=mobility"><Button variant="secondary"><RotateCcw className="h-4 w-4" /> Mobility / recovery</Button></Link>
         </div>
       </div>
+
+      <Card className="mt-6">
+        <CardHeader><CardTitle>Coach-assigned training</CardTitle></CardHeader>
+        <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {(assignedTraining.data?.plans ?? []).slice(0, 3).map((plan: any) => (
+            <div key={plan.planId} className="rounded-md border border-white/10 bg-white/5 p-4">
+              <div className="flex items-center justify-between gap-2"><p className="font-semibold text-white">{plan.title}</p><Badge>{plan.status}</Badge></div>
+              <p className="mt-1 text-xs text-zinc-500">{plan.workoutType} - {plan.dueDate ? `due ${new Date(plan.dueDate).toLocaleDateString()}` : "open due date"}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link href={`/training/assigned/${plan.planId}`}><Button size="sm" variant="secondary">View</Button></Link>
+                <Link href={`/training/assigned/${plan.planId}/start`}><Button size="sm">Start</Button></Link>
+              </div>
+            </div>
+          ))}
+          {!assignedTraining.isLoading && !(assignedTraining.data?.plans ?? []).length ? <p className="text-sm text-zinc-400">No assigned workouts from your coach yet.</p> : null}
+        </CardContent>
+      </Card>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <Card>

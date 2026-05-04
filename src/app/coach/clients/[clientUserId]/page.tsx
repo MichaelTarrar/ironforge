@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Save } from "lucide-react";
+import { Eye, FileText, Pencil, Save } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { TrendChart } from "@/components/charts";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +34,7 @@ export default function CoachClientDetailPage() {
   const nutrition = detail.data?.nutritionLogs ?? [];
   const workouts = detail.data?.workoutSessions ?? [];
   const dietPlan = detail.data?.dietPlan;
+  const workoutPlans = detail.data?.workoutPlans ?? [];
 
   return (
     <AppShell>
@@ -103,9 +104,24 @@ export default function CoachClientDetailPage() {
                 <p>{new Date(dietPlan.startDate).toLocaleDateString()} to {new Date(dietPlan.endDate).toLocaleDateString()}</p>
               </>
             ) : <p className="text-zinc-400">No active diet plan assigned.</p>}
+            {dietPlan ? <div className="mt-3 flex gap-2"><Link href={`/coach/diet-plans/${dietPlan.planId}`}><Button size="sm" variant="secondary"><Eye className="h-4 w-4" /> View</Button></Link><Link href={`/coach/diet-plans/${dietPlan.planId}/edit`}><Button size="sm" variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link></div> : null}
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-4">
+        <CardHeader><CardTitle>Assigned workout plans</CardTitle></CardHeader>
+        <CardContent className="overflow-x-auto">
+          <Table>
+            <THead><TR><TH>Plan</TH><TH>Type</TH><TH>Status</TH><TH>Completion</TH><TH>Actions</TH></TR></THead>
+            <TBody>
+              {workoutPlans.map((plan: any) => <TR key={plan.planId}><TD>{plan.title}</TD><TD>{plan.workoutType}</TD><TD><Badge>{plan.status}</Badge></TD><TD>{plan.completions?.[0]?.completionScore ?? 0}%</TD><TD><div className="flex gap-2"><Link href={`/coach/workout-plans/${plan.planId}`}><Button size="sm" variant="secondary"><Eye className="h-4 w-4" /> View</Button></Link><Link href={`/coach/workout-plans/${plan.planId}/edit`}><Button size="sm" variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link></div></TD></TR>)}
+              {!workoutPlans.length ? <TR><TD colSpan={5}>No workout plans assigned.</TD></TR> : null}
+            </TBody>
+          </Table>
+          <Link href={`/coach/clients/${params.clientUserId}/workout-plans`}><Button className="mt-3" variant="secondary">View all workout plans</Button></Link>
+        </CardContent>
+      </Card>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card>
@@ -143,6 +159,7 @@ export default function CoachClientDetailPage() {
                 <p className="flex items-center gap-2 font-semibold text-white"><FileText className="h-4 w-4 text-lime-200" />{item.isPrivate ? "Private" : "Shared"} note</p>
                 <p className="mt-1">{item.content}</p>
                 <p className="mt-1 text-xs text-zinc-500">{new Date(item.createdAt).toLocaleString()}</p>
+                <div className="mt-2 flex gap-2"><Link href={`/coach/notes/${item.noteId}`}><Button size="sm" variant="secondary"><Eye className="h-4 w-4" /> View</Button></Link><Link href={`/coach/notes/${item.noteId}/edit`}><Button size="sm" variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link></div>
               </div>
             ))}
           </div>

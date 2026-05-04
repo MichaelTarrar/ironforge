@@ -7,7 +7,11 @@
 - `coach@ironforge.dev` / `Password123!` / `coach`
 - `admin@ironforge.dev` / `Password123!` / `admin`
 
-Each account is seeded as a fully populated athlete, so the app does not feel empty when switching roles. Every seeded user has:
+`npm run db:seed` is destructive: it deletes and recreates demo data. Do not run it against a database that contains real users.
+
+Only normal/premium athlete accounts receive personal fitness tracking data. Coach and admin accounts are strict management accounts and are not seeded with personal calories, macros, workouts, mesocycles, food logs, or body metrics.
+
+Athlete demo accounts include:
 
 - Nutrition targets
 - Today meal logs
@@ -28,9 +32,9 @@ Each account is seeded as a fully populated athlete, so the app does not feel em
 
 - `free` -> allows `free_user`
 - `premium` -> allows `free_user`, `premium_user`
-- `coach_pro` -> allows `premium_user`, `coach`
-- `creator` -> allows `free_user`, `content_creator`
-- `moderator` -> allows `free_user`, `content_creator`, `moderator`
+- `coach_pro` -> allows `coach`
+- `creator` -> allows `content_creator`
+- `moderator` -> allows `content_creator`, `moderator`
 - `admin_internal` -> allows `admin`
 
 Each seeded account has an active `UserSubscription` record. Admin upgrades update both the user's subscription fields and role assignments.
@@ -56,11 +60,15 @@ Each template includes weeks, day templates, and exercise prescriptions with set
 
 ## Demo Workflow Data
 
-All seeded users receive nutrition targets, body metrics over time, meal logs, active mesocycles, completed workout sessions with sets, personal records, muscle group volume, and algorithm adjustments.
+The free and premium athlete accounts receive nutrition targets, body metrics over time, meal logs, active mesocycles, completed workout sessions with sets, personal records, muscle group volume, and algorithm adjustments.
 
 The coach user has:
 
 - An active fully consented relationship with the premium user.
 - An active partially consented relationship with the free demo user.
-- A pending non-consented relationship with the admin user.
+- An active coach diet plan for the premium user with completed nutrition tracking.
+- Trackable assigned workout plans for the premium user.
+- A seeded coach report with View/Edit coverage.
 - Coach notes for seeded clients.
+
+The admin user has platform management data only. The seed also includes a pending authenticated subscription request from the free demo user for admin approval/rejection testing.

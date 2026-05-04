@@ -45,8 +45,15 @@ model User {
   coachNotesReceived    CoachNote[]               @relation("CoachNotesReceived")
   coachDietPlansAssigned CoachDietPlan[]           @relation("CoachDietPlansAssigned")
   coachDietPlansReceived CoachDietPlan[]           @relation("ClientDietPlans")
+  coachWorkoutPlansAssigned CoachWorkoutPlan[]      @relation("CoachWorkoutPlansAssigned")
+  coachWorkoutPlansReceived CoachWorkoutPlan[]      @relation("ClientWorkoutPlans")
+  assignedWorkoutCompletions AssignedWorkoutCompletion[] @relation("ClientAssignedWorkoutCompletions")
+  coachReportsWritten   CoachReport[]             @relation("CoachReportsWritten")
+  coachReportsReceived  CoachReport[]             @relation("CoachReportsReceived")
   dietPlanCompletions    DietPlanDayCompletion[]   @relation("ClientDietPlanCompletions")
   subscriptions          UserSubscription[]
+  subscriptionPlanRequests SubscriptionRequest[]    @relation("UserSubscriptionRequests")
+  reviewedPlanRequests   SubscriptionRequest[]      @relation("ReviewedSubscriptionRequestsV2")
   subscriptionRequests   SubscriptionApprovalRequest[] @relation("SubscriptionRequests")
   reviewedSubscriptionRequests SubscriptionApprovalRequest[] @relation("ReviewedSubscriptionRequests")
   assignedTasks          CoachAssignedTask[]       @relation("ClientAssignedTasks")
@@ -230,12 +237,15 @@ model Exercise {
   forceType         String
   demoVideoUrl      String?
   isPremium         Boolean            @default(false)
+  isVerified        Boolean            @default(true)
+  isPublic          Boolean            @default(true)
   createdBy         String?            @db.Uuid
   creator           User?              @relation("ExerciseCreated", fields: [createdBy], references: [userId], onDelete: SetNull)
   templateExercises TemplateExercise[]
   sessionSets       SessionSet[]
   personalRecords   PersonalRecord[]
   adjustments       AlgorithmAdjustment[]
+  coachWorkoutPlanExercises CoachWorkoutPlanExercise[]
 }
 
 model MesocycleTemplate {
@@ -325,6 +335,7 @@ model WorkoutSession {
   dayTemplate     WorkoutDayTemplate?  @relation(fields: [dayTemplateId], references: [dayTemplateId], onDelete: SetNull)
   sets            SessionSet[]
   adjustments     AlgorithmAdjustment[]
+  assignedWorkoutCompletions AssignedWorkoutCompletion[]
 
   @@index([userId, startedAt])
 }
@@ -481,6 +492,106 @@ model DietPlanDayCompletion {
   @@index([clientUserId, logDate])
 }
 
+model CoachWorkoutPlan {
+  planId         String                       @id @default(uuid()) @db.Uuid
+  coachUserId    String                       @db.Uuid
+  clientUserId   String                       @db.Uuid
+  title          String
+  description    String?
+  assignedDate   DateTime                     @db.Date
+  dueDate        DateTime?                    @db.Date
+  workoutType    String
+  completionRule String                       @default("minimum_sets")
+  status         String                       @default("assigned")
+  notes          String?
+  createdAt      DateTime                     @default(now()) @db.Timestamptz
+  updatedAt      DateTime                     @updatedAt @db.Timestamptz
+  completedAt    DateTime?                    @db.Timestamptz
+  coach          User                         @relation("CoachWorkoutPlansAssigned", fields: [coachUserId], references: [userId], onDelete: Cascade)
+  client         User                         @relation("ClientWorkoutPlans", fields: [clientUserId], references: [userId], onDelete: Cascade)
+  exercises      CoachWorkoutPlanExercise[]
+  cardioItems    CoachWorkoutPlanCardio[]
+  completions    AssignedWorkoutCompletion[]
+
+  @@index([coachUserId, clientUserId, status])
+  @@index([clientUserId, status, assignedDate])
+}
+
+model CoachWorkoutPlanExercise {
+  itemId            String            @id @default(uuid()) @db.Uuid
+  planId            String            @db.Uuid
+  exerciseId        String?           @db.Uuid
+  exerciseName      String
+  setsRequired      Int               @default(1)
+  repsMin           Int?
+  repsMax           Int?
+  repsTarget        Int?
+  weightTargetKg    Float?
+  rirTarget         Float?
+  rpeTarget         Float?
+  restSecondsTarget Int?
+  warmupAllowed     Boolean           @default(true)
+  notes             String?
+  plan              CoachWorkoutPlan  @relation(fields: [planId], references: [planId], onDelete: Cascade)
+  exercise          Exercise?         @relation(fields: [exerciseId], references: [exerciseId], onDelete: SetNull)
+
+  @@index([planId])
+  @@index([exerciseId])
+}
+
+model CoachWorkoutPlanCardio {
+  cardioId                 String           @id @default(uuid()) @db.Uuid
+  planId                   String           @db.Uuid
+  activityType             String
+  durationTargetMinutes    Float
+  distanceTargetKm         Float?
+  intensityTarget          String?
+  caloriesBurnedTarget     Float?
+  averageHeartRateTarget   Float?
+  setsOrRoundsTarget       Int?
+  notes                    String?
+  plan                     CoachWorkoutPlan @relation(fields: [planId], references: [planId], onDelete: Cascade)
+
+  @@index([planId])
+}
+
+model AssignedWorkoutCompletion {
+  completionId        String            @id @default(uuid()) @db.Uuid
+  planId              String            @db.Uuid
+  clientUserId        String            @db.Uuid
+  workoutSessionId    String?           @db.Uuid
+  status              String            @default("in_progress")
+  completionScore     Float             @default(0)
+  missingRequirements Json?
+  completedAt         DateTime?         @db.Timestamptz
+  createdAt           DateTime          @default(now()) @db.Timestamptz
+  updatedAt           DateTime          @updatedAt @db.Timestamptz
+  plan                CoachWorkoutPlan  @relation(fields: [planId], references: [planId], onDelete: Cascade)
+  client              User              @relation("ClientAssignedWorkoutCompletions", fields: [clientUserId], references: [userId], onDelete: Cascade)
+  workoutSession      WorkoutSession?   @relation(fields: [workoutSessionId], references: [sessionId], onDelete: SetNull)
+
+  @@index([planId, clientUserId, status])
+  @@index([workoutSessionId])
+}
+
+model CoachReport {
+  reportId     String   @id @default(uuid()) @db.Uuid
+  coachUserId  String   @db.Uuid
+  clientUserId String   @db.Uuid
+  title        String
+  reportType   String   @default("progress")
+  summary      String
+  startDate    DateTime @db.Date
+  endDate      DateTime @db.Date
+  data         Json?
+  createdAt    DateTime @default(now()) @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamptz
+  coach        User     @relation("CoachReportsWritten", fields: [coachUserId], references: [userId], onDelete: Cascade)
+  client       User     @relation("CoachReportsReceived", fields: [clientUserId], references: [userId], onDelete: Cascade)
+
+  @@index([coachUserId, clientUserId, createdAt])
+}
+
 model CoachNote {
   noteId       String   @id @default(uuid()) @db.Uuid
   coachUserId  String   @db.Uuid
@@ -488,8 +599,28 @@ model CoachNote {
   content      String
   isPrivate    Boolean  @default(true)
   createdAt    DateTime @default(now()) @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamptz
   coach        User     @relation("CoachNotesWritten", fields: [coachUserId], references: [userId], onDelete: Cascade)
   client       User     @relation("CoachNotesReceived", fields: [clientUserId], references: [userId], onDelete: Cascade)
+}
+
+model SubscriptionRequest {
+  requestId       String   @id @default(uuid()) @db.Uuid
+  userId          String   @db.Uuid
+  requestedPlan   String   @default("premium")
+  billingDuration String   @default("monthly")
+  status          String   @default("pending")
+  userMessage     String?
+  adminMessage    String?
+  reviewedBy      String?  @db.Uuid
+  reviewedAt      DateTime? @db.Timestamptz
+  createdAt       DateTime @default(now()) @db.Timestamptz
+  updatedAt       DateTime @updatedAt @db.Timestamptz
+  user            User     @relation("UserSubscriptionRequests", fields: [userId], references: [userId], onDelete: Cascade)
+  reviewer        User?    @relation("ReviewedSubscriptionRequestsV2", fields: [reviewedBy], references: [userId], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([status, createdAt])
 }
 
 model SubscriptionApprovalRequest {

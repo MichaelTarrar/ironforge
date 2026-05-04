@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Circle, Plus, Save, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -176,6 +177,7 @@ function PlanDetails({ profile }: { profile: any }) {
         <ReadOnly label="Subscription status" value={status} />
         <ReadOnly label="Start date" value={startedAt} />
         <ReadOnly label="Expiry date" value={expiresAt ? new Date(expiresAt).toLocaleDateString() : "No expiry set"} />
+        <Link href="/profile/subscription"><Button variant="secondary">Request / Manage Plan</Button></Link>
       </CardContent>
     </Card>
   );
