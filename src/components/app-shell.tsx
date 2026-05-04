@@ -38,8 +38,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     let active = true;
-    api<{ user: AccessSession; permissions: string[] }>("/api/auth/me")
+    api<{ token?: string; user: AccessSession; permissions: string[] }>("/api/auth/me")
       .then((data) => {
+        if (data.token) localStorage.setItem("ironforge_token", data.token);
         if (active) setSession({ ...data.user, permissions: data.permissions });
       })
       .catch(() => {

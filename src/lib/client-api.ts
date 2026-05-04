@@ -13,6 +13,11 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "Request failed");
+  if (!response.ok) {
+    const issueMessage = Array.isArray(data.issues)
+      ? data.issues.map((issue: { message?: string }) => issue.message).filter(Boolean).join(", ")
+      : "";
+    throw new Error(issueMessage || data.error || "Request failed");
+  }
   return data as T;
 }

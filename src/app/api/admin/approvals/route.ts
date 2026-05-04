@@ -23,15 +23,21 @@ export async function GET(request: NextRequest) {
       },
       reviewer: { select: { displayName: true, email: true } },
     },
-    orderBy: [{ status: "asc" }, { requestedAt: "desc" }],
+    orderBy: { requestedAt: "desc" },
     take: 100,
+  });
+  const statusRank: Record<string, number> = { pending: 0, approved: 1, denied: 2 };
+  const sortedRequests = requests.sort((left, right) => {
+    const byStatus = (statusRank[left.status] ?? 9) - (statusRank[right.status] ?? 9);
+    if (byStatus) return byStatus;
+    return right.requestedAt.getTime() - left.requestedAt.getTime();
   });
   const stats = {
     pending: requests.filter((requestRecord) => requestRecord.status === "pending").length,
     approved: requests.filter((requestRecord) => requestRecord.status === "approved").length,
     denied: requests.filter((requestRecord) => requestRecord.status === "denied").length,
   };
-  return ok({ requests, stats });
+  return ok({ requests: sortedRequests, stats });
 }
 
 export async function PATCH(request: NextRequest) {

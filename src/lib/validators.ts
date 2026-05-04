@@ -15,6 +15,29 @@ export const passwordSchema = z
   .regex(/[^A-Za-z0-9]/, "Must include at least one special character");
 
 const optionalText = z.preprocess((value) => (value === "" ? undefined : value), z.string().optional());
+const optionalEmail = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.email("Enter a valid email address").optional(),
+);
+const optionalTrimmedText = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().optional(),
+);
+const cardDigits = z.preprocess(
+  (value) => (typeof value === "string" ? value.replace(/\D/g, "") : value),
+  z.string().optional(),
+);
+
+function hasValidExpiry(value?: string) {
+  const match = value?.trim().match(/^(\d{1,2})\s*[/-]?\s*(\d{2}|\d{4})$/);
+  if (!match) return false;
+  const month = Number(match[1]);
+  const year = Number(match[2].length === 2 ? `20${match[2]}` : match[2]);
+  if (month < 1 || month > 12) return false;
+  const now = new Date();
+  const expiresAt = new Date(year, month, 0, 23, 59, 59, 999);
+  return expiresAt >= now;
+}
 
 export const registerSchema = z.object({
   email: z.email("Enter a valid email address"),
@@ -223,13 +246,47 @@ export const coachDietPlanSchema = z.object({
 });
 
 export const subscriptionRequestSchema = z.object({
-  planKey: z.string().default("premium"),
-  cardName: z.string().min(2).max(80),
-  cardNumber: z.string().regex(/^[0-9 ]{12,23}$/),
-  cardBrand: z.string().max(32).optional(),
-  expiry: z.string().min(4).max(9),
-  cvc: z.string().regex(/^[0-9]{3,4}$/),
-  billingEmail: z.email().optional(),
+  planKey: z.string().trim().min(1).default("premium"),
+  paymentMethod: z.enum(["card", "paypal", "bank_transfer"]).default("card"),
+  cardName: z.string().trim().min(2, "Name on payment method is required").max(80),
+  cardNumber: cardDigits,
+  cardBrand: optionalTrimmedText,
+  expiry: optionalTrimmedText,
+  cvc: cardDigits,
+  billingEmail: optionalEmail,
+}).superRefine((input, context) => {
+  if (input.paymentMethod !== "card") {
+    if (!input.billingEmail) {
+      context.addIssue({
+        code: "custom",
+        message: "Billing email is required for this payment option",
+        path: ["billingEmail"],
+      });
+    }
+    return;
+  }
+
+  if (!/^\d{12,19}$/.test(input.cardNumber ?? "")) {
+    context.addIssue({
+      code: "custom",
+      message: "Enter a valid card number",
+      path: ["cardNumber"],
+    });
+  }
+  if (!hasValidExpiry(input.expiry)) {
+    context.addIssue({
+      code: "custom",
+      message: "Enter a valid future expiry date",
+      path: ["expiry"],
+    });
+  }
+  if (!/^\d{3,4}$/.test(input.cvc ?? "")) {
+    context.addIssue({
+      code: "custom",
+      message: "Enter a valid CVC",
+      path: ["cvc"],
+    });
+  }
 });
 
 export const approvalDecisionSchema = z.object({

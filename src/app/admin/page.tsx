@@ -140,6 +140,7 @@ export default function AdminPage() {
     mutationFn: (payload: { requestId: string; status: "approved" | "denied" }) => api("/api/admin/approvals", { method: "PATCH", body: JSON.stringify(payload) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-approvals"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
       refreshUsers();
     },
   });
