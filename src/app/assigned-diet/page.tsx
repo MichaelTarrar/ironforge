@@ -7,59 +7,48 @@ import { AppShell } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Progress } from "@/components/ui/progress";
 import { api } from "@/lib/client-api";
-
-type Task = { taskId: string; title: string; description?: string | null; status: string; dueAt?: string | null; assignedBy?: { displayName: string } };
+import { formatNumber, todayIso } from "@/lib/utils";
 
 export default function AssignedDietPage() {
   const queryClient = useQueryClient();
-  const tasks = useQuery({ queryKey: ["assigned-tasks", "diet"], queryFn: () => api<any>("/api/assigned-tasks?type=diet") });
+  const plan = useQuery({ queryKey: ["assigned-plan", todayIso()], queryFn: () => api<any>(`/api/nutrition/assigned-plan?date=${todayIso()}`) });
   const complete = useMutation({
-    mutationFn: (taskId: string) => api("/api/assigned-tasks", { method: "PATCH", body: JSON.stringify({ taskId, status: "completed" }) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["assigned-tasks"] }),
+    mutationFn: () => api("/api/nutrition/assigned-plan/complete", { method: "POST", body: JSON.stringify({ date: todayIso() }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["assigned-plan"] }),
   });
+  const assigned = plan.data;
+  const current = assigned?.plan;
+  const calorieRequired = current ? current.caloriesTarget * (current.completionThresholdPct / 100) : 0;
+  const proteinRequired = current ? current.proteinGTarget * (current.completionThresholdPct / 100) : 0;
 
   return (
     <AppShell>
       <Badge>Coach-assigned diet</Badge>
       <h1 className="mt-3 text-4xl font-black">Assigned Diet</h1>
-      {tasks.data?.premium === false ? (
-        <PremiumGate latestStatus={tasks.data.latestRequest?.status} />
+      {!current ? (
+        <Card className="mt-6">
+          <CardHeader><CardTitle>No active assigned plan</CardTitle></CardHeader>
+          <CardContent>
+            <p className="text-zinc-400">Your coach has not assigned an active diet plan for today.</p>
+            <Link href="/nutrition"><Button className="mt-4">Go to Nutrition</Button></Link>
+          </CardContent>
+        </Card>
       ) : (
         <Card className="mt-6">
-          <CardHeader><CardTitle>Diet assignments</CardTitle></CardHeader>
-          <CardContent className="overflow-x-auto">
-            <Table>
-              <THead><TR><TH>Task</TH><TH>Coach</TH><TH>Due</TH><TH>Status</TH><TH>Options</TH></TR></THead>
-              <TBody>
-                {(tasks.data?.tasks ?? []).map((task: Task) => (
-                  <TR key={task.taskId}>
-                    <TD><Utensils className="mr-2 inline h-4 w-4 text-lime-200" />{task.title}<span className="block text-xs text-zinc-500">{task.description || "No notes"}</span></TD>
-                    <TD>{task.assignedBy?.displayName ?? "Coach"}</TD>
-                    <TD>{task.dueAt ? new Date(task.dueAt).toLocaleDateString() : "open"}</TD>
-                    <TD><Badge>{task.status}</Badge></TD>
-                    <TD><Button size="sm" disabled={task.status === "completed" || complete.isPending} onClick={() => complete.mutate(task.taskId)}><CheckCircle2 className="h-4 w-4" /> Done</Button></TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
+          <CardHeader><CardTitle><Utensils className="mr-2 inline h-5 w-5 text-lime-200" />{current.title}</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-zinc-400">Complete this plan by logging meals in Nutrition. The completion button unlocks only after your logged totals meet the coach threshold.</p>
+            <Progress value={(assigned.totals.calories / calorieRequired) * 100} />
+            <p className="text-sm text-zinc-300">{formatNumber(assigned.totals.calories)} / {formatNumber(calorieRequired)} required calories</p>
+            <p className="text-sm text-zinc-300">{formatNumber(assigned.totals.protein, 1)}g / {formatNumber(proteinRequired, 1)}g required protein</p>
+            {complete.error ? <p className="rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(complete.error as Error).message}</p> : null}
+            {assigned.completion?.markedComplete ? <Badge>Completed today</Badge> : <Button disabled={!assigned.canComplete || complete.isPending} onClick={() => complete.mutate()}><CheckCircle2 className="h-4 w-4" /> Mark day complete</Button>}
+            <Link href="/nutrition" className="block text-sm font-semibold text-lime-200">Log more food</Link>
           </CardContent>
         </Card>
       )}
     </AppShell>
-  );
-}
-
-function PremiumGate({ latestStatus }: { latestStatus?: string }) {
-  return (
-    <Card className="mt-6">
-      <CardHeader><CardTitle>Premium diet coaching</CardTitle></CardHeader>
-      <CardContent>
-        <p className="text-zinc-400">Assigned diet work is available to paid users after an admin approves the subscription and assigns a coach.</p>
-        {latestStatus ? <p className="mt-3 text-sm text-lime-200">Latest request: {latestStatus}</p> : null}
-        <Link href="/payment"><Button className="mt-4">Subscribe now</Button></Link>
-      </CardContent>
-    </Card>
   );
 }

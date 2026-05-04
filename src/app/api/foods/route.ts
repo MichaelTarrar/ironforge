@@ -1,8 +1,16 @@
 import type { NextRequest } from "next/server";
 import { fail, ok, parseJson } from "@/lib/api";
-import { guard } from "@/lib/permissions";
+import { guard, resolveUserPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { foodSchema } from "@/lib/validators";
+
+function cleanFoodInput<T extends { barcode?: string | null; brand?: string | null }>(input: T) {
+  return {
+    ...input,
+    barcode: input.barcode?.trim() ? input.barcode.trim() : undefined,
+    brand: input.brand?.trim() ? input.brand.trim() : undefined,
+  };
+}
 
 export async function GET(request: NextRequest) {
   const auth = await guard(request, "nutrition:log_food");
@@ -10,14 +18,16 @@ export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("query") ?? "";
   const foods = await prisma.foodItem.findMany({
     where: {
-      isPublic: true,
+      OR: [{ isPublic: true }, { createdBy: auth.user.userId }],
       ...(query
         ? {
-            OR: [
+            AND: [{
+              OR: [
               { name: { contains: query, mode: "insensitive" } },
               { brand: { contains: query, mode: "insensitive" } },
               { barcode: { equals: query } },
-            ],
+              ],
+            }],
           }
         : {}),
     },
@@ -32,8 +42,16 @@ export async function POST(request: NextRequest) {
     const auth = await guard(request, "content:submit_food");
     if ("error" in auth) return auth.error;
     const input = await parseJson(request, foodSchema);
+    const permissions = await resolveUserPermissions(auth.user.userId);
+    const canManagePublic = permissions.has("admin:manage_food_db") || permissions.has("mod:approve_food");
     const food = await prisma.foodItem.create({
-      data: { ...input, createdBy: auth.user.userId, dataSource: "user_submit", isVerified: false },
+      data: {
+        ...cleanFoodInput(input),
+        createdBy: auth.user.userId,
+        dataSource: canManagePublic ? "admin" : "user_custom",
+        isVerified: canManagePublic,
+        isPublic: canManagePublic ? true : false,
+      },
     });
     return ok({ food }, 201);
   } catch (error) {

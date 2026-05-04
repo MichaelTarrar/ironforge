@@ -2,10 +2,10 @@
 
 ## Users
 
-- `demo@ironforge.dev` / `password123` / `free_user`
-- `premium@ironforge.dev` / `password123` / `premium_user`
-- `coach@ironforge.dev` / `password123` / `coach`
-- `admin@ironforge.dev` / `password123` / `admin`
+- `demo@ironforge.dev` / `Password123!` / `free_user`
+- `premium@ironforge.dev` / `Password123!` / `premium_user`
+- `coach@ironforge.dev` / `Password123!` / `coach`
+- `admin@ironforge.dev` / `Password123!` / `admin`
 
 Each account is seeded as a fully populated athlete, so the app does not feel empty when switching roles. Every seeded user has:
 

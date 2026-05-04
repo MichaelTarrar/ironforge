@@ -60,10 +60,10 @@ npm run start -- -p 3002
 
 ## Demo Accounts
 
-- `demo@ironforge.dev` / `password123` / `free_user`
-- `premium@ironforge.dev` / `password123` / `premium_user`
-- `coach@ironforge.dev` / `password123` / `coach`
-- `admin@ironforge.dev` / `password123` / `admin`
+- `demo@ironforge.dev` / `Password123!` / `free_user`
+- `premium@ironforge.dev` / `Password123!` / `premium_user`
+- `coach@ironforge.dev` / `Password123!` / `coach`
+- `admin@ironforge.dev` / `Password123!` / `admin`
 
 ## Quality
 
@@ -79,6 +79,7 @@ Endpoint verification performed locally against the built server: login, dashboa
 
 - `docs/schema.md`: full schema reference.
 - `docs/api.md`: route, permission, request, and response guide.
+- `docs/issues-addressed.md`: issue-by-issue before/fix/after/testing ledger.
 - `docs/seed-data.md`: seeded roles, users, templates, foods, and exercises.
 - `docs/manual-testing.md`: first-time tester walkthrough covering UI flows, permissions, expected behavior, and failure checks.
 - `docs/access-control-subscriptions.md`: RBAC, subscription hierarchy, admin controls, and app-layer row access context.

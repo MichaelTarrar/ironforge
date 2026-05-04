@@ -17,6 +17,13 @@ export async function GET(request: NextRequest) {
             orderBy: { createdAt: "desc" },
             take: 10,
           },
+          coachDietPlansReceived: {
+            where: { coachUserId: auth.user.userId, status: "active" },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+          },
+          workoutSessions: { orderBy: { startedAt: "desc" }, take: 5 },
+          nutritionLogs: { orderBy: { loggedAt: "desc" }, take: 5 },
         },
       },
     },

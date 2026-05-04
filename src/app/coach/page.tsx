@@ -3,7 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardCheck, Plus, Save, UserCheck, Users, Utensils } from "lucide-react";
+import { AlertTriangle, CalendarDays, ClipboardCheck, FileText, Plus, Save, Target, UserCheck, Users, Utensils } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -18,21 +18,28 @@ type SessionUser = { userId: string; roles?: string[]; subscriptionStatus?: stri
 type ClientRelationship = {
   relationshipId: string;
   status: string;
+  clientConsent: boolean;
   accessNutrition: boolean;
   accessWorkouts: boolean;
   accessMetrics: boolean;
+  planDurationLabel?: string | null;
   client: {
     userId: string;
     displayName: string;
     username: string;
     email: string;
     subscriptionStatus: string;
+    athleteProfile?: { primaryGoal: string; experienceLevel: string; availableDaysPerWeek: number } | null;
+    coachDietPlansReceived?: Array<{ planId: string; title: string; startDate: string; endDate: string; caloriesTarget: number; proteinGTarget: number; completionThresholdPct: number }>;
+    workoutSessions?: Array<{ sessionId: string; status: string; startedAt: string }>;
+    nutritionLogs?: Array<{ logId: string; loggedAt: string; caloriesLogged: number; proteinLogged: number }>;
     assignedTasks: Array<{ taskId: string; taskType: string; title: string; status: string; dueAt?: string | null }>;
   };
 };
 type AssignedTask = { taskId: string; taskType: string; title: string; description?: string | null; status: string; dueAt?: string | null; assignedBy?: { displayName: string } };
 
 const blankTask = { clientUserId: "", taskType: "exercise", title: "", description: "", dueAt: "" };
+const blankDietPlan = { clientUserId: "", title: "", startDate: new Date().toISOString().slice(0, 10), endDate: "", caloriesTarget: 2500, proteinGTarget: 180, carbsGTarget: "", fatGTarget: "", completionThresholdPct: 90, notes: "", durationLabel: "1 month" };
 
 export default function CoachPage() {
   const queryClient = useQueryClient();
@@ -47,11 +54,31 @@ export default function CoachPage() {
   const assigned = useQuery({ queryKey: ["assigned-tasks-all"], queryFn: () => api<any>("/api/assigned-tasks"), enabled: Boolean(me.data && !isCoach && !isAdmin) });
   const [taskModal, setTaskModal] = React.useState(false);
   const [taskForm, setTaskForm] = React.useState(blankTask);
+  const [dietModal, setDietModal] = React.useState(false);
+  const [dietForm, setDietForm] = React.useState(blankDietPlan);
   const createTask = useMutation({
     mutationFn: () => api("/api/coach/tasks", { method: "POST", body: JSON.stringify(taskForm) }),
     onSuccess: () => {
       setTaskModal(false);
       setTaskForm(blankTask);
+      queryClient.invalidateQueries({ queryKey: ["coach-clients"] });
+    },
+  });
+  const createDietPlan = useMutation({
+    mutationFn: () => api("/api/coach/diet-plans", {
+      method: "POST",
+      body: JSON.stringify({
+        ...dietForm,
+        caloriesTarget: Number(dietForm.caloriesTarget),
+        proteinGTarget: Number(dietForm.proteinGTarget),
+        carbsGTarget: dietForm.carbsGTarget === "" ? undefined : Number(dietForm.carbsGTarget),
+        fatGTarget: dietForm.fatGTarget === "" ? undefined : Number(dietForm.fatGTarget),
+        completionThresholdPct: Number(dietForm.completionThresholdPct),
+      }),
+    }),
+    onSuccess: () => {
+      setDietModal(false);
+      setDietForm(blankDietPlan);
       queryClient.invalidateQueries({ queryKey: ["coach-clients"] });
     },
   });
@@ -104,10 +131,13 @@ export default function CoachPage() {
       <Badge>Coach workspace</Badge>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-black">Coach</h1>
-          <p className="mt-2 text-sm text-zinc-400">Assigned premium users, consent flags, and exercise/diet tasks.</p>
+          <h1 className="text-4xl font-black">Coach Dashboard</h1>
+          <p className="mt-2 text-sm text-zinc-400">Assigned clients, consent flags, nutrition compliance, workout adherence, private notes, and plan windows.</p>
         </div>
-        <Button variant="secondary" onClick={() => setTaskModal(true)}><Plus className="h-4 w-4" /> Assign task</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setDietModal(true)}><Target className="h-4 w-4" /> Assign diet plan</Button>
+          <Button variant="secondary" onClick={() => setTaskModal(true)}><Plus className="h-4 w-4" /> Assign workout task</Button>
+        </div>
       </div>
       {clients.error ? <p className="mt-4 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(clients.error as Error).message}</p> : null}
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -116,20 +146,27 @@ export default function CoachPage() {
         <StatCard label="Diet tasks" value={String(clients.data?.stats.dietTasks ?? 0)} detail="Recent assigned" icon={Utensils} />
         <StatCard label="Completed" value={String(clients.data?.stats.completedTasks ?? 0)} detail="Recent completions" icon={UserCheck} />
       </div>
+      <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <Card className="p-4"><AlertTriangle className="h-5 w-5 text-amber-200" /><p className="mt-2 text-sm font-semibold">Alerts</p><p className="mt-1 text-sm text-zinc-400">Missed logs and under-target days appear in client detail.</p></Card>
+        <Card className="p-4"><CalendarDays className="h-5 w-5 text-cyan-200" /><p className="mt-2 text-sm font-semibold">Plan duration</p><p className="mt-1 text-sm text-zinc-400">Relationships can store contract and plan windows.</p></Card>
+        <Card className="p-4"><FileText className="h-5 w-5 text-lime-200" /><p className="mt-2 text-sm font-semibold">Coach notes</p><p className="mt-1 text-sm text-zinc-400">Private notes stay out of the client view.</p></Card>
+      </div>
       <Card className="mt-6">
-        <CardHeader><CardTitle>Assigned users</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Active clients</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
           <Table>
-            <THead><TR><TH>Client</TH><TH>Status</TH><TH>Nutrition</TH><TH>Workouts</TH><TH>Metrics</TH><TH>Latest tasks</TH></TR></THead>
+            <THead><TR><TH>Client</TH><TH>Profile</TH><TH>Plan</TH><TH>Nutrition</TH><TH>Workouts</TH><TH>Metrics</TH><TH>Latest tasks</TH><TH>Detail</TH></TR></THead>
             <TBody>
               {(clients.data?.clients ?? []).map((relationship) => (
                 <TR key={relationship.relationshipId}>
-                  <TD>{relationship.client.displayName}<span className="block text-xs text-zinc-500">{relationship.client.email}</span></TD>
-                  <TD><Badge>{relationship.status}</Badge></TD>
+                  <TD>{relationship.client.displayName}<span className="block text-xs text-zinc-500">{relationship.client.email}</span><Badge className="mt-1">{relationship.status}</Badge></TD>
+                  <TD>{relationship.client.athleteProfile?.primaryGoal ?? "No goal"}<span className="block text-xs text-zinc-500">{relationship.client.athleteProfile?.experienceLevel ?? "No level"}</span></TD>
+                  <TD>{relationship.client.coachDietPlansReceived?.[0]?.title ?? "No active plan"}<span className="block text-xs text-zinc-500">{relationship.planDurationLabel ?? "duration not set"}</span></TD>
                   <TD>{relationship.accessNutrition ? "yes" : "blocked"}</TD>
                   <TD>{relationship.accessWorkouts ? "yes" : "blocked"}</TD>
                   <TD>{relationship.accessMetrics ? "yes" : "blocked"}</TD>
                   <TD>{relationship.client.assignedTasks.slice(0, 2).map((task) => `${task.title} (${task.status})`).join(", ") || "none"}</TD>
+                  <TD><Link className="text-lime-200" href={`/coach/clients/${relationship.client.userId}`}>Open</Link></TD>
                 </TR>
               ))}
             </TBody>
@@ -148,14 +185,52 @@ export default function CoachPage() {
           <label className="block text-sm font-medium text-zinc-300">Type
             <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={taskForm.taskType} onChange={(event) => setTaskForm({ ...taskForm, taskType: event.target.value })}>
               <option value="exercise">Exercise</option>
-              <option value="diet">Diet</option>
             </select>
           </label>
-          <Input placeholder="Title" value={taskForm.title} onChange={(event) => setTaskForm({ ...taskForm, title: event.target.value })} />
-          <Input placeholder="Notes, sets, macros, or instructions" value={taskForm.description} onChange={(event) => setTaskForm({ ...taskForm, description: event.target.value })} />
-          <Input type="date" value={taskForm.dueAt} onChange={(event) => setTaskForm({ ...taskForm, dueAt: event.target.value })} />
+          <label className="block text-sm font-medium text-zinc-300">Task title <span className="text-xs text-lime-200">Required</span>
+            <Input className="mt-2" placeholder="Upper session focus" value={taskForm.title} onChange={(event) => setTaskForm({ ...taskForm, title: event.target.value })} />
+          </label>
+          <label className="block text-sm font-medium text-zinc-300">Instructions <span className="text-xs text-zinc-500">Optional</span>
+            <Input className="mt-2" placeholder="Notes, sets, macros, or instructions" value={taskForm.description} onChange={(event) => setTaskForm({ ...taskForm, description: event.target.value })} />
+          </label>
+          <label className="block text-sm font-medium text-zinc-300">Due date <span className="text-xs text-zinc-500">Optional</span>
+            <Input className="mt-2" type="date" value={taskForm.dueAt} onChange={(event) => setTaskForm({ ...taskForm, dueAt: event.target.value })} />
+          </label>
           {createTask.error ? <p className="text-sm text-red-200">{(createTask.error as Error).message}</p> : null}
           <Button disabled={!taskForm.clientUserId || !taskForm.title || createTask.isPending} onClick={() => createTask.mutate()}><Save className="h-4 w-4" /> Assign</Button>
+        </div>
+      </Dialog>
+
+      <Dialog open={dietModal} onOpenChange={setDietModal} title="Assign coach diet plan">
+        <div className="space-y-4">
+          <label className="block text-sm font-medium text-zinc-300">Client <span className="text-xs text-lime-200">Required</span>
+            <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={dietForm.clientUserId} onChange={(event) => setDietForm({ ...dietForm, clientUserId: event.target.value })}>
+              <option value="">Select client</option>
+              {(clients.data?.clients ?? []).filter((relationship) => relationship.accessNutrition && relationship.clientConsent).map((relationship) => <option key={relationship.client.userId} value={relationship.client.userId}>{relationship.client.displayName} - {relationship.client.email}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium text-zinc-300">Plan title <span className="text-xs text-lime-200">Required</span>
+            <Input className="mt-2" value={dietForm.title} onChange={(event) => setDietForm({ ...dietForm, title: event.target.value })} placeholder="Lean gain training-day plan" />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm font-medium text-zinc-300">Start date <span className="text-xs text-lime-200">Required</span><Input className="mt-2" type="date" value={dietForm.startDate} onChange={(event) => setDietForm({ ...dietForm, startDate: event.target.value })} /></label>
+            <label className="block text-sm font-medium text-zinc-300">End date <span className="text-xs text-lime-200">Required</span><Input className="mt-2" type="date" value={dietForm.endDate} onChange={(event) => setDietForm({ ...dietForm, endDate: event.target.value })} /></label>
+            <label className="block text-sm font-medium text-zinc-300">Daily calorie target (kcal) <span className="text-xs text-lime-200">Required</span><Input className="mt-2" type="number" value={dietForm.caloriesTarget} onChange={(event) => setDietForm({ ...dietForm, caloriesTarget: Number(event.target.value) })} /></label>
+            <label className="block text-sm font-medium text-zinc-300">Protein target (grams) <span className="text-xs text-lime-200">Required</span><Input className="mt-2" type="number" value={dietForm.proteinGTarget} onChange={(event) => setDietForm({ ...dietForm, proteinGTarget: Number(event.target.value) })} /></label>
+            <label className="block text-sm font-medium text-zinc-300">Carbs target (grams) <span className="text-xs text-zinc-500">Optional</span><Input className="mt-2" type="number" value={dietForm.carbsGTarget} onChange={(event) => setDietForm({ ...dietForm, carbsGTarget: event.target.value })} /></label>
+            <label className="block text-sm font-medium text-zinc-300">Fat target (grams) <span className="text-xs text-zinc-500">Optional</span><Input className="mt-2" type="number" value={dietForm.fatGTarget} onChange={(event) => setDietForm({ ...dietForm, fatGTarget: event.target.value })} /></label>
+            <label className="block text-sm font-medium text-zinc-300">Minimum completion threshold (%) <span className="text-xs text-lime-200">Required</span><Input className="mt-2" type="number" value={dietForm.completionThresholdPct} onChange={(event) => setDietForm({ ...dietForm, completionThresholdPct: Number(event.target.value) })} /></label>
+            <label className="block text-sm font-medium text-zinc-300">Plan duration label <span className="text-xs text-lime-200">Required</span>
+              <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={dietForm.durationLabel} onChange={(event) => setDietForm({ ...dietForm, durationLabel: event.target.value })}>
+                <option>1 month</option><option>3 months</option><option>6 months</option><option>custom</option>
+              </select>
+            </label>
+          </div>
+          <label className="block text-sm font-medium text-zinc-300">Coach notes <span className="text-xs text-zinc-500">Optional</span>
+            <Input className="mt-2" value={dietForm.notes} onChange={(event) => setDietForm({ ...dietForm, notes: event.target.value })} placeholder="Protein priority, timing notes, or food preferences" />
+          </label>
+          {createDietPlan.error ? <p className="text-sm text-red-200">{(createDietPlan.error as Error).message}</p> : null}
+          <Button disabled={!dietForm.clientUserId || !dietForm.title || !dietForm.endDate || createDietPlan.isPending} onClick={() => createDietPlan.mutate()}><Save className="h-4 w-4" /> Assign diet plan</Button>
         </div>
       </Dialog>
     </AppShell>

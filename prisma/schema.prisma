@@ -43,6 +43,9 @@ model User {
   coachedBy             CoachClientRelationship[] @relation("ClientRelationships")
   coachNotesWritten     CoachNote[]               @relation("CoachNotesWritten")
   coachNotesReceived    CoachNote[]               @relation("CoachNotesReceived")
+  coachDietPlansAssigned CoachDietPlan[]           @relation("CoachDietPlansAssigned")
+  coachDietPlansReceived CoachDietPlan[]           @relation("ClientDietPlans")
+  dietPlanCompletions    DietPlanDayCompletion[]   @relation("ClientDietPlanCompletions")
   subscriptions          UserSubscription[]
   subscriptionRequests   SubscriptionApprovalRequest[] @relation("SubscriptionRequests")
   reviewedSubscriptionRequests SubscriptionApprovalRequest[] @relation("ReviewedSubscriptionRequests")
@@ -166,11 +169,14 @@ model FoodItem {
   fiberG         Float?
   sugarG         Float?
   sodiumMg       Float?
+  notes          String?
+  mealCategory   String?
   isVerified     Boolean             @default(false)
   isPublic       Boolean             @default(true)
   createdBy      String?             @db.Uuid
   dataSource     String              @default("seed")
   createdAt      DateTime            @default(now()) @db.Timestamptz
+  updatedAt      DateTime            @default(now()) @updatedAt @db.Timestamptz
   creator        User?               @relation("FoodCreated", fields: [createdBy], references: [userId], onDelete: SetNull)
   nutritionLogs  DailyNutritionLog[]
 
@@ -202,6 +208,8 @@ model DailyNutritionLog {
   proteinLogged  Float
   carbsLogged    Float
   fatLogged      Float
+  mealTime       String?
+  notes          String?
   loggedAt       DateTime @default(now()) @db.Timestamptz
   user           User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
   food           FoodItem @relation(fields: [foodId], references: [foodId])
@@ -295,6 +303,16 @@ model WorkoutSession {
   templateId      String?              @db.Uuid
   dayTemplateId   String?              @db.Uuid
   mesocycleWeek   Int?
+  title           String?
+  workoutType     String?
+  workoutDate     DateTime?            @db.Date
+  startTime       String?
+  cardioActivity  String?
+  cardioDurationMinutes Float?
+  cardioDistanceKm Float?
+  cardioAverageHeartRate Float?
+  cardioCaloriesBurned Float?
+  cardioIntensity String?
   sessionType     String               @default("training")
   status          String               @default("in_progress")
   startedAt       DateTime             @default(now()) @db.Timestamptz
@@ -324,6 +342,7 @@ model SessionSet {
   durationSeconds  Int?
   restTakenSeconds Int?
   isWarmup         Boolean          @default(false)
+  notes            String?
   loggedAt         DateTime         @default(now()) @db.Timestamptz
   session          WorkoutSession   @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
   exercise         Exercise         @relation(fields: [exerciseId], references: [exerciseId])
@@ -405,6 +424,9 @@ model CoachClientRelationship {
   accessNutrition Boolean @default(false)
   accessWorkouts Boolean  @default(false)
   accessMetrics  Boolean  @default(false)
+  planDurationLabel String?
+  contractStartDate DateTime? @db.Date
+  contractEndDate DateTime? @db.Date
   startedAt      DateTime @default(now()) @db.Timestamptz
   endedAt        DateTime? @db.Timestamptz
   coach          User     @relation("CoachRelationships", fields: [coachUserId], references: [userId], onDelete: Cascade)
@@ -412,6 +434,51 @@ model CoachClientRelationship {
 
   @@unique([coachUserId, clientUserId])
   @@index([coachUserId, status])
+}
+
+model CoachDietPlan {
+  planId                 String                  @id @default(uuid()) @db.Uuid
+  coachUserId            String                  @db.Uuid
+  clientUserId           String                  @db.Uuid
+  title                  String
+  startDate              DateTime                @db.Date
+  endDate                DateTime                @db.Date
+  caloriesTarget         Float
+  proteinGTarget         Float
+  carbsGTarget           Float?
+  fatGTarget             Float?
+  completionThresholdPct Float                   @default(90)
+  notes                  String?
+  status                 String                  @default("active")
+  durationLabel          String                  @default("custom")
+  createdAt              DateTime                @default(now()) @db.Timestamptz
+  updatedAt              DateTime                @updatedAt @db.Timestamptz
+  coach                  User                    @relation("CoachDietPlansAssigned", fields: [coachUserId], references: [userId], onDelete: Cascade)
+  client                 User                    @relation("ClientDietPlans", fields: [clientUserId], references: [userId], onDelete: Cascade)
+  completions            DietPlanDayCompletion[]
+
+  @@index([coachUserId, clientUserId, status])
+  @@index([clientUserId, status, startDate])
+}
+
+model DietPlanDayCompletion {
+  completionId   String        @id @default(uuid()) @db.Uuid
+  planId         String        @db.Uuid
+  clientUserId   String        @db.Uuid
+  logDate        DateTime      @db.Date
+  caloriesLogged Float         @default(0)
+  proteinLogged  Float         @default(0)
+  carbsLogged    Float         @default(0)
+  fatLogged      Float         @default(0)
+  thresholdMet   Boolean       @default(false)
+  markedComplete Boolean       @default(false)
+  completedAt    DateTime?     @db.Timestamptz
+  createdAt      DateTime      @default(now()) @db.Timestamptz
+  plan           CoachDietPlan @relation(fields: [planId], references: [planId], onDelete: Cascade)
+  client         User          @relation("ClientDietPlanCompletions", fields: [clientUserId], references: [userId], onDelete: Cascade)
+
+  @@unique([planId, clientUserId, logDate])
+  @@index([clientUserId, logDate])
 }
 
 model CoachNote {

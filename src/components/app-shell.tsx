@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, ClipboardCheck, Dumbbell, LayoutDashboard, Shield, Soup, Users, Utensils } from "lucide-react";
+import { Activity, BarChart3, ClipboardCheck, Dumbbell, Home, LayoutDashboard, Shield, Soup, UserCircle, Users, Utensils } from "lucide-react";
 import * as React from "react";
 import { appNavItems, visibleNavItems, type AccessSession } from "@/lib/access-control";
 import { api } from "@/lib/client-api";
@@ -13,11 +13,21 @@ const iconByHref = {
   "/dashboard": LayoutDashboard,
   "/nutrition": Soup,
   "/training": Dumbbell,
+  "/profile": UserCircle,
   "/assigned-exercises": ClipboardCheck,
   "/assigned-diet": Utensils,
   "/analytics": BarChart3,
   "/coach": Users,
+  "/coach/profile": UserCircle,
   "/admin": Shield,
+  "/admin/users": Users,
+  "/admin/roles": Shield,
+  "/admin/permissions": Shield,
+  "/admin/foods": Utensils,
+  "/admin/exercises": Dumbbell,
+  "/admin/subscriptions": Activity,
+  "/admin/analytics": BarChart3,
+  "/admin/profile": UserCircle,
   "/schema": Activity,
 };
 
@@ -52,6 +62,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
         </Link>
         <nav className="space-y-2">
+          <Link
+            href="/"
+            className="mb-3 flex items-center gap-3 rounded-md border border-lime-300/20 bg-lime-300/10 px-3 py-2 text-sm font-semibold text-lime-100 transition hover:bg-lime-300/15"
+          >
+            <Home className="h-4 w-4" />
+            Back to Platform
+          </Link>
           {nav.map((item) => (
             <NavLink key={item.href} item={item} active={pathname.startsWith(item.href)} />
           ))}

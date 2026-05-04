@@ -10,6 +10,7 @@ export type AuthPayload = {
   roles?: string[];
   permissions?: string[];
   subscriptionStatus?: string;
+  onboardingCompleted?: boolean;
 };
 
 export const authCookieName = "ironforge_token";

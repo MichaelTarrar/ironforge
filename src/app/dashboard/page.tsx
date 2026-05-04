@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Flame, Gauge, Trophy, Utensils } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { MacroChart, TrendChart, VolumeChart } from "@/components/charts";
 import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { api } from "@/lib/client-api";
@@ -26,6 +28,7 @@ export default function DashboardPage() {
           <h1 className="mt-3 text-4xl font-black tracking-tight">Dashboard</h1>
           <p className="mt-2 text-zinc-400">Welcome back, {data?.user?.displayName ?? "athlete"}.</p>
         </div>
+        <Link href="/profile"><Button variant="secondary">Add Weight Entry</Button></Link>
       </div>
       {isLoading ? <p className="text-zinc-400">Loading command center...</p> : null}
       {error ? <Card className="p-5 text-red-200">{(error as Error).message}</Card> : null}

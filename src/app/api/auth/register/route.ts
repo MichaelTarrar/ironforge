@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
       permissions: [...permissions],
       roles: ["free_user"],
       subscriptionStatus: "free",
+      onboardingCompleted: user.onboardingCompleted,
     });
     await setAuthCookie(token);
     return ok({ token, user, permissions: [...permissions], roles: ["free_user"] }, 201);

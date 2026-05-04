@@ -33,6 +33,8 @@ export async function POST(request: NextRequest) {
         mealSlot: input.mealSlot,
         foodId: input.foodId,
         quantityG: input.quantityG,
+        mealTime: input.mealTime,
+        notes: input.notes,
         ...macros,
       },
       include: { food: true },

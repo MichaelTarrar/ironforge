@@ -1,15 +1,35 @@
 import { z } from "zod";
 
+export const passwordRules = [
+  { key: "length", label: "Minimum 8 characters", test: (value: string) => value.length >= 8 },
+  { key: "number", label: "At least one number", test: (value: string) => /[0-9]/.test(value) },
+  { key: "uppercase", label: "At least one uppercase letter", test: (value: string) => /[A-Z]/.test(value) },
+  { key: "special", label: "At least one special character", test: (value: string) => /[^A-Za-z0-9]/.test(value) },
+];
+
+export const passwordSchema = z
+  .string()
+  .min(8, "Password too short")
+  .regex(/[0-9]/, "Must include at least one number")
+  .regex(/[A-Z]/, "Must include at least one uppercase letter")
+  .regex(/[^A-Za-z0-9]/, "Must include at least one special character");
+
+const optionalText = z.preprocess((value) => (value === "" ? undefined : value), z.string().optional());
+
 export const registerSchema = z.object({
-  email: z.email(),
-  username: z.string().min(3).max(32),
-  password: z.string().min(8),
-  displayName: z.string().min(2).max(80),
+  email: z.email("Enter a valid email address"),
+  username: z.string().min(3, "Username must be at least 3 characters").max(32),
+  password: passwordSchema,
+  confirmPassword: z.string().optional(),
+  displayName: z.string().min(2, "Display name must be at least 2 characters").max(80),
+}).refine((input) => !input.confirmPassword || input.password === input.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
 });
 
 export const loginSchema = z.object({
-  email: z.email(),
-  password: z.string().min(1),
+  email: z.email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
 });
 
 export const profileSchema = z.object({
@@ -26,6 +46,21 @@ export const profileSchema = z.object({
   availableDaysPerWeek: z.coerce.number().int().min(1).max(7).optional(),
   availableEquipment: z.array(z.string()).optional(),
   onboardingCompleted: z.boolean().optional(),
+});
+
+export const athleticProfileOnboardingSchema = z.object({
+  heightCm: z.coerce.number().positive("Height in cm is required"),
+  currentWeightKg: z.coerce.number().positive("Current weight in kg is required"),
+  primaryGoal: z.string().min(2, "Primary fitness goal is required"),
+  experienceLevel: z.string().min(2, "Experience level is required"),
+  availableDaysPerWeek: z.coerce.number().int().min(1).max(7),
+  trainingAgeYears: z.coerce.number().min(0),
+  biologicalSex: z.string().min(2, "Biological sex is required"),
+  bodyFatPct: z.coerce.number().min(0).max(70).optional(),
+  injuryNotes: optionalText,
+  availableEquipment: z.array(z.string()).default([]),
+  waistCm: z.coerce.number().positive().optional(),
+  notes: optionalText,
 });
 
 export const bodyMetricSchema = z.object({
@@ -50,6 +85,8 @@ export const foodSchema = z.object({
   fiberG: z.coerce.number().min(0).optional(),
   sugarG: z.coerce.number().min(0).optional(),
   sodiumMg: z.coerce.number().min(0).optional(),
+  notes: optionalText,
+  mealCategory: optionalText,
 });
 
 export const exerciseSchema = z.object({
@@ -86,11 +123,16 @@ export const nutritionLogSchema = z.object({
   mealSlot: z.string().min(2),
   foodId: z.string().uuid(),
   quantityG: z.coerce.number().positive(),
+  mealTime: optionalText,
+  notes: optionalText,
 });
+
+export const nutritionLogUpdateSchema = nutritionLogSchema.partial();
 
 export const startMesoSchema = z.object({
   templateId: z.string().uuid(),
   startDate: z.string().optional(),
+  actionOnActive: z.enum(["pause", "complete", "cancel", "keep"]).optional(),
 });
 
 export const startSessionSchema = z.object({
@@ -98,6 +140,11 @@ export const startSessionSchema = z.object({
   dayTemplateId: z.string().uuid().optional(),
   mesocycleWeek: z.coerce.number().int().optional(),
   sessionType: z.string().default("training"),
+  title: optionalText,
+  workoutType: optionalText,
+  workoutDate: z.string().optional(),
+  startTime: optionalText,
+  notes: optionalText,
 });
 
 export const setSchema = z.object({
@@ -108,13 +155,40 @@ export const setSchema = z.object({
   bodyweightKg: z.coerce.number().min(0).optional(),
   rirActual: z.coerce.number().min(0).max(10).optional(),
   rpeActual: z.coerce.number().min(1).max(10).optional(),
+  durationSeconds: z.coerce.number().int().min(0).optional(),
   restTakenSeconds: z.coerce.number().int().min(0).optional(),
   isWarmup: z.boolean().optional(),
+  notes: optionalText,
 });
 
 export const completeSessionSchema = z.object({
   rpeOverall: z.coerce.number().min(1).max(10).optional(),
   notes: z.string().optional(),
+});
+
+export const standaloneWorkoutSchema = z.object({
+  title: z.string().min(2, "Workout title is required"),
+  workoutDate: z.string(),
+  workoutType: z.enum(["strength", "hypertrophy", "cardio", "mobility", "recovery", "conditioning", "sport", "custom", "training"]),
+  startTime: optionalText,
+  notes: optionalText,
+  status: z.enum(["in_progress", "completed"]).default("completed"),
+  cardioActivity: optionalText,
+  cardioDurationMinutes: z.coerce.number().positive().optional(),
+  cardioDistanceKm: z.coerce.number().positive().optional(),
+  cardioAverageHeartRate: z.coerce.number().positive().optional(),
+  cardioCaloriesBurned: z.coerce.number().min(0).optional(),
+  cardioIntensity: optionalText,
+  sets: z.array(setSchema).default([]),
+});
+
+export const workoutSessionUpdateSchema = standaloneWorkoutSchema.partial().extend({
+  status: z.enum(["in_progress", "completed", "archived", "cancelled"]).optional(),
+  rpeOverall: z.coerce.number().min(1).max(10).optional(),
+});
+
+export const mesocycleStatusSchema = z.object({
+  status: z.enum(["active", "paused", "completed", "cancelled", "archived"]),
 });
 
 export const relationshipSchema = z.object({
@@ -123,12 +197,29 @@ export const relationshipSchema = z.object({
   accessNutrition: z.boolean().default(true),
   accessWorkouts: z.boolean().default(true),
   accessMetrics: z.boolean().default(true),
+  planDurationLabel: optionalText,
+  contractStartDate: z.string().optional(),
+  contractEndDate: z.string().optional(),
 });
 
 export const coachNoteSchema = z.object({
   clientUserId: z.string().uuid(),
   content: z.string().min(2),
   isPrivate: z.boolean().default(true),
+});
+
+export const coachDietPlanSchema = z.object({
+  clientUserId: z.string().uuid(),
+  title: z.string().min(2).max(120),
+  startDate: z.string(),
+  endDate: z.string(),
+  caloriesTarget: z.coerce.number().positive(),
+  proteinGTarget: z.coerce.number().positive(),
+  carbsGTarget: z.coerce.number().positive().optional(),
+  fatGTarget: z.coerce.number().positive().optional(),
+  completionThresholdPct: z.coerce.number().min(1).max(100).default(90),
+  notes: optionalText,
+  durationLabel: z.enum(["1 month", "3 months", "6 months", "custom"]).default("custom"),
 });
 
 export const subscriptionRequestSchema = z.object({
@@ -155,6 +246,9 @@ export const adminCoachAssignmentSchema = z.object({
   accessNutrition: z.boolean().default(true),
   accessWorkouts: z.boolean().default(true),
   accessMetrics: z.boolean().default(true),
+  planDurationLabel: optionalText,
+  contractStartDate: z.string().optional(),
+  contractEndDate: z.string().optional(),
 });
 
 export const assignedTaskSchema = z.object({
@@ -179,7 +273,7 @@ export const assignedTaskUpdateSchema = z.object({
 export const adminUserCreateSchema = z.object({
   email: z.email(),
   username: z.string().min(3).max(32),
-  password: z.string().min(8),
+  password: passwordSchema,
   displayName: z.string().min(2).max(80),
   subscriptionPlanKey: z.string().default("free"),
   roleNames: z.array(z.string()).optional(),
@@ -191,7 +285,7 @@ export const adminUserUpdateSchema = z.object({
   email: z.email().optional(),
   username: z.string().min(3).max(32).optional(),
   displayName: z.string().min(2).max(80).optional(),
-  password: z.string().min(8).optional(),
+  password: passwordSchema.optional(),
   subscriptionPlanKey: z.string().optional(),
   roleNames: z.array(z.string()).optional(),
   isActive: z.boolean().optional(),

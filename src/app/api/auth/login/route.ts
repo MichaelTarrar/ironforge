@@ -10,8 +10,9 @@ export async function POST(request: NextRequest) {
     const input = await parseJson(request, loginSchema);
     const user = await prisma.user.findUnique({ where: { email: input.email.toLowerCase() } });
     if (!user || !(await comparePassword(input.password, user.passwordHash))) {
-      return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
+    if (!user.isActive) return NextResponse.json({ error: "Account not active" }, { status: 403 });
     const [permissions, roles] = await Promise.all([
       resolveUserPermissions(user.userId),
       prisma.userRole.findMany({ where: { userId: user.userId }, include: { role: true } }),
@@ -22,6 +23,7 @@ export async function POST(request: NextRequest) {
       permissions: [...permissions],
       roles: roles.map((entry) => entry.role.roleName),
       subscriptionStatus: user.subscriptionStatus,
+      onboardingCompleted: user.onboardingCompleted,
     });
     await setAuthCookie(token);
     return ok({

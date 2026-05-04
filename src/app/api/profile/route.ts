@@ -63,7 +63,20 @@ export async function PATCH(request: NextRequest) {
           },
         },
       },
-      include: { athleteProfile: true },
+      select: {
+        userId: true,
+        email: true,
+        username: true,
+        displayName: true,
+        dateOfBirth: true,
+        biologicalSex: true,
+        heightCm: true,
+        unitsPreference: true,
+        timezone: true,
+        subscriptionStatus: true,
+        onboardingCompleted: true,
+        athleteProfile: true,
+      },
     });
     return ok({ profile: user });
   } catch (error) {

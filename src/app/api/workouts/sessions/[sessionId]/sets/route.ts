@@ -23,8 +23,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ se
         bodyweightKg: input.bodyweightKg,
         rirActual: input.rirActual,
         rpeActual: input.rpeActual,
+        durationSeconds: input.durationSeconds,
         restTakenSeconds: input.restTakenSeconds,
         isWarmup: input.isWarmup ?? false,
+        notes: input.notes,
       },
       include: { exercise: true },
     });

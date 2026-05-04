@@ -186,6 +186,8 @@ const exercises = [
 ];
 
 async function main() {
+  await prisma.dietPlanDayCompletion.deleteMany();
+  await prisma.coachDietPlan.deleteMany();
   await prisma.coachNote.deleteMany();
   await prisma.coachAssignedTask.deleteMany();
   await prisma.subscriptionApprovalRequest.deleteMany();
@@ -246,7 +248,7 @@ async function main() {
     planRecords.set(plan.planKey, created);
   }
 
-  const passwordHash = await bcrypt.hash("password123", 12);
+  const passwordHash = await bcrypt.hash("Password123!", 12);
   const demoUsers = await Promise.all(
     [
       ["demo@ironforge.dev", "demo", "Demo Free Athlete", "free_user", "free"],
@@ -385,6 +387,26 @@ async function main() {
   const beginnerTemplate = await makeTemplate("Beginner Full Body Strength 4 Week", 4, 3, false);
   const seededFoods = await prisma.foodItem.findMany({ orderBy: { name: "asc" } });
 
+  await prisma.foodItem.create({
+    data: {
+      name: "Premium custom turkey chili",
+      brand: "Home prep",
+      servingSizeG: 300,
+      calories: 420,
+      proteinG: 42,
+      carbohydratesG: 36,
+      fatG: 12,
+      fiberG: 8,
+      sugarG: 6,
+      sodiumMg: 620,
+      notes: "Seeded custom food owned by the premium demo user.",
+      isVerified: false,
+      isPublic: false,
+      dataSource: "user_custom",
+      createdBy: premium.userId,
+    },
+  });
+
   async function seedAthleteDemo({
     user,
     template,
@@ -459,6 +481,8 @@ async function main() {
           proteinLogged: Number((food.proteinG * factor).toFixed(1)),
           carbsLogged: Number((food.carbohydratesG * factor).toFixed(1)),
           fatLogged: Number((food.fatG * factor).toFixed(1)),
+          mealTime: mealSlot === "breakfast" ? "08:00" : mealSlot === "lunch" ? "13:00" : mealSlot === "dinner" ? "20:00" : undefined,
+          notes: mealSlot === "post-workout" ? "Post-workout protein feeding" : undefined,
         },
       });
     }
@@ -596,6 +620,72 @@ async function main() {
   await seedAthleteDemo({ user: coach, template: hypertrophyTemplate, baseWeight: 84, targetCalories: 2600, proteinTarget: 180, carbsTarget: 290, fatTarget: 75, currentWeek: 4, trainingOffset: 2 });
   await seedAthleteDemo({ user: admin, template: hypertrophyTemplate, baseWeight: 92, targetCalories: 3000, proteinTarget: 205, carbsTarget: 350, fatTarget: 85, currentWeek: 5, trainingOffset: 3 });
 
+  await prisma.userMesocycle.create({
+    data: {
+      userId: premium.userId,
+      templateId: beginnerTemplate.templateId,
+      startDate: subDays(new Date(), 90),
+      projectedEndDate: subDays(new Date(), 62),
+      actualEndDate: subDays(new Date(), 62),
+      status: "completed",
+      currentWeek: 4,
+      totalWeeks: beginnerTemplate.durationWeeks,
+    },
+  });
+  await prisma.userMesocycle.create({
+    data: {
+      userId: premium.userId,
+      templateId: hypertrophyTemplate.templateId,
+      startDate: subDays(new Date(), 45),
+      projectedEndDate: subDays(new Date(), 3),
+      status: "paused",
+      currentWeek: 2,
+      totalWeeks: hypertrophyTemplate.durationWeeks,
+    },
+  });
+
+  const standalone = await prisma.workoutSession.create({
+    data: {
+      userId: premium.userId,
+      title: "Standalone Pull Strength",
+      workoutType: "strength",
+      workoutDate: subDays(new Date(), 2),
+      startTime: "18:30",
+      sessionType: "standalone",
+      status: "completed",
+      startedAt: subDays(new Date(), 2),
+      completedAt: subDays(new Date(), 2),
+      notes: "Seeded standalone workout outside the active mesocycle.",
+    },
+  });
+  await prisma.sessionSet.createMany({
+    data: [
+      { sessionId: standalone.sessionId, exerciseId: byName.get("Deadlift")!.exerciseId, setNumber: 1, repsCompleted: 5, weightKg: 150, rirActual: 2, rpeActual: 8, restTakenSeconds: 180 },
+      { sessionId: standalone.sessionId, exerciseId: byName.get("Deadlift")!.exerciseId, setNumber: 2, repsCompleted: 5, weightKg: 155, rirActual: 1.5, rpeActual: 8.5, restTakenSeconds: 210 },
+      { sessionId: standalone.sessionId, exerciseId: byName.get("Chest Supported Row")!.exerciseId, setNumber: 3, repsCompleted: 10, weightKg: 70, rirActual: 2, rpeActual: 8, restTakenSeconds: 120 },
+    ],
+  });
+  await prisma.workoutSession.create({
+    data: {
+      userId: premium.userId,
+      title: "Zone 2 Bike",
+      workoutType: "cardio",
+      workoutDate: subDays(new Date(), 1),
+      startTime: "07:15",
+      sessionType: "standalone",
+      status: "completed",
+      startedAt: subDays(new Date(), 1),
+      completedAt: subDays(new Date(), 1),
+      cardioActivity: "cycling",
+      cardioDurationMinutes: 35,
+      cardioDistanceKm: 15.2,
+      cardioAverageHeartRate: 136,
+      cardioCaloriesBurned: 310,
+      cardioIntensity: "easy",
+      notes: "Seeded standalone cardio session.",
+    },
+  });
+
   await prisma.coachClientRelationship.create({
     data: {
       coachUserId: coach.userId,
@@ -605,6 +695,9 @@ async function main() {
       accessNutrition: true,
       accessWorkouts: true,
       accessMetrics: true,
+      planDurationLabel: "3 months",
+      contractStartDate: subDays(new Date(), 14),
+      contractEndDate: addDays(new Date(), 76),
     },
   });
   await prisma.coachClientRelationship.create({
@@ -627,6 +720,41 @@ async function main() {
       accessNutrition: false,
       accessWorkouts: false,
       accessMetrics: false,
+    },
+  });
+  const premiumDietPlan = await prisma.coachDietPlan.create({
+    data: {
+      coachUserId: coach.userId,
+      clientUserId: premium.userId,
+      title: "Lean Gain Compliance Plan",
+      startDate: subDays(new Date(), 7),
+      endDate: addDays(new Date(), 83),
+      caloriesTarget: 1800,
+      proteinGTarget: 160,
+      carbsGTarget: 240,
+      fatGTarget: 60,
+      completionThresholdPct: 90,
+      durationLabel: "3 months",
+      notes: "Complete only after logged food reaches the calorie and protein threshold.",
+    },
+  });
+  const today = new Date(new Date().toISOString().slice(0, 10));
+  const premiumToday = await prisma.dailyNutritionLog.aggregate({
+    where: { userId: premium.userId, logDate: today },
+    _sum: { caloriesLogged: true, proteinLogged: true, carbsLogged: true, fatLogged: true },
+  });
+  await prisma.dietPlanDayCompletion.create({
+    data: {
+      planId: premiumDietPlan.planId,
+      clientUserId: premium.userId,
+      logDate: today,
+      caloriesLogged: premiumToday._sum.caloriesLogged ?? 0,
+      proteinLogged: premiumToday._sum.proteinLogged ?? 0,
+      carbsLogged: premiumToday._sum.carbsLogged ?? 0,
+      fatLogged: premiumToday._sum.fatLogged ?? 0,
+      thresholdMet: true,
+      markedComplete: true,
+      completedAt: new Date(),
     },
   });
   await prisma.coachNote.create({
@@ -660,12 +788,12 @@ async function main() {
       {
         assignedByUserId: coach.userId,
         clientUserId: premium.userId,
-        taskType: "diet",
-        title: "High-protein training day",
-        description: "Hit 190g protein and keep carbs around the workout window.",
-        details: { calories: 2850, protein: 190, carbs: 330, fat: 80 },
+        taskType: "exercise",
+        title: "Cardio recovery check",
+        description: "Complete a 30 minute easy cardio session and keep notes on recovery.",
+        details: { durationMinutes: 30, intensity: "easy" },
         status: "assigned",
-        dueAt: addDays(new Date(), 1),
+        dueAt: addDays(new Date(), 4),
       },
     ],
   });

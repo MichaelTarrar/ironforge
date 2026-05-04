@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hasPermission, routeAccessForPath, type AccessSession } from "@/lib/access-control";
 import { authCookieName } from "@/lib/auth";
 
-const authPages = ["/login", "/register"];
+const onboardingPath = "/onboarding/athletic-profile";
 
 function base64UrlToBytes(value: string) {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
@@ -51,14 +51,14 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(authCookieName)?.value;
   const session = token ? await verifyJwt(token).catch(() => null) : null;
 
-  if (authPages.includes(pathname) && session) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
-
   const access = routeAccessForPath(pathname);
   if (!access) return NextResponse.next();
 
   if (!session) return redirectToLogin(request);
+
+  if (session.onboardingCompleted === false && pathname !== onboardingPath && !pathname.startsWith("/profile")) {
+    return NextResponse.redirect(new URL(onboardingPath, request.url));
+  }
 
   if (!access.authOnly && !hasPermission(session, access.permission)) {
     const url = new URL("/dashboard", request.url);
@@ -73,6 +73,8 @@ export const config = {
   matcher: [
     "/login",
     "/register",
+    "/onboarding/:path*",
+    "/profile/:path*",
     "/dashboard/:path*",
     "/nutrition/:path*",
     "/training/:path*",

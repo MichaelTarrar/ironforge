@@ -17,10 +17,28 @@ export async function POST(request: NextRequest) {
     if (template.isPremium && !permissions.has("workout:access_premium")) {
       return NextResponse.json({ error: "Premium template requires workout:access_premium" }, { status: 403 });
     }
-    await prisma.userMesocycle.updateMany({
+    const activeMesocycle = await prisma.userMesocycle.findFirst({
       where: { userId: auth.user.userId, status: "active" },
-      data: { status: "archived", actualEndDate: new Date() },
+      include: { template: true },
+      orderBy: { startDate: "desc" },
     });
+    if (activeMesocycle) {
+      if (!input.actionOnActive || input.actionOnActive === "keep") {
+        return NextResponse.json({
+          error: "You already have an active mesocycle. Choose pause, complete, cancel, or keep current.",
+          activeMesocycle,
+          actionRequired: true,
+        }, { status: 409 });
+      }
+      const nextStatus = input.actionOnActive === "pause" ? "paused" : input.actionOnActive === "complete" ? "completed" : "cancelled";
+      await prisma.userMesocycle.update({
+        where: { userMesoId: activeMesocycle.userMesoId },
+        data: {
+          status: nextStatus,
+          actualEndDate: nextStatus === "completed" || nextStatus === "cancelled" ? new Date() : null,
+        },
+      });
+    }
     const startDate = input.startDate ? new Date(input.startDate) : new Date();
     const mesocycle = await prisma.userMesocycle.create({
       data: {

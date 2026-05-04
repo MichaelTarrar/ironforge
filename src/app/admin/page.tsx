@@ -103,6 +103,7 @@ export default function AdminPage() {
     queryKey: ["admin-content", contentQuery],
     queryFn: () => api<{ foods: Food[]; exercises: Exercise[] }>(`/api/admin/content?query=${encodeURIComponent(contentQuery)}`),
   });
+  const overview = useQuery({ queryKey: ["admin-overview"], queryFn: () => api<any>("/api/admin/overview") });
 
   const plans = admin.data?.plans ?? [];
   const selectedPlan = plans.find((plan) => plan.planKey === form.subscriptionPlanKey);
@@ -255,11 +256,17 @@ export default function AdminPage() {
       {error ? <p className="mt-4 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(error as Error).message}</p> : null}
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        <StatCard label="Total users" value={String(admin.data?.stats.totalUsers ?? 0)} detail="All accounts" icon={Users} />
-        <StatCard label="Active" value={String(admin.data?.stats.activeUsers ?? 0)} detail="Enabled accounts" icon={ShieldCheck} />
-        <StatCard label="Premium" value={String(admin.data?.stats.premiumUsers ?? 0)} detail="Paid athletes" icon={Check} />
-        <StatCard label="Coaches" value={String(admin.data?.stats.coaches ?? 0)} detail="Coach role" icon={UserCog} />
+        <StatCard label="Users" value={String(overview.data?.counts.users ?? admin.data?.stats.totalUsers ?? 0)} detail="All accounts" icon={Users} />
+        <StatCard label="Active" value={String(overview.data?.counts.activeUsers ?? admin.data?.stats.activeUsers ?? 0)} detail="Enabled accounts" icon={ShieldCheck} />
+        <StatCard label="Premium" value={String(overview.data?.counts.premiumUsers ?? admin.data?.stats.premiumUsers ?? 0)} detail="Paid athletes" icon={Check} />
+        <StatCard label="Coaches" value={String(overview.data?.counts.coaches ?? admin.data?.stats.coaches ?? 0)} detail="Coach role" icon={UserCog} />
         <StatCard label="Pending" value={String(approvals.data?.stats.pending ?? 0)} detail="Payment approvals" icon={ClipboardCheck} />
+      </div>
+      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Food items" value={String(overview.data?.counts.foodItems ?? 0)} detail="Food database" icon={Database} />
+        <StatCard label="Exercises" value={String(overview.data?.counts.exercises ?? 0)} detail="Exercise library" icon={ClipboardCheck} />
+        <StatCard label="Workout sessions" value={String(overview.data?.counts.workoutSessions ?? 0)} detail="Logged sessions" icon={Check} />
+        <StatCard label="Nutrition logs" value={String(overview.data?.counts.nutritionLogs ?? 0)} detail="Logged meals" icon={ClipboardCheck} />
       </div>
 
       <div className="mt-6 flex flex-wrap gap-2">

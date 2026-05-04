@@ -15,3 +15,23 @@ export function calculateLoggedMacros(food: MacroFood, quantityG: number) {
     fatLogged: Number((food.fatG * factor).toFixed(1)),
   };
 }
+
+export function thresholdTarget(value: number | null | undefined, thresholdPct: number) {
+  return Number(((value ?? 0) * (thresholdPct / 100)).toFixed(1));
+}
+
+export function planThresholdMet({
+  caloriesLogged,
+  proteinLogged,
+  caloriesTarget,
+  proteinGTarget,
+  thresholdPct,
+}: {
+  caloriesLogged: number;
+  proteinLogged: number;
+  caloriesTarget: number;
+  proteinGTarget: number;
+  thresholdPct: number;
+}) {
+  return caloriesLogged >= thresholdTarget(caloriesTarget, thresholdPct) && proteinLogged >= thresholdTarget(proteinGTarget, thresholdPct);
+}

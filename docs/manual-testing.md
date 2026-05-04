@@ -29,12 +29,12 @@ Expected result: lint and production build pass.
 
 | Account | Password | Role | Best For |
 | --- | --- | --- | --- |
-| `demo@ironforge.dev` | `password123` | `free_user` | Free-user nutrition and basic training |
-| `premium@ironforge.dev` | `password123` | `premium_user` | Full athlete workflow, analytics, adaptive engine |
-| `coach@ironforge.dev` | `password123` | `coach` | Coach-client consent workflow |
-| `admin@ironforge.dev` | `password123` | `admin` | User and role administration |
+| `demo@ironforge.dev` | `Password123!` | `free_user` | Free-user nutrition and basic training |
+| `premium@ironforge.dev` | `Password123!` | `premium_user` | Full athlete workflow, analytics, adaptive engine |
+| `coach@ironforge.dev` | `Password123!` | `coach` | Coach-client consent workflow |
+| `admin@ironforge.dev` | `Password123!` | `admin` | User and role administration |
 
-After reseeding, sign out and log in again. Reseeding deletes and recreates users, so old JWTs from localStorage no longer point at valid user IDs.
+After reseeding, sign out and log in again. Reseeding deletes and recreates users, so old JWTs from localStorage no longer point at valid user IDs. Do not run the destructive seed against real production users.
 
 ## 3. Permission Matrix
 
@@ -72,15 +72,15 @@ Route: `/register`
 
 Test:
 
-1. Enter a new email, username, display name, and password with at least 8 characters.
+1. Enter a new email, username, display name, and a password with at least 8 characters, one number, one uppercase letter, and one special character.
 2. Submit.
-3. You should land on `/dashboard`.
+3. You should land on `/onboarding/athletic-profile`.
 
 Expected backend behavior:
 
 - Creates `User`.
 - Hashes password with bcrypt.
-- Creates default `AthleteProfile`.
+- Creates a default empty `AthleteProfile`.
 - Assigns default `free_user` role through `UserRole`.
 - Issues JWT and sets an auth cookie.
 
@@ -92,7 +92,8 @@ Permission expectation:
 Failure checks:
 
 - Duplicate email or username should return conflict.
-- Short password should return validation error.
+- Weak passwords should return the exact missing rule.
+- Dashboard, nutrition, training, analytics, coach, and admin routes should redirect to onboarding until the athletic profile is complete.
 
 ## 6. Login Flow
 
@@ -100,7 +101,7 @@ Route: `/login`
 
 Test:
 
-1. Click `premium@ironforge.dev / password123`.
+1. Click `premium@ironforge.dev / Password123!`.
 2. Submit.
 3. Confirm you land on `/dashboard`.
 4. Sign out from the sidebar.
@@ -160,9 +161,10 @@ Expected:
 Test meal logging:
 
 1. Select a food.
-2. Enter meal slot such as `lunch`.
-3. Enter quantity, for example `123`.
-4. Click `Log food`.
+2. Confirm the search box starts empty.
+3. Add a custom food, edit it, and delete it.
+4. Select a food, choose a meal slot, keep today auto-filled, enter quantity, and confirm calories/macros recalculate before submit.
+5. Click `Log food`.
 
 Expected:
 
@@ -213,7 +215,8 @@ Test templates:
 Expected:
 
 - Starts a `UserMesocycle`.
-- Previous active mesocycles for that user are archived.
+- If an active mesocycle already exists, choose pause, complete, cancel, or keep current.
+- Previous mesocycles remain visible in history and are not overwritten.
 - Current mesocycle panel updates.
 
 Permissions:
@@ -250,7 +253,7 @@ Test completion:
 
 1. Add at least one non-warmup set.
 2. Click `Complete workout`.
-3. You should be routed to `/analytics`.
+3. You should be routed to `/training/sessions/[sessionId]`.
 
 Expected backend behavior:
 
@@ -305,13 +308,15 @@ Test:
 
 1. Login as coach.
 2. Open Coach.
-3. Confirm the premium user appears as a client.
+3. Confirm only active coach-client relationships appear as clients.
 4. Confirm consent badges for nutrition, workouts, and metrics.
 
 Expected:
 
 - `/api/coach/clients` returns active relationships.
 - Required permission: `coach:manage_clients`.
+- Coach diet plans require active nutrition consent.
+- Client diet completion is allowed only after logged calories and protein meet the plan threshold.
 
 Consent tests:
 
@@ -406,7 +411,7 @@ Login and reuse the token:
 $base = "http://localhost:3000"
 $login = Invoke-RestMethod -Method Post -Uri "$base/api/auth/login" -ContentType "application/json" -Body (@{
   email = "premium@ironforge.dev"
-  password = "password123"
+  password = "Password123!"
 } | ConvertTo-Json)
 $headers = @{ Authorization = "Bearer $($login.token)" }
 ```

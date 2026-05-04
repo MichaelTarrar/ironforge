@@ -9,8 +9,9 @@ export async function POST(request: NextRequest) {
     const auth = await guard(request, "workout:log_session");
     if ("error" in auth) return auth.error;
     const input = await parseJson(request, startSessionSchema);
+    const workoutDate = input.workoutDate ? new Date(input.workoutDate) : undefined;
     const session = await prisma.workoutSession.create({
-      data: { ...input, userId: auth.user.userId, status: "in_progress" },
+      data: { ...input, workoutDate, userId: auth.user.userId, status: "in_progress" },
     });
     return ok({ session }, 201);
   } catch (error) {
