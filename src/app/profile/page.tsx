@@ -12,19 +12,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api } from "@/lib/client-api";
+import { roleHomePath } from "@/lib/access-control";
 import { passwordRules } from "@/lib/validators";
 import { formatNumber, todayIso } from "@/lib/utils";
 
 export default function ProfilePage() {
   const queryClient = useQueryClient();
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api<any>("/api/auth/me") });
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api<any>("/api/profile") });
   const metrics = useQuery({ queryKey: ["body-metrics"], queryFn: () => api<any>("/api/body-metrics") });
-  const [profileForm, setProfileForm] = React.useState<Partial<Record<"displayName" | "biologicalSex" | "heightCm" | "primaryGoal" | "experienceLevel" | "availableDaysPerWeek" | "trainingAgeYears" | "injuryNotes" | "availableEquipment", string>>>({});
+  const [profileForm, setProfileForm] = React.useState<Partial<Record<"displayName" | "username" | "email" | "biologicalSex" | "heightCm" | "primaryGoal" | "experienceLevel" | "availableDaysPerWeek" | "trainingAgeYears" | "injuryNotes" | "availableEquipment", string>>>({});
   const [metricForm, setMetricForm] = React.useState({ recordedAt: todayIso(), weightKg: "", bodyFatPct: "", waistCm: "", notes: "" });
   const [passwordForm, setPasswordForm] = React.useState({ currentPassword: "", newPassword: "", confirmNewPassword: "" });
   const profileData = profile.data?.profile;
   const profileValues = {
     displayName: profileForm.displayName ?? profileData?.displayName ?? "",
+    username: profileForm.username ?? profileData?.username ?? "",
+    email: profileForm.email ?? profileData?.email ?? "",
     biologicalSex: profileForm.biologicalSex ?? profileData?.biologicalSex ?? "",
     heightCm: profileForm.heightCm ?? (profileData?.heightCm ? String(profileData.heightCm) : ""),
     primaryGoal: profileForm.primaryGoal ?? profileData?.athleteProfile?.primaryGoal ?? "hypertrophy",
@@ -70,6 +74,19 @@ export default function ProfilePage() {
     onSuccess: () => setPasswordForm({ currentPassword: "", newPassword: "", confirmNewPassword: "" }),
   });
   const trend = (metrics.data?.metrics ?? []).map((metric: any) => ({ label: new Date(metric.recordedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: metric.weightKg }));
+  const roles = me.data?.user?.roles ?? [];
+  const isManagement = roles.includes("admin") || roles.includes("coach");
+
+  if (isManagement) {
+    return (
+      <AppShell>
+        <Badge>Manager account</Badge>
+        <h1 className="mt-3 text-4xl font-black">Profile</h1>
+        <p className="mt-3 text-sm text-zinc-300">Coaches and admins are manager-only accounts in Option B. Personal tracking is disabled in this workspace.</p>
+        <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to manager dashboard</Button></Link>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>
@@ -81,8 +98,8 @@ export default function ProfilePage() {
         <Card>
           <CardHeader><CardTitle>Account details</CardTitle></CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
-            <ReadOnly label="Email address" value={profile.data?.profile?.email ?? ""} />
-            <ReadOnly label="Username" value={profile.data?.profile?.username ? `@${profile.data.profile.username}` : ""} />
+            <Field label="Email address" required><Input type="email" value={profileValues.email} onChange={(event) => setProfileForm({ ...profileForm, email: event.target.value })} placeholder="you@example.com" /></Field>
+            <Field label="Username" required><Input value={profileValues.username} onChange={(event) => setProfileForm({ ...profileForm, username: event.target.value })} placeholder="ironathlete" /></Field>
             <Field label="Display name" required><Input value={profileValues.displayName} onChange={(event) => setProfileForm({ ...profileForm, displayName: event.target.value })} placeholder="Display name" /></Field>
             <Field label="Biological sex" required><Input value={profileValues.biologicalSex} onChange={(event) => setProfileForm({ ...profileForm, biologicalSex: event.target.value })} placeholder="male, female, prefer not to say" /></Field>
             <Field label="Height in cm" required><Input type="number" value={profileValues.heightCm} onChange={(event) => setProfileForm({ ...profileForm, heightCm: event.target.value })} /></Field>

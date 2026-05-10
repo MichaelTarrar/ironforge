@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import * as React from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Circle, Save, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
@@ -13,14 +13,25 @@ import { api } from "@/lib/client-api";
 import { passwordRules } from "@/lib/validators";
 
 export default function CoachProfilePage() {
+  const queryClient = useQueryClient();
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api<any>("/api/profile") });
+  const [accountForm, setAccountForm] = React.useState({ displayName: "", username: "", email: "" });
   const [passwordForm, setPasswordForm] = React.useState({ currentPassword: "", newPassword: "", confirmNewPassword: "" });
+  const saveProfile = useMutation({
+    mutationFn: () => api("/api/profile", { method: "PATCH", body: JSON.stringify(accountForm) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["profile"] }),
+  });
   const changePassword = useMutation({
     mutationFn: () => api("/api/profile/change-password", { method: "POST", body: JSON.stringify(passwordForm) }),
     onSuccess: () => setPasswordForm({ currentPassword: "", newPassword: "", confirmNewPassword: "" }),
   });
   const user = profile.data?.profile;
   const subscription = user?.subscriptions?.[0];
+  const values = {
+    displayName: accountForm.displayName || user?.displayName || "",
+    username: accountForm.username || user?.username || "",
+    email: accountForm.email || user?.email || "",
+  };
 
   return (
     <AppShell>
@@ -31,13 +42,20 @@ export default function CoachProfilePage() {
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Account details</CardTitle></CardHeader>
-          <CardContent className="grid gap-3 text-sm text-zinc-300 sm:grid-cols-2">
-            <ReadOnly label="Name" value={user?.displayName} />
-            <ReadOnly label="Email" value={user?.email} />
-            <ReadOnly label="Username" value={user?.username ? `@${user.username}` : ""} />
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 text-sm text-zinc-300 sm:grid-cols-2">
+              <Field label="Name"><Input value={values.displayName} onChange={(event) => setAccountForm((current) => ({ ...current, displayName: event.target.value }))} /></Field>
+              <Field label="Email"><Input type="email" value={values.email} onChange={(event) => setAccountForm((current) => ({ ...current, email: event.target.value }))} /></Field>
+              <Field label="Username"><Input value={values.username} onChange={(event) => setAccountForm((current) => ({ ...current, username: event.target.value }))} /></Field>
+            </div>
+            {saveProfile.error ? <p className="text-sm text-red-200">{(saveProfile.error as Error).message}</p> : null}
+            {saveProfile.isSuccess ? <p className="text-sm text-lime-200">Account details updated.</p> : null}
+            <Button disabled={!values.displayName || !values.username || !values.email || saveProfile.isPending} onClick={() => saveProfile.mutate()}><Save className="h-4 w-4" /> Save details</Button>
+            <div className="grid gap-3 text-sm text-zinc-300 sm:grid-cols-2">
             <ReadOnly label="Current plan" value={subscription?.plan?.name ?? "Coach"} />
             <ReadOnly label="Subscription status" value={subscription?.status ?? user?.subscriptionStatus ?? "coach"} />
             <ReadOnly label="Expiry date" value={subscription?.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString() : "No expiry set"} />
+            </div>
           </CardContent>
         </Card>
         <PasswordCard passwordForm={passwordForm} setPasswordForm={setPasswordForm} changePassword={changePassword} />

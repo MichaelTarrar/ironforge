@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-type FormValues = z.infer<typeof registerSchema>;
+type FormValues = z.input<typeof registerSchema>;
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -25,7 +25,7 @@ export default function RegisterPage() {
   const [backHref, setBackHref] = useState("/");
   const { register, handleSubmit, formState } = useForm<FormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { email: "", username: "", displayName: "", password: "", confirmPassword: "" },
+    defaultValues: { email: "", username: "", displayName: "", password: "", confirmPassword: "", requestedPlan: "free", billingDuration: "monthly", subscriptionMessage: "" },
   });
   const passwordRegister = register("password");
   const confirmPasswordRegister = register("confirmPassword");
@@ -72,6 +72,29 @@ export default function RegisterPage() {
           <Field label="Email address" error={formState.errors.email?.message}><Input placeholder="you@example.com" type="email" autoComplete="email" {...register("email")} /></Field>
           <Field label="Username" error={formState.errors.username?.message}><Input placeholder="ironathlete" autoComplete="username" {...register("username")} /></Field>
           <Field label="Display name" error={formState.errors.displayName?.message}><Input placeholder="Alex Forge" autoComplete="name" {...register("displayName")} /></Field>
+          <div className="rounded-md border border-cyan-300/20 bg-cyan-300/10 p-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-cyan-100">Subscription request (during signup)</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm font-medium text-zinc-200">Plan request
+                <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/30 px-3 text-sm text-white" {...register("requestedPlan")}>
+                  <option value="free">Free</option>
+                  <option value="premium">Premium</option>
+                  <option value="coach_pro">Coach Pro</option>
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-zinc-200">Billing duration
+                <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/30 px-3 text-sm text-white" {...register("billingDuration")}>
+                  <option value="monthly">Monthly</option>
+                  <option value="3_months">3 months</option>
+                  <option value="6_months">6 months</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-zinc-200 sm:col-span-2">Request note <span className="text-xs text-zinc-500">Optional</span>
+                <Input className="mt-2" placeholder="Anything admin should know about this upgrade request" {...register("subscriptionMessage")} />
+              </label>
+            </div>
+          </div>
           <Field label="Password" error={formState.errors.password?.message}>
             <Input
               placeholder="Use a strong password"

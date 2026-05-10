@@ -23,7 +23,9 @@ export async function GET(request: NextRequest) {
   const roles = await prisma.userRole.findMany({ where: { userId: auth.user.userId }, include: { role: true } });
   const roleNames = roles.map((entry) => entry.role.roleName);
   const clientUserId = request.nextUrl.searchParams.get("clientUserId");
-  const since = subDays(new Date(), Math.max(7, Math.min(365, Number(request.nextUrl.searchParams.get("days") ?? 90))));
+  const rangeDays = Math.max(7, Math.min(365, Number(request.nextUrl.searchParams.get("days") ?? 90)));
+  const since = subDays(new Date(), rangeDays);
+  const sinceDate = new Date(since.toISOString().slice(0, 10));
 
   let userFilter: string | undefined = auth.user.userId;
   if (roleNames.includes("admin") && !clientUserId) userFilter = undefined;
@@ -40,8 +42,12 @@ export async function GET(request: NextRequest) {
   const sessions = await prisma.workoutSession.findMany({
     where: {
       ...(userFilter ? { userId: userFilter } : {}),
-      startedAt: { gte: since },
-      status: "completed",
+      OR: [
+        { startedAt: { gte: since } },
+        { completedAt: { gte: since } },
+        { workoutDate: { gte: sinceDate } },
+      ],
+      status: { in: ["completed", "in_progress"] },
     },
     include: { sets: { include: { exercise: true } } },
     orderBy: { startedAt: "asc" },
@@ -51,7 +57,8 @@ export async function GET(request: NextRequest) {
   const muscle = new Map<string, { muscleGroup: string; totalVolumeKg: number; totalSets: number; totalReps: number }>();
 
   for (const session of sessions) {
-    const key = weekKey(session.workoutDate ?? session.startedAt);
+    const eventDate = session.workoutDate ?? session.completedAt ?? session.startedAt;
+    const key = weekKey(eventDate);
     const bucket = weekly.get(key) ?? {
       week: key,
       label: new Date(key).toLocaleDateString(undefined, { month: "short", day: "numeric" }),

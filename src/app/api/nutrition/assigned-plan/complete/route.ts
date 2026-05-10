@@ -2,12 +2,12 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { fail, ok } from "@/lib/api";
 import { planThresholdMet } from "@/lib/nutrition";
-import { authenticate } from "@/lib/permissions";
+import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await authenticate(request);
+    const auth = await guard(request, "nutrition:log_food");
     if ("error" in auth) return auth.error;
     const body = await request.json().catch(() => ({}));
     const date = String(body.date ?? new Date().toISOString().slice(0, 10));

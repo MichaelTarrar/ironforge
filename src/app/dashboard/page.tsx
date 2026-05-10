@@ -14,12 +14,26 @@ import { api } from "@/lib/client-api";
 import { formatNumber } from "@/lib/utils";
 
 export default function DashboardPage() {
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api<any>("/api/auth/me") });
   const { data, isLoading, error } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<any>("/api/dashboard") });
   const assigned = useQuery({ queryKey: ["assigned-training-summary"], queryFn: () => api<any>("/api/training/assigned"), enabled: Boolean(data) });
   const totals = data?.nutrition?.totals ?? {};
   const target = data?.nutrition?.target;
   const weightData = (data?.bodyMetrics ?? []).map((metric: any) => ({ label: new Date(metric.recordedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: metric.weightKg }));
   const volumes = data?.mesocycle?.volumes ?? [];
+  const roles = me.data?.user?.roles ?? [];
+  const isManagement = roles.includes("coach") || roles.includes("admin");
+
+  if (isManagement) {
+    return (
+      <AppShell>
+        <Badge>Manager account</Badge>
+        <h1 className="mt-3 text-4xl font-black tracking-tight">Dashboard</h1>
+        <p className="mt-3 text-sm text-zinc-300">Coach/admin accounts use manager dashboards only in Option B. Personal athlete tracking is disabled here.</p>
+        <Link href={roles.includes("admin") ? "/admin" : "/coach"}><Button className="mt-4">Go to manager workspace</Button></Link>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>

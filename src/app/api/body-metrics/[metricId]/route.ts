@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { fail, ok } from "@/lib/api";
-import { guard } from "@/lib/permissions";
+import { guard, hasManagementRole, resolveUserRoleNames } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { bodyMetricSchema } from "@/lib/validators";
 
@@ -9,6 +9,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ m
   try {
     const auth = await guard(request, "workout:log_session");
     if ("error" in auth) return auth.error;
+    const roleNames = await resolveUserRoleNames(auth.user.userId);
+    if (hasManagementRole(roleNames)) {
+      return NextResponse.json({ error: "Coaches and admins cannot track personal body metrics in this account. Use a separate athlete account." }, { status: 403 });
+    }
     const { metricId } = await context.params;
     const existing = await prisma.bodyMetric.findFirst({ where: { metricId, userId: auth.user.userId } });
     if (!existing) return NextResponse.json({ error: "Body metric not found" }, { status: 404 });
@@ -35,6 +39,10 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   try {
     const auth = await guard(request, "workout:log_session");
     if ("error" in auth) return auth.error;
+    const roleNames = await resolveUserRoleNames(auth.user.userId);
+    if (hasManagementRole(roleNames)) {
+      return NextResponse.json({ error: "Coaches and admins cannot track personal body metrics in this account. Use a separate athlete account." }, { status: 403 });
+    }
     const { metricId } = await context.params;
     const existing = await prisma.bodyMetric.findFirst({ where: { metricId, userId: auth.user.userId } });
     if (!existing) return NextResponse.json({ error: "Body metric not found" }, { status: 404 });

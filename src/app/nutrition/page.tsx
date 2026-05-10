@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Pencil, Plus, Search, Soup, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -13,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api } from "@/lib/client-api";
+import { roleHomePath } from "@/lib/access-control";
 import { formatNumber, todayIso } from "@/lib/utils";
 
 const mealSlots = ["breakfast", "lunch", "dinner", "snack", "pre-workout", "post-workout", "custom"];
@@ -110,7 +112,19 @@ export default function NutritionPage() {
   const totals = summary.data?.totals ?? {};
   const plan = assigned.data?.plan;
   const roles = me.data?.user?.roles ?? [];
+  const isManagement = roles.includes("admin") || roles.includes("coach");
   const canManagePublic = me.data?.permissions?.includes("admin:manage_food_db") || me.data?.permissions?.includes("mod:approve_food");
+
+  if (isManagement) {
+    return (
+      <AppShell>
+        <Badge>Manager account</Badge>
+        <h1 className="mt-3 text-4xl font-black">Nutrition</h1>
+        <p className="mt-3 text-sm text-zinc-300">Coach/admin accounts cannot log personal nutrition in Option B. Use a separate athlete account for self-tracking.</p>
+        <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to manager workspace</Button></Link>
+      </AppShell>
+    );
+  }
 
   function openFoodForm(food?: any) {
     setFoodEditId(food?.foodId ?? null);
@@ -183,7 +197,7 @@ export default function NutritionPage() {
                   <Button size="icon" aria-label="Search foods"><Search className="h-4 w-4" /></Button>
                 </span>
               </label>
-              <div className="grid max-h-[380px] gap-2 overflow-y-auto pr-1">
+              <div className="grid gap-2">
                 {(foods.data?.foods ?? []).map((food: any) => {
                   const canEdit = food.createdBy === me.data?.user?.userId || canManagePublic;
                   return (
@@ -238,7 +252,7 @@ export default function NutritionPage() {
           </Card>
         </div>
 
-        <div className="space-y-4 lg:sticky lg:top-5 lg:self-start">
+        <div className="space-y-4">
           <Card>
             <CardHeader><CardTitle>Today&apos;s summary</CardTitle></CardHeader>
             <CardContent>
@@ -248,7 +262,7 @@ export default function NutritionPage() {
           </Card>
           <Card>
             <CardHeader><CardTitle>Today&apos;s logs</CardTitle></CardHeader>
-            <CardContent className="max-h-[460px] overflow-y-auto overflow-x-auto">
+            <CardContent className="overflow-x-auto">
               <Table>
                 <THead><TR><TH>Meal</TH><TH>Food</TH><TH>Qty (g)</TH><TH>kcal</TH><TH>Protein (g)</TH><TH>Actions</TH></TR></THead>
                 <TBody>

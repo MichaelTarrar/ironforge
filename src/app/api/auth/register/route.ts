@@ -39,6 +39,17 @@ export async function POST(request: NextRequest) {
       select: { userId: true, email: true, username: true, displayName: true, onboardingCompleted: true },
     });
     await createDefaultFreeSubscription(user.userId);
+    if (input.requestedPlan !== "free") {
+      await prisma.subscriptionRequest.create({
+        data: {
+          userId: user.userId,
+          requestedPlan: input.requestedPlan,
+          billingDuration: input.billingDuration,
+          status: "pending",
+          userMessage: input.subscriptionMessage || "Requested during account creation",
+        },
+      });
+    }
     const permissions = await resolveUserPermissions(user.userId);
     const token = issueToken({
       userId: user.userId,

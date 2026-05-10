@@ -17,6 +17,7 @@ import { todayIso } from "@/lib/utils";
 export default function CoachReportsPage() {
   const queryClient = useQueryClient();
   const [open, setOpen] = React.useState(false);
+  const [selectedReport, setSelectedReport] = React.useState<any>(null);
   const [form, setForm] = React.useState({ clientUserId: "", title: "Weekly progress report", reportType: "progress", summary: "", startDate: todayIso(), endDate: todayIso() });
   const clients = useQuery({ queryKey: ["coach-clients"], queryFn: () => api<any>("/api/coach/clients") });
   const reports = useQuery({ queryKey: ["coach-reports"], queryFn: () => api<any>("/api/coach/reports") });
@@ -45,7 +46,7 @@ export default function CoachReportsPage() {
           <Table>
             <THead><TR><TH>Title</TH><TH>Client</TH><TH>Type</TH><TH>Date range</TH><TH>Summary</TH><TH>Actions</TH></TR></THead>
             <TBody>
-              {(reports.data?.reports ?? []).map((report: any) => <TR key={report.reportId}><TD>{report.title}</TD><TD>{report.client?.displayName}</TD><TD>{report.reportType}</TD><TD>{new Date(report.startDate).toLocaleDateString()} to {new Date(report.endDate).toLocaleDateString()}</TD><TD>{report.summary.slice(0, 80)}</TD><TD><div className="flex gap-2"><Link href={`/coach/reports/${report.reportId}`}><Button size="sm" variant="secondary"><Eye className="h-4 w-4" /> View</Button></Link><Link href={`/coach/reports/${report.reportId}/edit`}><Button size="sm" variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link></div></TD></TR>)}
+              {(reports.data?.reports ?? []).map((report: any) => <TR key={report.reportId}><TD>{report.title}</TD><TD>{report.client?.displayName}</TD><TD>{report.reportType}</TD><TD>{new Date(report.startDate).toLocaleDateString()} to {new Date(report.endDate).toLocaleDateString()}</TD><TD>{report.summary.slice(0, 80)}</TD><TD><div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => setSelectedReport(report)}><Eye className="h-4 w-4" /> View Details</Button><Link href={`/coach/reports/${report.reportId}`}><Button size="sm" variant="secondary">Open</Button></Link><Link href={`/coach/reports/${report.reportId}/edit`}><Button size="sm" variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link></div></TD></TR>)}
               {reports.isLoading ? <TR><TD colSpan={6}>Loading reports...</TD></TR> : null}
               {!reports.isLoading && !(reports.data?.reports ?? []).length ? <TR><TD colSpan={6}>No reports yet.</TD></TR> : null}
             </TBody>
@@ -65,6 +66,17 @@ export default function CoachReportsPage() {
           {create.error ? <p className="text-sm text-red-200">{(create.error as Error).message}</p> : null}
           <Button disabled={!form.clientUserId || !form.summary || create.isPending} onClick={() => create.mutate()}><Save className="h-4 w-4" /> Save report</Button>
         </div>
+      </Dialog>
+      <Dialog open={Boolean(selectedReport)} onOpenChange={(show) => !show && setSelectedReport(null)} title="Report details">
+        {selectedReport ? (
+          <div className="space-y-3 text-sm text-zinc-300">
+            <p className="text-lg font-semibold text-white">{selectedReport.title}</p>
+            <p><span className="text-zinc-500">Client:</span> {selectedReport.client?.displayName}</p>
+            <p><span className="text-zinc-500">Type:</span> {selectedReport.reportType}</p>
+            <p><span className="text-zinc-500">Date range:</span> {new Date(selectedReport.startDate).toLocaleDateString()} to {new Date(selectedReport.endDate).toLocaleDateString()}</p>
+            <p><span className="text-zinc-500">Summary:</span> {selectedReport.summary}</p>
+          </div>
+        ) : null}
       </Dialog>
     </AppShell>
   );

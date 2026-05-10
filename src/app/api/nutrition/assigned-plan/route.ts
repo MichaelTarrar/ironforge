@@ -1,11 +1,11 @@
 import type { NextRequest } from "next/server";
 import { ok } from "@/lib/api";
 import { planThresholdMet } from "@/lib/nutrition";
-import { authenticate } from "@/lib/permissions";
+import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
-  const auth = await authenticate(request);
+  const auth = await guard(request, "nutrition:view_history");
   if ("error" in auth) return auth.error;
   const date = request.nextUrl.searchParams.get("date") ?? new Date().toISOString().slice(0, 10);
   const logDate = new Date(date);

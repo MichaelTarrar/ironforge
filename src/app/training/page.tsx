@@ -12,10 +12,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api } from "@/lib/client-api";
+import { roleHomePath } from "@/lib/access-control";
 
 export default function TrainingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api<any>("/api/auth/me") });
   const [pendingTemplate, setPendingTemplate] = React.useState<any>(null);
   const exercises = useQuery({ queryKey: ["exercises"], queryFn: () => api<any>("/api/exercises") });
   const templates = useQuery({ queryKey: ["templates"], queryFn: () => api<any>("/api/mesocycles/templates") });
@@ -46,6 +48,19 @@ export default function TrainingPage() {
     mutationFn: (sessionId: string) => api(`/api/workouts/sessions/${sessionId}`, { method: "DELETE" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["workout-history"] }),
   });
+  const roles = me.data?.user?.roles ?? [];
+  const isManagement = roles.includes("admin") || roles.includes("coach");
+
+  if (isManagement) {
+    return (
+      <AppShell>
+        <Badge>Manager account</Badge>
+        <h1 className="mt-3 text-4xl font-black">Training</h1>
+        <p className="mt-3 text-sm text-zinc-300">Coach/admin accounts cannot log personal training in Option B. Use a separate athlete account for self-tracking.</p>
+        <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to manager workspace</Button></Link>
+      </AppShell>
+    );
+  }
 
   function requestStart(template: any) {
     if (current.data?.mesocycle) setPendingTemplate(template);

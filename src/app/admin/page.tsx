@@ -77,7 +77,7 @@ const blankExercise = { name: "", primaryMuscle: "", equipment: "", movementPatt
 
 export default function AdminPage() {
   const queryClient = useQueryClient();
-  const [tab, setTab] = React.useState<"users" | "coaches" | "content">("users");
+  const [tab, setTab] = React.useState<"users" | "roles" | "foods" | "exercises" | "coaches">("users");
   const [query, setQuery] = React.useState("");
   const [roleFilter, setRoleFilter] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("");
@@ -106,6 +106,10 @@ export default function AdminPage() {
   const content = useQuery({
     queryKey: ["admin-content", contentQuery],
     queryFn: () => api<{ foods: Food[]; exercises: Exercise[] }>(`/api/admin/content?query=${encodeURIComponent(contentQuery)}`),
+  });
+  const rolesData = useQuery({
+    queryKey: ["admin-roles"],
+    queryFn: () => api<any>("/api/admin/roles"),
   });
   const overview = useQuery({ queryKey: ["admin-overview"], queryFn: () => api<any>("/api/admin/overview") });
 
@@ -272,8 +276,10 @@ export default function AdminPage() {
       <div className="mt-6 flex flex-wrap gap-2">
         {[
           ["users", "Users"],
+          ["roles", "Roles"],
+          ["foods", "Foods"],
+          ["exercises", "Exercises"],
           ["coaches", "Coach assignments"],
-          ["content", "Content CRUD"],
         ].map(([value, label]) => (
           <Button key={value} variant={tab === value ? "default" : "secondary"} onClick={() => setTab(value as typeof tab)}>
             {label}
@@ -352,20 +358,64 @@ export default function AdminPage() {
         </Card>
       ) : null}
 
-      {tab === "content" ? (
+      {tab === "roles" ? (
         <Card className="mt-4">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <CardTitle>Food and exercise CRUD</CardTitle>
-              <div className="flex flex-wrap gap-2">
-                <Input value={contentQuery} onChange={(event) => setContentQuery(event.target.value)} placeholder="Search content" />
-                <Button variant="secondary" onClick={() => openCreateContent("food")}><Plus className="h-4 w-4" /> Food</Button>
-                <Button variant="secondary" onClick={() => openCreateContent("exercise")}><Database className="h-4 w-4" /> Exercise</Button>
+              <CardTitle>Role CRUD</CardTitle>
+              <div className="flex gap-2">
+                <Link href="/admin/roles"><Button variant="secondary">Open Full Role Manager</Button></Link>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="grid gap-4 xl:grid-cols-2">
+          <CardContent className="overflow-x-auto">
+            <Table>
+              <THead><TR><TH>Role</TH><TH>Description</TH><TH>System</TH><TH>Permissions</TH><TH>Actions</TH></TR></THead>
+              <TBody>
+                {(rolesData.data?.roles ?? []).map((role: any) => (
+                  <TR key={role.roleId}>
+                    <TD>{role.roleName}</TD>
+                    <TD>{role.description ?? ""}</TD>
+                    <TD>{role.isSystemRole ? "system" : "custom"}</TD>
+                    <TD>{role.rolePermissions?.length ?? 0}</TD>
+                    <TD><div className="flex flex-wrap gap-2"><Link href="/admin/roles"><Button size="sm" variant="secondary">View</Button></Link><Link href="/admin/roles"><Button size="sm" variant="secondary">Edit</Button></Link><Link href="/admin/roles"><Button size="sm">Add</Button></Link></div></TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {tab === "foods" ? (
+        <Card className="mt-4">
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle>Food CRUD</CardTitle>
+              <div className="flex flex-wrap gap-2">
+                <Input value={contentQuery} onChange={(event) => setContentQuery(event.target.value)} placeholder="Search foods" />
+                <Button variant="secondary" onClick={() => openCreateContent("food")}><Plus className="h-4 w-4" /> Add Food</Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
             <ContentTable title="Foods" rows={content.data?.foods ?? []} detail={(food: Food) => `${food.calories} kcal, P ${food.proteinG} C ${food.carbohydratesG} F ${food.fatG}`} onEdit={openEditFood} onDelete={(food: Food) => deleteContent.mutate({ resource: "food", id: food.foodId })} />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {tab === "exercises" ? (
+        <Card className="mt-4">
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle>Exercise CRUD</CardTitle>
+              <div className="flex flex-wrap gap-2">
+                <Input value={contentQuery} onChange={(event) => setContentQuery(event.target.value)} placeholder="Search exercises" />
+                <Button variant="secondary" onClick={() => openCreateContent("exercise")}><Database className="h-4 w-4" /> Add Exercise</Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
             <ContentTable title="Exercises" rows={content.data?.exercises ?? []} detail={(exercise: Exercise) => `${exercise.primaryMuscle}, ${exercise.equipment}, ${exercise.movementPattern}`} onEdit={openEditExercise} onDelete={(exercise: Exercise) => deleteContent.mutate({ resource: "exercise", id: exercise.exerciseId })} />
           </CardContent>
         </Card>

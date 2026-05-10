@@ -116,7 +116,7 @@ export default function CoachWorkoutPlansPage() {
       <Dialog open={open} onOpenChange={setOpen} title="Assign trackable workout">
         <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
           <Field label="Client" required><Select value={form.clientUserId} options={activeClients.map((relationship: any) => relationship.client.userId)} labels={activeClients.map((relationship: any) => relationship.client.displayName)} onChange={(value) => setForm({ ...form, clientUserId: value })} /></Field>
-          <Field label="Title" required><Input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></Field>
+          <Field label="Workout name/title" required><Input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></Field>
           <Field label="Description" helper="Optional"><Input value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Assigned date" required><Input type="date" value={form.assignedDate} onChange={(event) => setForm({ ...form, assignedDate: event.target.value })} /></Field>
@@ -126,17 +126,17 @@ export default function CoachWorkoutPlansPage() {
           </div>
           {strengthLike ? (
             <div className="rounded-md border border-white/10 bg-white/5 p-3">
-              <p className="mb-3 text-sm font-semibold text-white">Strength prescription</p>
+              <p className="mb-3 text-sm font-semibold text-white">Strength prescription (matches standalone workout fields)</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Exercise" required><Select value={exercise.exerciseId || exercises.data?.exercises?.[0]?.exerciseId || ""} options={(exercises.data?.exercises ?? []).map((item: any) => item.exerciseId)} labels={(exercises.data?.exercises ?? []).map((item: any) => item.name)} onChange={(value) => setExercise({ ...exercise, exerciseId: value })} /></Field>
-                <Field label="Sets required" required><Input type="number" value={exercise.setsRequired} onChange={(event) => setExercise({ ...exercise, setsRequired: Number(event.target.value) })} /></Field>
-                <Field label="Reps target" required><Input type="number" value={exercise.repsTarget} onChange={(event) => setExercise({ ...exercise, repsTarget: Number(event.target.value) })} /></Field>
+                <Field label="Exercise name/select" required><Select value={exercise.exerciseId || exercises.data?.exercises?.[0]?.exerciseId || ""} options={(exercises.data?.exercises ?? []).map((item: any) => item.exerciseId)} labels={(exercises.data?.exercises ?? []).map((item: any) => item.name)} onChange={(value) => setExercise({ ...exercise, exerciseId: value })} /></Field>
+                <Field label="Set number (required count)" required><Input type="number" value={exercise.setsRequired} onChange={(event) => setExercise({ ...exercise, setsRequired: Number(event.target.value) })} /></Field>
+                <Field label="Reps completed target" required><Input type="number" value={exercise.repsTarget} onChange={(event) => setExercise({ ...exercise, repsTarget: Number(event.target.value) })} /></Field>
                 <Field label="Reps min" required><Input type="number" value={exercise.repsMin} onChange={(event) => setExercise({ ...exercise, repsMin: Number(event.target.value) })} /></Field>
                 <Field label="Reps max" helper="Optional"><Input type="number" value={exercise.repsMax} onChange={(event) => setExercise({ ...exercise, repsMax: Number(event.target.value) })} /></Field>
-                <Field label="Weight target kg" helper="Optional"><Input type="number" value={exercise.weightTargetKg} onChange={(event) => setExercise({ ...exercise, weightTargetKg: event.target.value })} /></Field>
+                <Field label="Weight in kg target" helper="Optional"><Input type="number" value={exercise.weightTargetKg} onChange={(event) => setExercise({ ...exercise, weightTargetKg: event.target.value })} /></Field>
                 <Field label="RIR target" helper="Optional"><Input type="number" value={exercise.rirTarget} onChange={(event) => setExercise({ ...exercise, rirTarget: event.target.value })} /></Field>
                 <Field label="RPE target" helper="Optional"><Input type="number" value={exercise.rpeTarget} onChange={(event) => setExercise({ ...exercise, rpeTarget: event.target.value })} /></Field>
-                <Field label="Rest seconds" helper="Optional"><Input type="number" value={exercise.restSecondsTarget} onChange={(event) => setExercise({ ...exercise, restSecondsTarget: Number(event.target.value) })} /></Field>
+                <Field label="Rest period in seconds target" helper="Optional"><Input type="number" value={exercise.restSecondsTarget} onChange={(event) => setExercise({ ...exercise, restSecondsTarget: Number(event.target.value) })} /></Field>
               </div>
             </div>
           ) : (

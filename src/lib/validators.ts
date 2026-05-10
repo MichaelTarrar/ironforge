@@ -21,6 +21,9 @@ export const registerSchema = z.object({
   password: passwordSchema,
   confirmPassword: z.string().optional(),
   displayName: z.string().min(2, "Display name must be at least 2 characters").max(80),
+  requestedPlan: z.enum(["free", "premium", "coach_pro"]).default("free"),
+  billingDuration: z.enum(["monthly", "3_months", "6_months", "yearly"]).default("monthly"),
+  subscriptionMessage: z.string().max(800).optional(),
 }).refine((input) => !input.confirmPassword || input.password === input.confirmPassword, {
   message: "Passwords do not match",
   path: ["confirmPassword"],
@@ -32,6 +35,8 @@ export const loginSchema = z.object({
 });
 
 export const profileSchema = z.object({
+  email: z.email().optional(),
+  username: z.string().min(3).max(32).optional(),
   displayName: z.string().min(2).optional(),
   dateOfBirth: z.string().optional(),
   biologicalSex: z.string().optional(),

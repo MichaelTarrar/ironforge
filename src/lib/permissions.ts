@@ -3,6 +3,25 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "./auth";
 import { prisma } from "./prisma";
 
+export function isManagementRoleName(roleName: string) {
+  return roleName === "admin" || roleName === "coach";
+}
+
+export function hasManagementRole(roleNames: string[]) {
+  return roleNames.some((roleName) => isManagementRoleName(roleName));
+}
+
+export async function resolveUserRoleNames(userId: string) {
+  const roles = await prisma.userRole.findMany({
+    where: {
+      userId,
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+    },
+    include: { role: true },
+  });
+  return roles.map((entry) => entry.role.roleName);
+}
+
 export async function resolveUserPermissions(userId: string) {
   const roles = await prisma.userRole.findMany({
     where: {
