@@ -101,7 +101,7 @@ Route: `/login`
 
 Test:
 
-1. Click `premium@ironforge.dev / Password123!`.
+1. Enter `premium@ironforge.dev` and `Password123!`.
 2. Submit.
 3. Confirm you land on `/dashboard`.
 4. Sign out from the sidebar.

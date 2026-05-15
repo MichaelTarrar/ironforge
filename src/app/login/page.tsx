@@ -21,9 +21,9 @@ export default function LoginPage() {
   const router = useRouter();
   const [serverError, setServerError] = useState("");
   const [backHref, setBackHref] = useState("/");
-  const { register, handleSubmit, setValue, formState } = useForm<FormValues>({
+  const availableRoles = ["free_user", "premium_user", "coach", "content_creator", "moderator", "admin"];
+  const { register, handleSubmit, formState } = useForm<FormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "premium@ironforge.dev", password: "Password123!" },
   });
 
   useEffect(() => {
@@ -67,6 +67,16 @@ export default function LoginPage() {
           <span className="grid h-12 w-12 place-items-center rounded-md bg-lime-300 text-black"><LockKeyhole /></span>
           <h1 className="mt-5 text-3xl font-black">IronForge Login</h1>
           <p className="mt-2 text-sm text-zinc-400">Use your email address and password to enter IronForge.</p>
+          <div className="mt-4 rounded-md border border-white/10 bg-white/5 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-300">Available Roles</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {availableRoles.map((role) => (
+                <span key={role} className="rounded-full border border-lime-300/40 bg-lime-300/10 px-2 py-1 text-xs text-lime-100">
+                  {role}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
         <form onSubmit={handleSubmit(submit)} className="space-y-4">
           <Field label="Email address" error={formState.errors.email?.message}>
@@ -79,13 +89,6 @@ export default function LoginPage() {
           {serverError ? <p className="rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{serverError}</p> : null}
           <Button className="w-full" disabled={formState.isSubmitting}>{formState.isSubmitting ? "Signing in..." : "Login"}</Button>
         </form>
-        <div className="mt-5 grid gap-2 text-sm">
-          {["premium@ironforge.dev", "coach@ironforge.dev", "admin@ironforge.dev"].map((email) => (
-            <button key={email} className="rounded-md border border-white/10 px-3 py-2 text-left text-zinc-300 hover:bg-white/8" onClick={() => { setValue("email", email); setValue("password", "Password123!"); }}>
-              {email} / Password123!
-            </button>
-          ))}
-        </div>
         <p className="mt-5 text-center text-sm text-zinc-400">New here? <Link className="text-lime-200" href="/register">Create an account</Link></p>
       </Card>
     </main>
