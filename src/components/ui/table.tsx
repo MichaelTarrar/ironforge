@@ -6,11 +6,11 @@ export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTab
 }
 
 export function THead({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("border-b border-white/10 text-xs uppercase text-zinc-500", className)} {...props} />;
+  return <thead className={cn("border-b border-line text-xs text-soft", className)} {...props} />;
 }
 
 export function TBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={cn("divide-y divide-white/10", className)} {...props} />;
+  return <tbody className={cn("divide-y divide-line", className)} {...props} />;
 }
 
 export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
@@ -22,5 +22,5 @@ export function TH({ className, ...props }: React.ThHTMLAttributes<HTMLTableCell
 }
 
 export function TD({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("py-3 pr-3 text-zinc-200", className)} {...props} />;
+  return <td className={cn("py-3 pr-3 text-foreground", className)} {...props} />;
 }

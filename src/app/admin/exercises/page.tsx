@@ -32,9 +32,9 @@ export default function AdminExercisesPage() {
   const verify = useMutation({ mutationFn: (exercise: any) => api(`/api/admin/exercises/${exercise.exerciseId}`, { method: "PATCH", body: JSON.stringify({ isVerified: !exercise.isVerified }) }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-exercises"] }) });
   return (
     <AppShell>
-      <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
+      <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-        <div><Badge>Exercise moderation</Badge><h1 className="mt-3 text-4xl font-black">Exercises</h1><p className="mt-2 text-sm text-zinc-400">Add, edit, verify, approve, and flag premium exercise records.</p></div>
+        <div><h1 className="text-3xl font-bold">Exercises</h1><p className="mt-2 text-sm text-soft">Add, edit, verify, approve, and flag premium exercise records.</p></div>
         <Button onClick={() => { setForm(blank); setSelected(null); setModal("new"); }}><Plus className="h-4 w-4" /> Add Exercise</Button>
       </div>
       <Card className="mt-6">
@@ -44,7 +44,7 @@ export default function AdminExercisesPage() {
         </CardContent>
       </Card>
       <Dialog open={Boolean(modal)} onOpenChange={(open) => !open && setModal(null)} title={modal === "view" ? "Exercise detail" : modal === "new" ? "Add exercise" : "Edit exercise"}>
-        {modal === "view" ? <pre className="max-h-96 overflow-auto rounded-md border border-white/10 bg-black/30 p-3 text-xs text-zinc-300">{JSON.stringify(selected, null, 2)}</pre> : (
+        {modal === "view" ? <pre className="max-h-96 overflow-auto rounded-md border border-line bg-muted p-3 text-xs text-soft">{JSON.stringify(selected, null, 2)}</pre> : (
           <div className="max-h-[75vh] space-y-3 overflow-y-auto pr-1">
             <Field label="Name" required><Input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
             <Field label="Aliases" helper="Optional, comma separated"><Input value={form.aliasesText} onChange={(event) => setForm({ ...form, aliasesText: event.target.value })} /></Field>
@@ -56,11 +56,11 @@ export default function AdminExercisesPage() {
               <Field label="Force type" required><Input value={form.forceType} onChange={(event) => setForm({ ...form, forceType: event.target.value })} /></Field>
               <Field label="Demo video URL" helper="Optional"><Input value={form.demoVideoUrl} onChange={(event) => setForm({ ...form, demoVideoUrl: event.target.value })} /></Field>
             </div>
-            <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.isBilateral} onChange={(event) => setForm({ ...form, isBilateral: event.target.checked })} />Bilateral</label>
-            <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.isPremium} onChange={(event) => setForm({ ...form, isPremium: event.target.checked })} />Premium</label>
-            <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.isVerified} onChange={(event) => setForm({ ...form, isVerified: event.target.checked })} />Verified / approved</label>
-            <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.isPublic} onChange={(event) => setForm({ ...form, isPublic: event.target.checked })} />Public</label>
-            {save.error ? <p className="text-sm text-red-200">{(save.error as Error).message}</p> : null}
+            <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.isBilateral} onChange={(event) => setForm({ ...form, isBilateral: event.target.checked })} />Bilateral</label>
+            <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.isPremium} onChange={(event) => setForm({ ...form, isPremium: event.target.checked })} />Premium</label>
+            <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.isVerified} onChange={(event) => setForm({ ...form, isVerified: event.target.checked })} />Verified / approved</label>
+            <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.isPublic} onChange={(event) => setForm({ ...form, isPublic: event.target.checked })} />Public</label>
+            {save.error ? <p className="text-sm text-danger">{(save.error as Error).message}</p> : null}
             <Button disabled={!form.name || !form.primaryMuscle || save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> Save exercise</Button>
           </div>
         )}
@@ -93,5 +93,5 @@ function normalize(form: any) {
 }
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
-  return <label className="block text-sm font-medium text-zinc-200">{label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
+  return <label className="block text-sm font-medium text-foreground">{label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
 }

@@ -2,10 +2,10 @@
 
 ## Users
 
-- `demo@ironforge.dev` / `Password123!` / `free_user`
-- `premium@ironforge.dev` / `Password123!` / `premium_user`
-- `coach@ironforge.dev` / `Password123!` / `coach`
-- `admin@ironforge.dev` / `Password123!` / `admin`
+- `demo@ironforge.dev` / `the DEMO_PASSWORD value` / `free_user`
+- `premium@ironforge.dev` / `the DEMO_PASSWORD value` / `premium_user`
+- `coach@ironforge.dev` / `the DEMO_PASSWORD value` / `coach`
+- `admin@ironforge.dev` / `the DEMO_PASSWORD value` / `admin`
 
 `npm run db:seed` is destructive: it deletes and recreates demo data. Do not run it against a database that contains real users.
 

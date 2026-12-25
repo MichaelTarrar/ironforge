@@ -1,12 +1,9 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { addDays, subDays } from "date-fns";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { createPrismaClient } from "../src/lib/create-prisma-client";
 
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
-});
+const prisma = createPrismaClient();
 
 const roles = [
   "free_user",
@@ -186,6 +183,9 @@ const exercises = [
 ];
 
 async function main() {
+  const demoPassword = process.env.DEMO_PASSWORD;
+  if (!demoPassword) throw new Error("Set DEMO_PASSWORD before seeding: it becomes the password of the demo accounts");
+
   await prisma.assignedWorkoutCompletion.deleteMany();
   await prisma.coachWorkoutPlanExercise.deleteMany();
   await prisma.coachWorkoutPlanCardio.deleteMany();
@@ -222,7 +222,7 @@ async function main() {
   await prisma.permission.deleteMany();
   await prisma.role.deleteMany();
 
-  const roleRecords = new Map<string, { roleId: number }>();
+  const roleRecords = new Map<string, { roleId: string }>();
   for (const roleName of roles) {
     const role = await prisma.role.create({
       data: { roleName, description: `${roleName.replace("_", " ")} system role` },
@@ -230,7 +230,7 @@ async function main() {
     roleRecords.set(roleName, role);
   }
 
-  const permissionRecords = new Map<string, { permissionId: number }>();
+  const permissionRecords = new Map<string, { permissionId: string }>();
   for (const permissionKey of permissionKeys) {
     const [resource, action] = permissionKey.split(":");
     const permission = await prisma.permission.create({
@@ -248,13 +248,13 @@ async function main() {
     });
   }
 
-  const planRecords = new Map<string, { planId: number }>();
+  const planRecords = new Map<string, { planId: string }>();
   for (const plan of subscriptionPlans) {
     const created = await prisma.subscriptionPlan.create({ data: plan });
     planRecords.set(plan.planKey, created);
   }
 
-  const passwordHash = await bcrypt.hash("Password123!", 12);
+  const passwordHash = await bcrypt.hash(demoPassword, 12);
   const demoUsers = await Promise.all(
     [
       ["demo@ironforge.dev", "demo", "Demo Free Athlete", "free_user", "free"],

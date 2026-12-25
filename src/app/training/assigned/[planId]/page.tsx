@@ -19,12 +19,11 @@ export default function AssignedTrainingDetailPage() {
   const completion = plan?.completions?.[0];
   return (
     <AppShell>
-      <Link href="/training/assigned" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Assigned Training</Link>
+      <Link href="/training/assigned" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Assigned Training</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Badge>Assigned workout</Badge>
-          <h1 className="mt-3 text-4xl font-black">{plan?.title ?? "Assigned workout"}</h1>
-          <p className="mt-2 text-sm text-zinc-400">{plan?.description ?? "Workout prescription from your coach."}</p>
+          <h1 className="text-3xl font-bold">{plan?.title ?? "Assigned workout"}</h1>
+          <p className="mt-2 text-sm text-soft">{plan?.description ?? "Workout prescription from your coach."}</p>
         </div>
         {plan ? <Link href={`/training/assigned/${plan.planId}/start`}><Button><Play className="h-4 w-4" /> Start / Continue</Button></Link> : null}
       </div>
@@ -62,10 +61,10 @@ export default function AssignedTrainingDetailPage() {
       </Card>
       <Card className="mt-4">
         <CardHeader><CardTitle>Latest progress</CardTitle></CardHeader>
-        <CardContent className="space-y-3 text-sm text-zinc-300">
+        <CardContent className="space-y-3 text-sm text-soft">
           <p>Status: <Badge>{completion?.status ?? "not started"}</Badge></p>
           <p>Completion score: {formatNumber(completion?.completionScore)}%</p>
-          {(completion?.missingRequirements ?? []).map((item: string) => <p key={item} className="rounded-md border border-amber-300/20 bg-amber-300/10 p-2 text-amber-100">{item}</p>)}
+          {(completion?.missingRequirements ?? []).map((item: string) => <p key={item} className="rounded-md border border-warning/25 bg-warning-soft p-2 text-warning">{item}</p>)}
           {completion?.workoutSession ? <Link href={`/training/sessions/${completion.workoutSession.sessionId}`}><Button variant="secondary">View submitted workout</Button></Link> : null}
         </CardContent>
       </Card>
@@ -74,5 +73,5 @@ export default function AssignedTrainingDetailPage() {
 }
 
 function Info({ label, value }: { label: string; value: string }) {
-  return <Card className="p-4"><p className="text-xs uppercase text-zinc-500">{label}</p><p className="mt-2 font-semibold text-white">{value || "Not set"}</p></Card>;
+  return <Card className="p-4"><p className="text-xs text-soft">{label}</p><p className="mt-2 font-semibold text-foreground">{value || "Not set"}</p></Card>;
 }

@@ -80,12 +80,11 @@ export default function CoachWorkoutPlansPage() {
   const strengthLike = ["strength", "hypertrophy", "conditioning", "sport", "custom"].includes(form.workoutType);
   return (
     <AppShell>
-      <Link href="/coach" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Coach Dashboard</Link>
+      <Link href="/coach" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Coach Dashboard</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Badge>Workout plans</Badge>
-          <h1 className="mt-3 text-4xl font-black">Workout Plans</h1>
-          <p className="mt-2 text-sm text-zinc-400">Create exact, trackable workout prescriptions and review client completion evidence.</p>
+          <h1 className="text-3xl font-bold">Workout Plans</h1>
+          <p className="mt-2 text-sm text-soft">Create exact, trackable workout prescriptions and review client completion evidence.</p>
         </div>
         <Button onClick={() => { setForm({ ...blank, clientUserId: activeClients[0]?.client?.userId ?? "" }); setOpen(true); }}><Plus className="h-4 w-4" /> Assign Workout</Button>
       </div>
@@ -97,7 +96,7 @@ export default function CoachWorkoutPlansPage() {
             <TBody>
               {(plans.data?.plans ?? []).map((plan: any) => (
                 <TR key={plan.planId}>
-                  <TD>{plan.title}<span className="block text-xs text-zinc-500">{plan.description ?? "No description"}</span></TD>
+                  <TD>{plan.title}<span className="block text-xs text-soft">{plan.description ?? "No description"}</span></TD>
                   <TD>{plan.client?.displayName}</TD>
                   <TD>{plan.workoutType}</TD>
                   <TD>{plan.dueDate ? new Date(plan.dueDate).toLocaleDateString() : "open"}</TD>
@@ -125,8 +124,8 @@ export default function CoachWorkoutPlansPage() {
             <Field label="Completion rule" required><Select value={form.completionRule} options={["exact_match", "minimum_sets", "minimum_duration", "minimum_distance", "manual_review"]} onChange={(value) => setForm({ ...form, completionRule: value })} /></Field>
           </div>
           {strengthLike ? (
-            <div className="rounded-md border border-white/10 bg-white/5 p-3">
-              <p className="mb-3 text-sm font-semibold text-white">Strength prescription (matches standalone workout fields)</p>
+            <div className="rounded-md border border-line bg-muted p-3">
+              <p className="mb-3 text-sm font-semibold text-foreground">Strength prescription (matches standalone workout fields)</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Exercise name/select" required><Select value={exercise.exerciseId || exercises.data?.exercises?.[0]?.exerciseId || ""} options={(exercises.data?.exercises ?? []).map((item: any) => item.exerciseId)} labels={(exercises.data?.exercises ?? []).map((item: any) => item.name)} onChange={(value) => setExercise({ ...exercise, exerciseId: value })} /></Field>
                 <Field label="Set number (required count)" required><Input type="number" value={exercise.setsRequired} onChange={(event) => setExercise({ ...exercise, setsRequired: Number(event.target.value) })} /></Field>
@@ -140,8 +139,8 @@ export default function CoachWorkoutPlansPage() {
               </div>
             </div>
           ) : (
-            <div className="rounded-md border border-white/10 bg-white/5 p-3">
-              <p className="mb-3 text-sm font-semibold text-white">Cardio / mobility prescription</p>
+            <div className="rounded-md border border-line bg-muted p-3">
+              <p className="mb-3 text-sm font-semibold text-foreground">Cardio / mobility prescription</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Activity type" required><Input value={cardio.activityType} onChange={(event) => setCardio({ ...cardio, activityType: event.target.value })} /></Field>
                 <Field label="Duration minutes" required><Input type="number" value={cardio.durationTargetMinutes} onChange={(event) => setCardio({ ...cardio, durationTargetMinutes: Number(event.target.value) })} /></Field>
@@ -151,7 +150,7 @@ export default function CoachWorkoutPlansPage() {
             </div>
           )}
           <Field label="Coach notes" helper="Optional"><Input value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></Field>
-          {createPlan.error ? <p className="rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(createPlan.error as Error).message}</p> : null}
+          {createPlan.error ? <p className="rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(createPlan.error as Error).message}</p> : null}
           <Button disabled={!form.clientUserId || createPlan.isPending} onClick={() => createPlan.mutate()}><Save className="h-4 w-4" /> Save assignment</Button>
         </div>
       </Dialog>
@@ -160,9 +159,9 @@ export default function CoachWorkoutPlansPage() {
 }
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
-  return <label className="block text-sm font-medium text-zinc-200">{label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
+  return <label className="block text-sm font-medium text-foreground">{label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
 }
 
 function Select({ value, options, labels, onChange }: { value: string; options: string[]; labels?: string[]; onChange: (value: string) => void }) {
-  return <select className="h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option, index) => <option key={option} value={option}>{labels?.[index] ?? option}</option>)}</select>;
+  return <select className="h-10 w-full rounded-md border border-line bg-muted px-3 text-sm text-foreground" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option, index) => <option key={option} value={option}>{labels?.[index] ?? option}</option>)}</select>;
 }

@@ -15,7 +15,7 @@ export async function resolveUserRoleNames(userId: string) {
   const roles = await prisma.userRole.findMany({
     where: {
       userId,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      OR: [{ expiresAt: null }, { expiresAt: { isSet: false } }, { expiresAt: { gt: new Date() } }],
     },
     include: { role: true },
   });
@@ -26,7 +26,7 @@ export async function resolveUserPermissions(userId: string) {
   const roles = await prisma.userRole.findMany({
     where: {
       userId,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      OR: [{ expiresAt: null }, { expiresAt: { isSet: false } }, { expiresAt: { gt: new Date() } }],
     },
     include: {
       role: {

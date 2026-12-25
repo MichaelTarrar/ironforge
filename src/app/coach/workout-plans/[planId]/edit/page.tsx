@@ -67,12 +67,12 @@ export default function EditCoachWorkoutPlanPage() {
     }),
     onSuccess: () => router.push(`/coach/workout-plans/${params.planId}`),
   });
-  if (!form) return <AppShell><p className="text-zinc-400">Loading workout plan...</p></AppShell>;
+  if (!form) return <AppShell><p className="text-soft">Loading workout plan...</p></AppShell>;
   return (
     <AppShell>
-      <Link href={`/coach/workout-plans/${params.planId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Plan</Link>
+      <Link href={`/coach/workout-plans/${params.planId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Plan</Link>
       <Badge className="mt-5">Edit workout plan</Badge>
-      <h1 className="mt-3 text-4xl font-black">Edit Workout Plan</h1>
+      <h1 className="text-3xl font-bold">Edit Workout Plan</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>Assignment details</CardTitle></CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
@@ -109,7 +109,7 @@ export default function EditCoachWorkoutPlanPage() {
           </CardContent>
         </Card>
       ))}
-      {save.error ? <p className="mt-4 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(save.error as Error).message}</p> : null}
+      {save.error ? <p className="mt-4 rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(save.error as Error).message}</p> : null}
       <Button className="mt-4" disabled={save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> Save workout plan</Button>
     </AppShell>
   );
@@ -124,9 +124,9 @@ export default function EditCoachWorkoutPlanPage() {
 }
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
-  return <label className="block text-sm font-medium text-zinc-200">{label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
+  return <label className="block text-sm font-medium text-foreground">{label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
 }
 
 function Select({ value, options, onChange }: { value: string; options: string[]; onChange: (value: string) => void }) {
-  return <select className="h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select>;
+  return <select className="h-10 w-full rounded-md border border-line bg-muted px-3 text-sm text-foreground" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select>;
 }

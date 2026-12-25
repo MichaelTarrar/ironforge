@@ -6,7 +6,6 @@ import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Plus, Save, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -161,18 +160,17 @@ export default function EditWorkoutSessionPage() {
 
   return (
     <AppShell>
-      <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
+      <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Badge>Edit workout</Badge>
-          <h1 className="mt-3 text-4xl font-black">Edit Workout</h1>
-          <p className="mt-2 text-sm text-zinc-400">Update session details, cardio fields, and strength sets without modifying mesocycle templates.</p>
+          <h1 className="text-3xl font-bold">Edit Workout</h1>
+          <p className="mt-2 text-sm text-soft">Update session details, cardio fields, and strength sets without modifying mesocycle templates.</p>
         </div>
         <Link href={`/training/sessions/${params.sessionId}`}><Button variant="secondary">View Details</Button></Link>
       </div>
 
-      {detail.isLoading ? <p className="mt-6 text-sm text-zinc-400">Loading workout...</p> : null}
-      {detail.error ? <p className="mt-6 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(detail.error as Error).message}</p> : null}
+      {detail.isLoading ? <p className="mt-6 text-sm text-soft">Loading workout...</p> : null}
+      {detail.error ? <p className="mt-6 rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(detail.error as Error).message}</p> : null}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
         <Card>
@@ -228,17 +226,17 @@ export default function EditWorkoutSessionPage() {
         </CardContent>
       </Card>
 
-      {save.error ? <p className="mt-4 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(save.error as Error).message}</p> : null}
+      {save.error ? <p className="mt-4 rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(save.error as Error).message}</p> : null}
       <Button className="mt-4" disabled={!form.title || save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> {save.isPending ? "Saving..." : "Save workout"}</Button>
-      {save.isSuccess ? <p className="mt-3 text-sm text-lime-200"><CheckCircle2 className="mr-1 inline h-4 w-4" /> Workout saved.</p> : null}
+      {save.isSuccess ? <p className="mt-3 text-sm text-primary"><CheckCircle2 className="mr-1 inline h-4 w-4" /> Workout saved.</p> : null}
     </AppShell>
   );
 }
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
   return (
-    <label className="block text-sm font-medium text-zinc-200">
-      {label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span>
+    <label className="block text-sm font-medium text-foreground">
+      {label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span>
       <span className="mt-2 block">{children}</span>
     </label>
   );
@@ -246,7 +244,7 @@ function Field({ label, helper, required, children }: { label: string; helper?: 
 
 function Select({ value, options, labels, onChange }: { value: string; options: string[]; labels?: string[]; onChange: (value: string) => void }) {
   return (
-    <select className="h-10 min-w-36 rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white" value={value} onChange={(event) => onChange(event.target.value)}>
+    <select className="h-10 min-w-36 rounded-md border border-line bg-muted px-3 text-sm text-foreground" value={value} onChange={(event) => onChange(event.target.value)}>
       {options.map((option, index) => <option key={option} value={option}>{labels?.[index] ?? option}</option>)}
     </select>
   );

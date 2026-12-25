@@ -105,12 +105,12 @@ export default function StartAssignedWorkoutPage() {
 
   return (
     <AppShell>
-      <Link href={`/training/assigned/${params.planId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Assignment</Link>
+      <Link href={`/training/assigned/${params.planId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Assignment</Link>
       <Badge className="mt-5">Assigned workout entry</Badge>
-      <h1 className="mt-3 text-4xl font-black">{plan?.title ?? "Start assigned workout"}</h1>
-      <p className="mt-2 text-sm text-zinc-400">Log your actual workout. The app compares this submission against your coach's prescription.</p>
-      {message ? <p className="mt-4 rounded-md border border-lime-300/30 bg-lime-300/10 p-3 text-sm text-lime-100">{message}</p> : null}
-      {(start.error || complete.error) ? <p className="mt-4 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{((start.error || complete.error) as Error).message}</p> : null}
+      <h1 className="text-3xl font-bold">{plan?.title ?? "Start assigned workout"}</h1>
+      <p className="mt-2 text-sm text-soft">Log your actual workout. The app compares this submission against your coach&apos;s prescription.</p>
+      {message ? <p className="mt-4 rounded-md border border-primary/25 bg-primary-soft p-3 text-sm text-primary">{message}</p> : null}
+      {(start.error || complete.error) ? <p className="mt-4 rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{((start.error || complete.error) as Error).message}</p> : null}
       <div className="mt-6 grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
         <Card>
           <CardHeader><CardTitle>Workout details</CardTitle></CardHeader>
@@ -147,11 +147,11 @@ export default function StartAssignedWorkoutPage() {
                   <Field label="RPE" helper="Optional"><Input type="number" value={draftSet.rpeActual} onChange={(event) => setDraftSet({ ...draftSet, rpeActual: Number(event.target.value) })} /></Field>
                   <Field label="Rest seconds" helper="Optional"><Input type="number" value={draftSet.restTakenSeconds} onChange={(event) => setDraftSet({ ...draftSet, restTakenSeconds: Number(event.target.value) })} /></Field>
                   <Field label="Set notes" helper="Optional"><Input value={draftSet.notes} onChange={(event) => setDraftSet({ ...draftSet, notes: event.target.value })} /></Field>
-                  <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={draftSet.isWarmup} onChange={(event) => setDraftSet({ ...draftSet, isWarmup: event.target.checked })} />Warm-up set</label>
+                  <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={draftSet.isWarmup} onChange={(event) => setDraftSet({ ...draftSet, isWarmup: event.target.checked })} />Warm-up set</label>
                 </div>
                 <Button variant="secondary" onClick={addSet}><Plus className="h-4 w-4" /> Add set</Button>
               </>
-            ) : <p className="text-sm text-zinc-400">Cardio, mobility, and recovery assignments validate from the details panel.</p>}
+            ) : <p className="text-sm text-soft">Cardio, mobility, and recovery assignments validate from the details panel.</p>}
             <Table>
               <THead><TR><TH>Exercise</TH><TH>Set</TH><TH>Reps</TH><TH>Weight</TH><TH></TH></TR></THead>
               <TBody>{sets.map((set, index) => <TR key={`${set.exerciseId}-${index}`}><TD>{(exercises.data?.exercises ?? []).find((exercise: any) => exercise.exerciseId === set.exerciseId)?.name ?? "Exercise"}</TD><TD>{index + 1}</TD><TD>{set.repsCompleted}</TD><TD>{set.weightKg}</TD><TD><Button size="sm" variant="danger" onClick={() => setSets((current) => current.filter((_, itemIndex) => itemIndex !== index))}><Trash2 className="h-4 w-4" /></Button></TD></TR>)}</TBody>
@@ -164,9 +164,9 @@ export default function StartAssignedWorkoutPage() {
 }
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
-  return <label className="block text-sm font-medium text-zinc-200">{label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
+  return <label className="block text-sm font-medium text-foreground">{label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
 }
 
 function Select({ value, options, labels, onChange }: { value: string; options: string[]; labels?: string[]; onChange: (value: string) => void }) {
-  return <select className="h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option, index) => <option key={option} value={option}>{labels?.[index] ?? option}</option>)}</select>;
+  return <select className="h-10 w-full rounded-md border border-line bg-muted px-3 text-sm text-foreground" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option, index) => <option key={option} value={option}>{labels?.[index] ?? option}</option>)}</select>;
 }

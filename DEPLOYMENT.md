@@ -1,103 +1,23 @@
-# IronForge Vercel + Neon Deployment
+# Deploying to Render with MongoDB Atlas
 
-This app uses Next.js App Router API route handlers under `src/app/api/**/route.ts`. There is no separate Express backend to deploy.
+## 1. Database
 
-## 1. Commit And Push To GitHub
+1. Create a free cluster in MongoDB Atlas.
+2. Under **Database Access**, add a user with read and write access.
+3. Under **Network Access**, allow your own address and the outbound addresses Render lists for your service.
+4. Copy the connection string and add a database name: `mongodb+srv://USER:PASSWORD@HOST/ironforge?retryWrites=true&w=majority`.
 
-```bash
-git status
-git add .
-git commit -m "Prepare IronForge for Vercel and Neon"
-git branch -M main
-git remote add origin <your-github-repo-url>
-git push -u origin main
-```
-
-If the remote already exists:
+Create the indexes and demo data from your own machine, with `DATABASE_URL` and `DEMO_PASSWORD` set in `.env`:
 
 ```bash
-git remote -v
-git push origin main
-```
-
-## 2. Import In Vercel
-
-1. Go to Vercel.
-2. Choose `Add New Project`.
-3. Import the GitHub repository.
-4. Framework preset: `Next.js`.
-5. Keep the default build command from `package.json`: `npm run build`.
-6. Keep the default output settings.
-
-## 3. Add Environment Variables In Vercel
-
-Add these in Vercel Project Settings -> Environment Variables for Production, Preview, and Development as needed:
-
-```text
-DATABASE_URL=<paste the Neon production connection string here>
-JWT_SECRET=<use-a-long-random-secret-here>
-NEXT_PUBLIC_APP_NAME=IronForge AI Fitness
-```
-
-Use the Neon direct connection string with SSL enabled. Do not commit the real database password or URL into source-controlled files.
-
-## 4. Deploy
-
-Click `Deploy`. Vercel will run:
-
-```bash
-npm install
-npm run build
-```
-
-The `postinstall` script runs `prisma generate`, and the `build` script also runs `prisma generate && next build`.
-
-## 5. Test The Live App
-
-After deployment:
-
-1. Open the live Vercel URL.
-2. Go to `/login`.
-3. Login with a seeded demo account:
-   - `demo@ironforge.dev` / `password123`
-   - `premium@ironforge.dev` / `password123`
-   - `coach@ironforge.dev` / `password123`
-   - `admin@ironforge.dev` / `password123`
-4. Check dashboard, nutrition, training, analytics, coach, and admin pages.
-
-## 6. Prisma Schema Changes
-
-For quick demo/prototype schema sync:
-
-```bash
-npx prisma db push
-```
-
-For migration-based production workflows:
-
-```bash
-npx prisma migrate dev --name change_name
-npx prisma migrate deploy
-```
-
-## 7. Seeding Warning
-
-The seed script resets demo data by deleting and recreating rows. It is fine for a fresh demo database, but do not run seed again after real users exist unless you intentionally want to reset data.
-
-Seed manually only when appropriate:
-
-```bash
+npm run db:push
 npm run db:seed
 ```
 
-## 8. API Routing
+`db:seed` **deletes everything in the database first**. Only run it on a new or demo database.
 
-Frontend code should call relative API routes such as:
+## 2. Web service
 
-```text
-/api/auth/login
-/api/nutrition/logs
-/api/workouts/history
-```
+In Render choose **New > Blueprint** and pick this repository. `render.yaml` sets the build and start commands and generates `JWT_SECRET`. Render asks for `DATABASE_URL`: paste the Atlas connection string there and never commit it.
 
-Do not use hardcoded `localhost` API URLs for Vercel.
+Free services sleep when idle, so the first visit after a quiet spell is slow.

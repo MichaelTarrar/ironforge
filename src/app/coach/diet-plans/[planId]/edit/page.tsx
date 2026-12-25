@@ -39,12 +39,12 @@ export default function EditCoachDietPlanPage() {
     mutationFn: () => api(`/api/coach/diet-plans/${params.planId}`, { method: "PATCH", body: JSON.stringify({ ...form, caloriesTarget: Number(form.caloriesTarget), proteinGTarget: Number(form.proteinGTarget), carbsGTarget: form.carbsGTarget ? Number(form.carbsGTarget) : undefined, fatGTarget: form.fatGTarget ? Number(form.fatGTarget) : undefined, completionThresholdPct: Number(form.completionThresholdPct) }) }),
     onSuccess: () => router.push(`/coach/diet-plans/${params.planId}`),
   });
-  if (!form) return <AppShell><p className="text-zinc-400">Loading diet plan...</p></AppShell>;
+  if (!form) return <AppShell><p className="text-soft">Loading diet plan...</p></AppShell>;
   return (
     <AppShell>
-      <Link href={`/coach/diet-plans/${params.planId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Diet Plan</Link>
+      <Link href={`/coach/diet-plans/${params.planId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Diet Plan</Link>
       <Badge className="mt-5">Edit diet plan</Badge>
-      <h1 className="mt-3 text-4xl font-black">Edit Diet Plan</h1>
+      <h1 className="text-3xl font-bold">Edit Diet Plan</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>Plan fields</CardTitle></CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
@@ -58,8 +58,8 @@ export default function EditCoachDietPlanPage() {
           <Field label="Fat target g" helper="Optional"><Input type="number" value={form.fatGTarget} onChange={(event) => setForm({ ...form, fatGTarget: event.target.value })} /></Field>
           <Field label="Completion threshold %" required><Input type="number" value={form.completionThresholdPct} onChange={(event) => setForm({ ...form, completionThresholdPct: event.target.value })} /></Field>
           <Field label="Duration label" required><Select value={form.durationLabel} options={["1 month", "3 months", "6 months", "custom"]} onChange={(value) => setForm({ ...form, durationLabel: value })} /></Field>
-          <label className="block text-sm font-medium text-zinc-200 md:col-span-2">Notes <span className="text-xs text-zinc-500">Optional</span><textarea className="mt-2 min-h-28 w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></label>
-          {save.error ? <p className="text-sm text-red-200 md:col-span-2">{(save.error as Error).message}</p> : null}
+          <label className="block text-sm font-medium text-foreground md:col-span-2">Notes <span className="text-xs text-soft">Optional</span><textarea className="mt-2 min-h-28 w-full rounded-md border border-line bg-muted px-3 py-2 text-sm text-foreground outline-none" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></label>
+          {save.error ? <p className="text-sm text-danger md:col-span-2">{(save.error as Error).message}</p> : null}
           <Button className="md:col-span-2" disabled={save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> Save diet plan</Button>
         </CardContent>
       </Card>
@@ -68,9 +68,9 @@ export default function EditCoachDietPlanPage() {
 }
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
-  return <label className="block text-sm font-medium text-zinc-200">{label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
+  return <label className="block text-sm font-medium text-foreground">{label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
 }
 
 function Select({ value, options, onChange }: { value: string; options: string[]; onChange: (value: string) => void }) {
-  return <select className="h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select>;
+  return <select className="h-10 w-full rounded-md border border-line bg-muted px-3 text-sm text-foreground" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select>;
 }

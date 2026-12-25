@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { fail, ok } from "@/lib/api";
+import { assertBarcodeFree } from "@/lib/barcodes";
 import { guard, resolveUserPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { foodSchema } from "@/lib/validators";
@@ -24,6 +25,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ f
     if (!access.food) return NextResponse.json({ error: "Food not found" }, { status: 404 });
     if (!access.allowed) return NextResponse.json({ error: "You can edit only foods you created" }, { status: 403 });
     const input = foodSchema.partial().parse(await request.json().catch(() => ({})));
+    await assertBarcodeFree(input.barcode?.trim(), foodId);
     const food = await prisma.foodItem.update({
       where: { foodId },
       data: {

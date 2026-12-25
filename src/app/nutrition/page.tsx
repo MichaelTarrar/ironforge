@@ -118,9 +118,8 @@ export default function NutritionPage() {
   if (isManagement) {
     return (
       <AppShell>
-        <Badge>Manager account</Badge>
-        <h1 className="mt-3 text-4xl font-black">Nutrition</h1>
-        <p className="mt-3 text-sm text-zinc-300">Coach/admin accounts cannot log personal nutrition in Option B. Use a separate athlete account for self-tracking.</p>
+        <h1 className="text-3xl font-bold">Nutrition</h1>
+        <p className="mt-3 text-sm text-soft">Coach/admin accounts cannot log personal nutrition in Option B. Use a separate athlete account for self-tracking.</p>
         <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to manager workspace</Button></Link>
       </AppShell>
     );
@@ -174,9 +173,8 @@ export default function NutritionPage() {
 
   return (
     <AppShell>
-      <Badge>Macro ledger</Badge>
-      <h1 className="mt-3 text-4xl font-black">Nutrition</h1>
-      <p className="mt-2 text-sm text-zinc-400">Search verified foods, add personal custom foods, and log meals with computed calories and macros.</p>
+      <h1 className="text-3xl font-bold">Nutrition</h1>
+      <p className="mt-2 text-sm text-soft">Search verified foods, add personal custom foods, and log meals with computed calories and macros.</p>
 
       {plan ? <AssignedPlan plan={plan} assigned={assigned.data} completePlan={completePlan} /> : null}
 
@@ -190,8 +188,8 @@ export default function NutritionPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <label className="block text-sm font-medium text-zinc-200">
-                Search food database <span className="text-xs text-zinc-500">Optional</span>
+              <label className="block text-sm font-medium text-foreground">
+                Search food database <span className="text-xs text-soft">Optional</span>
                 <span className="mt-2 flex gap-2">
                   <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search food database or add custom food..." />
                   <Button size="icon" aria-label="Search foods"><Search className="h-4 w-4" /></Button>
@@ -201,11 +199,11 @@ export default function NutritionPage() {
                 {(foods.data?.foods ?? []).map((food: any) => {
                   const canEdit = food.createdBy === me.data?.user?.userId || canManagePublic;
                   return (
-                    <div key={food.foodId} className="rounded-md border border-white/10 bg-white/5 p-3">
+                    <div key={food.foodId} className="rounded-md border border-line bg-muted p-3">
                       <button onClick={() => { setSelected(food); setLogMacros(calculate(food, quantityG)); }} className="w-full text-left">
-                        <div className="flex justify-between gap-3"><span className="font-semibold">{food.name}</span><span className="text-sm text-zinc-400">{food.calories} kcal</span></div>
-                        <p className="text-sm text-zinc-500">{food.brand || "Custom"} - P {food.proteinG}g C {food.carbohydratesG}g F {food.fatG}g per {food.servingSizeG}g</p>
-                        <p className="mt-1 text-xs text-zinc-500">{food.isPublic ? "Seeded/public food" : "Personal custom food"} {food.isVerified ? "- Verified" : ""}</p>
+                        <div className="flex justify-between gap-3"><span className="font-semibold">{food.name}</span><span className="text-sm text-soft">{food.calories} kcal</span></div>
+                        <p className="text-sm text-soft">{food.brand || "Custom"} - P {food.proteinG}g C {food.carbohydratesG}g F {food.fatG}g per {food.servingSizeG}g</p>
+                        <p className="mt-1 text-xs text-soft">{food.isPublic ? "Seeded/public food" : "Personal custom food"} {food.isVerified ? "- Verified" : ""}</p>
                       </button>
                       {canEdit ? (
                         <div className="mt-3 flex gap-2">
@@ -216,8 +214,8 @@ export default function NutritionPage() {
                     </div>
                   );
                 })}
-                {foods.isLoading ? <p className="rounded-md border border-white/10 bg-black/20 p-4 text-sm text-zinc-400">Loading foods...</p> : null}
-                {!foods.isLoading && !foods.data?.foods?.length ? <p className="rounded-md border border-white/10 bg-black/20 p-4 text-sm text-zinc-400">No foods found. Add a custom food to log it immediately.</p> : null}
+                {foods.isLoading ? <p className="rounded-md border border-line bg-muted p-4 text-sm text-soft">Loading foods...</p> : null}
+                {!foods.isLoading && !foods.data?.foods?.length ? <p className="rounded-md border border-line bg-muted p-4 text-sm text-soft">No foods found. Add a custom food to log it immediately.</p> : null}
               </div>
             </CardContent>
           </Card>
@@ -225,8 +223,8 @@ export default function NutritionPage() {
           <Card>
             <CardHeader><CardTitle>Log meal</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div className="rounded-md border border-white/10 bg-black/25 p-4">
-                <p className="text-sm text-zinc-400">Food item <span className="text-lime-200">Required</span></p>
+              <div className="rounded-md border border-line bg-muted p-4">
+                <p className="text-sm text-soft">Food item <span className="text-primary">Required</span></p>
                 <p className="mt-1 text-lg font-bold">{selected?.name ?? "Select a food item from search"}</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -235,7 +233,7 @@ export default function NutritionPage() {
                 <Field label="Quantity eaten in grams" required><Input value={quantityG} onChange={(event) => setQuantityAndRecalculate(Number(event.target.value))} type="number" min={1} placeholder="150" /></Field>
                 <Field label="Meal time" helper="Optional"><Input type="time" value={mealTime} onChange={(event) => setMealTime(event.target.value)} /></Field>
               </div>
-              <p className="text-xs leading-5 text-zinc-500">Macros are calculated from quantity but can be adjusted before saving.</p>
+              <p className="text-xs leading-5 text-soft">Macros are calculated from quantity but can be adjusted before saving.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Calculated calories (kcal)" required><Input type="number" min={0} value={logMacros.caloriesLogged} onChange={(event) => setLogMacros({ ...logMacros, caloriesLogged: Number(event.target.value) })} /></Field>
                 <Field label="Protein (g)" required><Input type="number" min={0} value={logMacros.proteinLogged} onChange={(event) => setLogMacros({ ...logMacros, proteinLogged: Number(event.target.value) })} /></Field>
@@ -243,8 +241,8 @@ export default function NutritionPage() {
                 <Field label="Fat (g)" required><Input type="number" min={0} value={logMacros.fatLogged} onChange={(event) => setLogMacros({ ...logMacros, fatLogged: Number(event.target.value) })} /></Field>
               </div>
               <Field label="Notes" helper="Optional"><Input value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Sauce, prep notes, appetite, or context" /></Field>
-              {logMeal.error ? <p className="text-sm text-red-200">{(logMeal.error as Error).message}</p> : null}
-              {logMeal.isSuccess ? <p className="text-sm text-lime-200">Meal saved. Daily totals are updated.</p> : null}
+              {logMeal.error ? <p className="text-sm text-danger">{(logMeal.error as Error).message}</p> : null}
+              {logMeal.isSuccess ? <p className="text-sm text-primary">Meal saved. Daily totals are updated.</p> : null}
               <Button disabled={!selected || quantityG <= 0 || logMeal.isPending} className="w-full" onClick={() => logMeal.mutate()}>
                 <Soup className="h-4 w-4" /> {logMeal.isPending ? "Logging..." : "Log food"}
               </Button>
@@ -257,7 +255,7 @@ export default function NutritionPage() {
             <CardHeader><CardTitle>Today&apos;s summary</CardTitle></CardHeader>
             <CardContent>
               <MacroChart protein={totals.protein ?? 0} carbs={totals.carbs ?? 0} fat={totals.fat ?? 0} />
-              <p className="text-center text-2xl font-black">{formatNumber(totals.calories)} kcal</p>
+              <p className="text-center text-2xl font-bold">{formatNumber(totals.calories)} kcal</p>
             </CardContent>
           </Card>
           <Card>
@@ -268,7 +266,7 @@ export default function NutritionPage() {
                 <TBody>
                   {(summary.data?.logs ?? []).map((log: any) => (
                     <TR key={log.logId}>
-                      <TD>{log.mealSlot}<span className="block text-xs text-zinc-500">{log.mealTime || "time optional"}</span></TD>
+                      <TD>{log.mealSlot}<span className="block text-xs text-soft">{log.mealTime || "time optional"}</span></TD>
                       <TD>{log.food.name}</TD><TD>{formatNumber(log.quantityG, 1)}</TD><TD>{formatNumber(log.caloriesLogged)}</TD><TD>{formatNumber(log.proteinLogged, 1)}</TD>
                       <TD className="space-x-2"><Button size="sm" variant="secondary" onClick={() => openEditLog(log)}><Pencil className="h-4 w-4" /> Edit</Button><Button size="sm" variant="danger" onClick={() => confirm("Delete this meal log?") && deleteLog.mutate(log.logId)}><Trash2 className="h-4 w-4" /> Delete</Button></TD>
                     </TR>
@@ -295,7 +293,7 @@ export default function NutritionPage() {
           <Field label="Sugar grams" helper="Optional"><Input type="number" value={foodForm.sugarG} onChange={(event) => setFoodForm({ ...foodForm, sugarG: event.target.value })} /></Field>
           <Field label="Sodium mg" helper="Optional"><Input type="number" value={foodForm.sodiumMg} onChange={(event) => setFoodForm({ ...foodForm, sodiumMg: event.target.value })} /></Field>
           <Field label="Notes" helper="Optional"><Input value={foodForm.notes} onChange={(event) => setFoodForm({ ...foodForm, notes: event.target.value })} /></Field>
-          {saveFood.error ? <p className="text-sm text-red-200 sm:col-span-2">{(saveFood.error as Error).message}</p> : null}
+          {saveFood.error ? <p className="text-sm text-danger sm:col-span-2">{(saveFood.error as Error).message}</p> : null}
           <Button className="sm:col-span-2" disabled={!foodForm.name || saveFood.isPending} onClick={() => saveFood.mutate()}><CheckCircle2 className="h-4 w-4" /> Save food</Button>
         </div>
       </Dialog>
@@ -307,7 +305,7 @@ export default function NutritionPage() {
               <Field label="Meal date" required><Input type="date" value={editingLog.logDate.slice(0, 10)} onChange={(event) => setEditingLog({ ...editingLog, logDate: event.target.value })} /></Field>
               <Field label="Meal type / slot" required><Select value={editingLog.mealSlot} onChange={(value) => setEditingLog({ ...editingLog, mealSlot: value })} options={mealSlots} /></Field>
               <Field label="Food item" required>
-                <select className="h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white" value={editingLog.foodId} onChange={(event) => updateEditingFood(event.target.value)}>
+                <select className="h-10 w-full rounded-md border border-line bg-muted px-3 text-sm text-foreground" value={editingLog.foodId} onChange={(event) => updateEditingFood(event.target.value)}>
                   {[
                     editingLog.food,
                     ...(foods.data?.foods ?? []).filter((food: any) => food.foodId !== editingLog.foodId),
@@ -317,7 +315,7 @@ export default function NutritionPage() {
               <Field label="Quantity eaten in grams" required><Input type="number" min={1} value={editingLog.quantityG} onChange={(event) => updateEditingQuantity(Number(event.target.value))} /></Field>
               <Field label="Meal time" helper="Optional"><Input type="time" value={editingLog.mealTime ?? ""} onChange={(event) => setEditingLog({ ...editingLog, mealTime: event.target.value })} /></Field>
             </div>
-            <p className="text-xs leading-5 text-zinc-500">Macros are calculated from quantity but can be adjusted before saving.</p>
+            <p className="text-xs leading-5 text-soft">Macros are calculated from quantity but can be adjusted before saving.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Calculated calories (kcal)" required><Input type="number" min={0} value={editingLog.caloriesLogged} onChange={(event) => setEditingLog({ ...editingLog, caloriesLogged: Number(event.target.value) })} /></Field>
               <Field label="Protein (g)" required><Input type="number" min={0} value={editingLog.proteinLogged} onChange={(event) => setEditingLog({ ...editingLog, proteinLogged: Number(event.target.value) })} /></Field>
@@ -325,8 +323,8 @@ export default function NutritionPage() {
               <Field label="Fat (g)" required><Input type="number" min={0} value={editingLog.fatLogged} onChange={(event) => setEditingLog({ ...editingLog, fatLogged: Number(event.target.value) })} /></Field>
             </div>
             <Field label="Notes" helper="Optional"><Input value={editingLog.notes ?? ""} onChange={(event) => setEditingLog({ ...editingLog, notes: event.target.value })} /></Field>
-            {updateLog.error ? <p className="text-sm text-red-200">{(updateLog.error as Error).message}</p> : null}
-            {updateLog.isSuccess ? <p className="text-sm text-lime-200">Meal updated. Daily totals are refreshed.</p> : null}
+            {updateLog.error ? <p className="text-sm text-danger">{(updateLog.error as Error).message}</p> : null}
+            {updateLog.isSuccess ? <p className="text-sm text-primary">Meal updated. Daily totals are refreshed.</p> : null}
             <Button disabled={updateLog.isPending || Number(editingLog.quantityG) <= 0} onClick={() => updateLog.mutate()}><CheckCircle2 className="h-4 w-4" /> Save log</Button>
           </div>
         ) : null}
@@ -345,9 +343,9 @@ function AssignedPlan({ plan, assigned, completePlan }: { plan: any; assigned: a
       <CardHeader><CardTitle>Coach assigned plan <Badge className="ml-2">Coach Plan</Badge></CardTitle></CardHeader>
       <CardContent className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
-          <h2 className="text-2xl font-black">{plan.title}</h2>
-          <p className="mt-2 text-sm text-zinc-400">{new Date(plan.startDate).toLocaleDateString()} to {new Date(plan.endDate).toLocaleDateString()} - threshold {threshold}%</p>
-          <p className="mt-3 text-sm text-zinc-300">{plan.notes || "No coach notes."}</p>
+          <h2 className="text-2xl font-bold">{plan.title}</h2>
+          <p className="mt-2 text-sm text-soft">{new Date(plan.startDate).toLocaleDateString()} to {new Date(plan.endDate).toLocaleDateString()} - threshold {threshold}%</p>
+          <p className="mt-3 text-sm text-soft">{plan.notes || "No coach notes."}</p>
           <div className="mt-4 grid gap-2 text-sm">
             <p>Calories target: {formatNumber(plan.caloriesTarget)} kcal</p>
             <p>Protein target: {formatNumber(plan.proteinGTarget)} g</p>
@@ -356,9 +354,9 @@ function AssignedPlan({ plan, assigned, completePlan }: { plan: any; assigned: a
         </div>
         <div className="space-y-3">
           <Progress value={(totals.calories / calorieRequired) * 100} />
-          <p className="text-sm text-zinc-300">{formatNumber(totals.calories)} calories logged, {formatNumber(Math.max(0, calorieRequired - totals.calories))} remaining for completion.</p>
-          <p className="text-sm text-zinc-300">{formatNumber(totals.protein, 1)}g protein logged, {formatNumber(Math.max(0, proteinRequired - totals.protein), 1)}g remaining.</p>
-          {completePlan.error ? <p className="rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(completePlan.error as Error).message}</p> : null}
+          <p className="text-sm text-soft">{formatNumber(totals.calories)} calories logged, {formatNumber(Math.max(0, calorieRequired - totals.calories))} remaining for completion.</p>
+          <p className="text-sm text-soft">{formatNumber(totals.protein, 1)}g protein logged, {formatNumber(Math.max(0, proteinRequired - totals.protein), 1)}g remaining.</p>
+          {completePlan.error ? <p className="rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(completePlan.error as Error).message}</p> : null}
           {assigned?.completion?.markedComplete ? <Badge>Completed today</Badge> : <Button disabled={!assigned?.canComplete || completePlan.isPending} onClick={() => completePlan.mutate()}><CheckCircle2 className="h-4 w-4" /> Mark day complete</Button>}
         </div>
       </CardContent>
@@ -385,8 +383,8 @@ function refreshNutrition(queryClient: ReturnType<typeof useQueryClient>) {
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
   return (
-    <label className="block text-sm font-medium text-zinc-200">
-      {label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span>
+    <label className="block text-sm font-medium text-foreground">
+      {label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span>
       <span className="mt-2 block">{children}</span>
     </label>
   );
@@ -394,7 +392,7 @@ function Field({ label, helper, required, children }: { label: string; helper?: 
 
 function Select({ value, options, onChange }: { value: string; options: string[]; onChange: (value: string) => void }) {
   return (
-    <select className="h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white" value={value} onChange={(event) => onChange(event.target.value)}>
+    <select className="h-10 w-full rounded-md border border-line bg-muted px-3 text-sm text-foreground" value={value} onChange={(event) => onChange(event.target.value)}>
       {options.map((option) => <option key={option} value={option}>{option}</option>)}
     </select>
   );

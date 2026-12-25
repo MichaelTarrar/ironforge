@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api } from "@/lib/client-api";
 
-type Plan = { planId: number; planKey: string; name: string; monthlyPriceCents: number; allowedRoleNames?: string[]; features?: string[] };
+type Plan = { planId: string; planKey: string; name: string; monthlyPriceCents: number; allowedRoleNames?: string[]; features?: string[] };
 
 export default function AdminSubscriptionsPage() {
   const queryClient = useQueryClient();
@@ -34,10 +34,10 @@ export default function AdminSubscriptionsPage() {
 
   return (
     <AppShell>
-      <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
+      <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
       <Badge className="mt-5">Subscription management</Badge>
-      <h1 className="mt-3 text-4xl font-black">Subscriptions</h1>
-      <p className="mt-2 text-sm text-zinc-400">Review plans, active subscriptions, and authenticated user upgrade requests.</p>
+      <h1 className="text-3xl font-bold">Subscriptions</h1>
+      <p className="mt-2 text-sm text-soft">Review plans, active subscriptions, and authenticated user upgrade requests.</p>
       <div className="mt-6 grid gap-4 md:grid-cols-4">
         <Stat label="Active subscriptions" value={overview.data?.counts.activeSubscriptions ?? 0} />
         <Stat label="Premium users" value={overview.data?.counts.premiumUsers ?? 0} />
@@ -52,7 +52,7 @@ export default function AdminSubscriptionsPage() {
             <TBody>
               {(requests.data?.requests ?? []).map((request: any) => (
                 <TR key={request.requestId}>
-                  <TD>{request.user.displayName}<span className="block text-xs text-zinc-500">{request.user.email}</span></TD>
+                  <TD>{request.user.displayName}<span className="block text-xs text-soft">{request.user.email}</span></TD>
                   <TD>{request.user.subscriptions?.[0]?.plan?.name ?? request.user.subscriptionStatus}</TD>
                   <TD>{request.requestedPlan}</TD>
                   <TD>{request.billingDuration}</TD>
@@ -78,10 +78,10 @@ export default function AdminSubscriptionsPage() {
       </Card>
       <Dialog open={Boolean(review)} onOpenChange={(open) => !open && setReview(null)} title="Subscription request">
         <div className="space-y-4">
-          <p className="text-sm text-zinc-300">{review?.user?.displayName} requested <b>{review?.requestedPlan}</b> for <b>{review?.billingDuration}</b>.</p>
-          <p className="text-sm text-zinc-400">{review?.userMessage || "No user note."}</p>
+          <p className="text-sm text-soft">{review?.user?.displayName} requested <b>{review?.requestedPlan}</b> for <b>{review?.billingDuration}</b>.</p>
+          <p className="text-sm text-soft">{review?.userMessage || "No user note."}</p>
           <Input value={adminMessage} onChange={(event) => setAdminMessage(event.target.value)} placeholder="Admin note" />
-          {decide.error ? <p className="text-sm text-red-200">{(decide.error as Error).message}</p> : null}
+          {decide.error ? <p className="text-sm text-danger">{(decide.error as Error).message}</p> : null}
           {review?.status === "pending" ? <div className="flex gap-2"><Button onClick={() => decide.mutate({ requestId: review.requestId, status: "approved" })}>Approve</Button><Button variant="danger" onClick={() => decide.mutate({ requestId: review.requestId, status: "rejected" })}>Reject</Button></div> : null}
         </div>
       </Dialog>
@@ -90,5 +90,5 @@ export default function AdminSubscriptionsPage() {
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
-  return <Card className="p-4"><p className="text-sm text-zinc-400">{label}</p><p className="mt-2 text-3xl font-black">{value}</p></Card>;
+  return <Card className="p-4"><p className="text-sm text-soft">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></Card>;
 }

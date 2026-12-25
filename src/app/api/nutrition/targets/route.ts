@@ -19,11 +19,12 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await guard(request, "nutrition:set_targets");
     if ("error" in auth) return auth.error;
-    const input = await parseJson(request, targetSchema);
+    const parsed = await parseJson(request, targetSchema);
+    const input = { ...parsed, effectiveDate: new Date(parsed.effectiveDate) };
     const target = await prisma.nutritionTarget.upsert({
-      where: { userId_effectiveDate: { userId: auth.user.userId, effectiveDate: new Date(input.effectiveDate) } },
+      where: { userId_effectiveDate: { userId: auth.user.userId, effectiveDate: input.effectiveDate } },
       update: input,
-      create: { ...input, effectiveDate: new Date(input.effectiveDate), userId: auth.user.userId },
+      create: { ...input, userId: auth.user.userId },
     });
     return ok({ target }, 201);
   } catch (error) {

@@ -29,15 +29,15 @@ export default function CoachNoteEditPage() {
   });
   return (
     <AppShell>
-      <Link href={`/coach/notes/${params.noteId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Note</Link>
+      <Link href={`/coach/notes/${params.noteId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Note</Link>
       <Badge className="mt-5">Edit note</Badge>
-      <h1 className="mt-3 text-4xl font-black">Edit Coach Note</h1>
+      <h1 className="text-3xl font-bold">Edit Coach Note</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>{note.data?.note?.client?.displayName ?? "Client"}</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          <textarea className="min-h-40 w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none" value={content} onChange={(event) => setContent(event.target.value)} />
-          <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={isPrivate} onChange={(event) => setPrivate(event.target.checked)} />Private to coach</label>
-          {save.error ? <p className="text-sm text-red-200">{(save.error as Error).message}</p> : null}
+          <textarea className="min-h-40 w-full rounded-md border border-line bg-muted px-3 py-2 text-sm text-foreground outline-none" value={content} onChange={(event) => setContent(event.target.value)} />
+          <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={isPrivate} onChange={(event) => setPrivate(event.target.checked)} />Private to coach</label>
+          {save.error ? <p className="text-sm text-danger">{(save.error as Error).message}</p> : null}
           <Button disabled={!content || save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> Save note</Button>
         </CardContent>
       </Card>

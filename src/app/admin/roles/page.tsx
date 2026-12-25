@@ -32,9 +32,9 @@ export default function AdminRolesPage() {
   });
   return (
     <AppShell>
-      <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
+      <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-        <div><Badge>Admin Only</Badge><h1 className="mt-3 text-4xl font-black">Roles</h1><p className="mt-2 text-sm text-zinc-400">Manage platform roles and permission groups.</p></div>
+        <div><h1 className="text-3xl font-bold">Roles</h1><p className="mt-2 text-sm text-soft">Manage platform roles and permission groups.</p></div>
         <Button onClick={() => { setForm({ roleName: "", description: "", isSystemRole: false, permissionKeys: [] }); setModal("new"); }}><Plus className="h-4 w-4" /> Add Role</Button>
       </div>
       <Card className="mt-6">
@@ -48,20 +48,20 @@ export default function AdminRolesPage() {
       </Card>
       <Dialog open={Boolean(modal)} onOpenChange={(open) => !open && setModal(null)} title={modal === "new" ? "Add role" : modal === "edit" ? "Edit role" : "Role detail"}>
         {modal === "view" ? (
-          <div className="space-y-3 text-sm text-zinc-300">
-            <p className="text-lg font-semibold text-white">{selected?.roleName}</p>
+          <div className="space-y-3 text-sm text-soft">
+            <p className="text-lg font-semibold text-foreground">{selected?.roleName}</p>
             <p>{selected?.description}</p>
             <p>{selected?.isSystemRole ? "System role" : "Custom role"}</p>
-            <div className="max-h-60 overflow-y-auto rounded-md border border-white/10 bg-black/20 p-3">{selected?.rolePermissions?.map((entry: any) => <p key={entry.permissionId}>{entry.permission.permissionKey}</p>)}</div>
+            <div className="max-h-60 overflow-y-auto rounded-md border border-line bg-muted p-3">{selected?.rolePermissions?.map((entry: any) => <p key={entry.permissionId}>{entry.permission.permissionKey}</p>)}</div>
           </div>
         ) : (
           <div className="space-y-4">
-            {form.isSystemRole ? <p className="flex items-center gap-2 rounded-md border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-100"><ShieldAlert className="h-4 w-4" /> Editing a system role can affect seeded demo access.</p> : null}
+            {form.isSystemRole ? <p className="flex items-center gap-2 rounded-md border border-warning/25 bg-warning-soft p-3 text-sm text-warning"><ShieldAlert className="h-4 w-4" /> Editing a system role can affect seeded demo access.</p> : null}
             <Input placeholder="Role name" value={form.roleName} onChange={(event) => setForm({ ...form, roleName: event.target.value })} />
             <Input placeholder="Description" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
-            <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.isSystemRole} onChange={(event) => setForm({ ...form, isSystemRole: event.target.checked })} />System role</label>
+            <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.isSystemRole} onChange={(event) => setForm({ ...form, isSystemRole: event.target.checked })} />System role</label>
             <PermissionPicker permissions={data.data?.permissions ?? []} value={form.permissionKeys} onChange={(permissionKeys) => setForm({ ...form, permissionKeys })} />
-            {save.error ? <p className="text-sm text-red-200">{(save.error as Error).message}</p> : null}
+            {save.error ? <p className="text-sm text-danger">{(save.error as Error).message}</p> : null}
             <Button disabled={!form.roleName || save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> Save role</Button>
           </div>
         )}
@@ -71,5 +71,5 @@ export default function AdminRolesPage() {
 }
 
 function PermissionPicker({ permissions, value, onChange }: { permissions: any[]; value: string[]; onChange: (value: string[]) => void }) {
-  return <div className="max-h-52 overflow-y-auto rounded-md border border-white/10 bg-black/20 p-3">{permissions.map((permission) => <label key={permission.permissionId} className="mb-2 flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={value.includes(permission.permissionKey)} onChange={() => onChange(value.includes(permission.permissionKey) ? value.filter((item) => item !== permission.permissionKey) : [...value, permission.permissionKey])} />{permission.permissionKey}</label>)}</div>;
+  return <div className="max-h-52 overflow-y-auto rounded-md border border-line bg-muted p-3">{permissions.map((permission) => <label key={permission.permissionId} className="mb-2 flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={value.includes(permission.permissionKey)} onChange={() => onChange(value.includes(permission.permissionKey) ? value.filter((item) => item !== permission.permissionKey) : [...value, permission.permissionKey])} />{permission.permissionKey}</label>)}</div>;
 }

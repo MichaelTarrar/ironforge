@@ -1,58 +1,58 @@
 @import "tailwindcss";
 
 :root {
-  --background: #050607;
-  --foreground: #f5f7fa;
+  --background: #f4f6f5;
+  --surface: #ffffff;
+  --muted: #eef2f0;
+  --foreground: #17231e;
+  --soft: #56645d;
+  --line: #d9e0dc;
+  --primary: #17694a;
+  --primary-hover: #115239;
+  --primary-soft: #e2f1ea;
+  --on-primary: #ffffff;
+  --accent: #d9662b;
+  --steel: #41729a;
+  --warning: #8a5300;
+  --warning-soft: #fdf2dc;
+  --danger: #b3261e;
+  --danger-soft: #fdecea;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
   --color-foreground: var(--foreground);
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
 
-* {
-  scroll-behavior: auto;
+button:not(:disabled) {
+  cursor: pointer;
 }
 
 ::selection {
-  background: #bef264;
-  color: #050607;
-}
-
-.forge-bg {
-  background:
-    radial-gradient(circle at 18% 12%, rgba(190, 242, 100, 0.16), transparent 32rem),
-    radial-gradient(circle at 82% 8%, rgba(34, 211, 238, 0.14), transparent 30rem),
-    linear-gradient(135deg, #050607 0%, #0b1014 42%, #111315 100%);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .forge-panel {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: linear-gradient(145deg, rgba(22, 25, 28, 0.82), rgba(8, 10, 12, 0.74));
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(18px);
-}
-
-.gradient-border {
-  position: relative;
-}
-
-.gradient-border::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, rgba(190, 242, 100, 0.8), rgba(34, 211, 238, 0.5), rgba(255, 255, 255, 0.08));
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
 }

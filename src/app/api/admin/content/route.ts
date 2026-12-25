@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { fail, ok } from "@/lib/api";
+import { assertBarcodeFree } from "@/lib/barcodes";
 import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { adminContentSchema, exerciseSchema, foodSchema } from "@/lib/validators";
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
     const resource = body.resource;
     if (resource === "food") {
       const input = foodSchema.parse(body.food ?? body);
+      await assertBarcodeFree(input.barcode);
       const food = await prisma.foodItem.create({
         data: { ...input, createdBy: auth.user.userId, dataSource: "admin", isVerified: true },
       });
@@ -73,6 +75,7 @@ export async function PATCH(request: NextRequest) {
     if (!input.id) return NextResponse.json({ error: "Content id is required" }, { status: 422 });
     if (input.resource === "food") {
       if (!input.food) return NextResponse.json({ error: "Food payload is required" }, { status: 422 });
+      await assertBarcodeFree(input.food.barcode, input.id);
       const food = await prisma.foodItem.update({ where: { foodId: input.id }, data: input.food });
       return ok({ food });
     }

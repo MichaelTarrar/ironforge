@@ -1,6 +1,6 @@
 # Schema Reference
 
-All domain IDs use UUIDs except system `Role` and `Permission`, which use autoincrement integers. Dates use PostgreSQL timestamp/date columns through Prisma.
+All IDs are UUID strings stored in `_id`. Date-only fields are stored as midnight UTC.
 
 | Model | Purpose | Key Fields | Relations / Indexes |
 | --- | --- | --- | --- |

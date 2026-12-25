@@ -89,8 +89,7 @@ export default function CoachPage() {
   if (!isCoach && !isAdmin) {
     return (
       <AppShell>
-        <Badge>Coach access</Badge>
-        <h1 className="mt-3 text-4xl font-black">My Coach</h1>
+        <h1 className="text-3xl font-bold">My Coach</h1>
         {assigned.data?.premium ? (
           <div className="mt-6 grid gap-4 lg:grid-cols-[0.75fr_1.25fr]">
             <Card>
@@ -98,12 +97,12 @@ export default function CoachPage() {
               <CardContent>
                 {assigned.data.coachRelationship ? (
                   <div>
-                    <p className="text-2xl font-black">{assigned.data.coachRelationship.coach.displayName}</p>
-                    <p className="mt-1 text-sm text-zinc-400">{assigned.data.coachRelationship.coach.email}</p>
-                    <p className="mt-4 text-sm text-zinc-400">Your coach can assign exercise and diet work, then see completion updates as soon as you mark them done.</p>
+                    <p className="text-2xl font-bold">{assigned.data.coachRelationship.coach.displayName}</p>
+                    <p className="mt-1 text-sm text-soft">{assigned.data.coachRelationship.coach.email}</p>
+                    <p className="mt-4 text-sm text-soft">Your coach can assign exercise and diet work, then see completion updates as soon as you mark them done.</p>
                   </div>
                 ) : (
-                  <p className="text-zinc-400">You are premium. An admin still needs to assign your coach.</p>
+                  <p className="text-soft">You are premium. An admin still needs to assign your coach.</p>
                 )}
               </CardContent>
             </Card>
@@ -111,12 +110,12 @@ export default function CoachPage() {
               <CardHeader><CardTitle>Open assignments</CardTitle></CardHeader>
               <CardContent className="grid gap-2">
                 {(assigned.data.tasks ?? []).slice(0, 6).map((task: AssignedTask) => (
-                  <div key={task.taskId} className="rounded-md border border-white/10 bg-white/5 p-3">
+                  <div key={task.taskId} className="rounded-md border border-line bg-muted p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-semibold">{task.title}</p>
                       <Badge>{task.status}</Badge>
                     </div>
-                    <p className="mt-1 text-sm text-zinc-400">{task.taskType} - {task.description || "No notes"}</p>
+                    <p className="mt-1 text-sm text-soft">{task.taskType} - {task.description || "No notes"}</p>
                   </div>
                 ))}
               </CardContent>
@@ -131,18 +130,17 @@ export default function CoachPage() {
 
   return (
     <AppShell>
-      <Badge>Coach workspace</Badge>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-black">Coach Dashboard</h1>
-          <p className="mt-2 text-sm text-zinc-400">Assigned clients, consent flags, nutrition compliance, workout adherence, private notes, and plan windows.</p>
+          <h1 className="text-3xl font-bold">Coach Dashboard</h1>
+          <p className="mt-2 text-sm text-soft">Assigned clients, consent flags, nutrition compliance, workout adherence, private notes, and plan windows.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setDietModal(true)}><Target className="h-4 w-4" /> Assign diet plan</Button>
           <Link href="/coach/workout-plans"><Button variant="secondary"><Plus className="h-4 w-4" /> Assign workout plan</Button></Link>
         </div>
       </div>
-      {clients.error ? <p className="mt-4 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(clients.error as Error).message}</p> : null}
+      {clients.error ? <p className="mt-4 rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(clients.error as Error).message}</p> : null}
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Active clients" value={String(clients.data?.stats.clients ?? 0)} detail="Relationship-backed" icon={Users} />
         <StatCard label="Pending clients" value={String(clients.data?.stats.pendingClients ?? 0)} detail="Awaiting consent/access" icon={AlertTriangle} />
@@ -156,9 +154,9 @@ export default function CoachPage() {
         <StatCard label="Completed tasks" value={String(clients.data?.stats.completedTasks ?? 0)} detail="Recent completions" icon={UserCheck} />
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-3">
-        <Card className="p-4"><AlertTriangle className="h-5 w-5 text-amber-200" /><p className="mt-2 text-sm font-semibold">Alerts</p><p className="mt-1 text-sm text-zinc-400">Missed logs and under-target days appear in client detail.</p></Card>
-        <Card className="p-4"><CalendarDays className="h-5 w-5 text-cyan-200" /><p className="mt-2 text-sm font-semibold">Plan duration</p><p className="mt-1 text-sm text-zinc-400">Relationships can store contract and plan windows.</p></Card>
-        <Card className="p-4"><FileText className="h-5 w-5 text-lime-200" /><p className="mt-2 text-sm font-semibold">Coach notes</p><p className="mt-1 text-sm text-zinc-400">Private notes stay out of the client view.</p></Card>
+        <Card className="p-4"><AlertTriangle className="h-5 w-5 text-warning" /><p className="mt-2 text-sm font-semibold">Alerts</p><p className="mt-1 text-sm text-soft">Missed logs and under-target days appear in client detail.</p></Card>
+        <Card className="p-4"><CalendarDays className="h-5 w-5 text-primary" /><p className="mt-2 text-sm font-semibold">Plan duration</p><p className="mt-1 text-sm text-soft">Relationships can store contract and plan windows.</p></Card>
+        <Card className="p-4"><FileText className="h-5 w-5 text-primary" /><p className="mt-2 text-sm font-semibold">Coach notes</p><p className="mt-1 text-sm text-soft">Private notes stay out of the client view.</p></Card>
       </div>
       <Card className="mt-6">
         <CardHeader><CardTitle>Active clients</CardTitle></CardHeader>
@@ -168,14 +166,14 @@ export default function CoachPage() {
             <TBody>
               {(clients.data?.clients ?? []).map((relationship) => (
                 <TR key={relationship.relationshipId}>
-                  <TD>{relationship.client.displayName}<span className="block text-xs text-zinc-500">{relationship.client.email}</span><span className="block text-xs text-zinc-500">@{relationship.client.username}</span></TD>
-                  <TD>{relationship.client.athleteProfile?.primaryGoal ?? "No goal"}<span className="block text-xs text-zinc-500">{relationship.client.athleteProfile?.experienceLevel ?? "No level"}</span></TD>
+                  <TD>{relationship.client.displayName}<span className="block text-xs text-soft">{relationship.client.email}</span><span className="block text-xs text-soft">@{relationship.client.username}</span></TD>
+                  <TD>{relationship.client.athleteProfile?.primaryGoal ?? "No goal"}<span className="block text-xs text-soft">{relationship.client.athleteProfile?.experienceLevel ?? "No level"}</span></TD>
                   <TD>{relationship.client.coachDietPlansReceived?.[0]?.title ?? "No active plan"}</TD>
                   <TD>{relationship.planDurationLabel ?? "Duration not set"}</TD>
                   <TD>{relationship.accessNutrition ? `${relationship.nutritionCompliancePct ?? 0}%` : "blocked"}</TD>
                   <TD>{relationship.accessWorkouts ? `${relationship.workoutAdherencePct ?? 0}%` : "blocked"}</TD>
                   <TD>{relationship.lastClientLogAt ? new Date(relationship.lastClientLogAt).toLocaleDateString() : "No recent log"}</TD>
-                  <TD>{relationship.clientConsent ? "consented" : "pending"}<span className="block text-xs text-zinc-500">N {relationship.accessNutrition ? "yes" : "no"} / W {relationship.accessWorkouts ? "yes" : "no"} / M {relationship.accessMetrics ? "yes" : "no"}</span></TD>
+                  <TD>{relationship.clientConsent ? "consented" : "pending"}<span className="block text-xs text-soft">N {relationship.accessNutrition ? "yes" : "no"} / W {relationship.accessWorkouts ? "yes" : "no"} / M {relationship.accessMetrics ? "yes" : "no"}</span></TD>
                   <TD><Link href={`/coach/clients/${relationship.client.userId}`}><Button size="sm" variant="secondary">View Client</Button></Link></TD>
                 </TR>
               ))}
@@ -188,60 +186,60 @@ export default function CoachPage() {
 
       <Dialog open={taskModal} onOpenChange={setTaskModal} title="Assign exercise or diet">
         <div className="space-y-4">
-          <label className="block text-sm font-medium text-zinc-300">Premium user
-            <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={taskForm.clientUserId} onChange={(event) => setTaskForm({ ...taskForm, clientUserId: event.target.value })}>
+          <label className="block text-sm font-medium text-soft">Premium user
+            <select className="mt-2 h-10 w-full rounded-md border border-line bg-muted px-3 text-sm" value={taskForm.clientUserId} onChange={(event) => setTaskForm({ ...taskForm, clientUserId: event.target.value })}>
               <option value="">Select client</option>
               {(clients.data?.clients ?? []).map((relationship) => <option key={relationship.client.userId} value={relationship.client.userId}>{relationship.client.displayName} - {relationship.client.email}</option>)}
             </select>
           </label>
-          <label className="block text-sm font-medium text-zinc-300">Type
-            <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={taskForm.taskType} onChange={(event) => setTaskForm({ ...taskForm, taskType: event.target.value })}>
+          <label className="block text-sm font-medium text-soft">Type
+            <select className="mt-2 h-10 w-full rounded-md border border-line bg-muted px-3 text-sm" value={taskForm.taskType} onChange={(event) => setTaskForm({ ...taskForm, taskType: event.target.value })}>
               <option value="exercise">Exercise</option>
             </select>
           </label>
-          <label className="block text-sm font-medium text-zinc-300">Task title <span className="text-xs text-lime-200">Required</span>
+          <label className="block text-sm font-medium text-soft">Task title <span className="text-xs text-primary">Required</span>
             <Input className="mt-2" placeholder="Upper session focus" value={taskForm.title} onChange={(event) => setTaskForm({ ...taskForm, title: event.target.value })} />
           </label>
-          <label className="block text-sm font-medium text-zinc-300">Instructions <span className="text-xs text-zinc-500">Optional</span>
+          <label className="block text-sm font-medium text-soft">Instructions <span className="text-xs text-soft">Optional</span>
             <Input className="mt-2" placeholder="Notes, sets, macros, or instructions" value={taskForm.description} onChange={(event) => setTaskForm({ ...taskForm, description: event.target.value })} />
           </label>
-          <label className="block text-sm font-medium text-zinc-300">Due date <span className="text-xs text-zinc-500">Optional</span>
+          <label className="block text-sm font-medium text-soft">Due date <span className="text-xs text-soft">Optional</span>
             <Input className="mt-2" type="date" value={taskForm.dueAt} onChange={(event) => setTaskForm({ ...taskForm, dueAt: event.target.value })} />
           </label>
-          {createTask.error ? <p className="text-sm text-red-200">{(createTask.error as Error).message}</p> : null}
+          {createTask.error ? <p className="text-sm text-danger">{(createTask.error as Error).message}</p> : null}
           <Button disabled={!taskForm.clientUserId || !taskForm.title || createTask.isPending} onClick={() => createTask.mutate()}><Save className="h-4 w-4" /> Assign</Button>
         </div>
       </Dialog>
 
       <Dialog open={dietModal} onOpenChange={setDietModal} title="Assign coach diet plan">
         <div className="space-y-4">
-          <label className="block text-sm font-medium text-zinc-300">Client <span className="text-xs text-lime-200">Required</span>
-            <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={dietForm.clientUserId} onChange={(event) => setDietForm({ ...dietForm, clientUserId: event.target.value })}>
+          <label className="block text-sm font-medium text-soft">Client <span className="text-xs text-primary">Required</span>
+            <select className="mt-2 h-10 w-full rounded-md border border-line bg-muted px-3 text-sm" value={dietForm.clientUserId} onChange={(event) => setDietForm({ ...dietForm, clientUserId: event.target.value })}>
               <option value="">Select client</option>
               {(clients.data?.clients ?? []).filter((relationship) => relationship.accessNutrition && relationship.clientConsent).map((relationship) => <option key={relationship.client.userId} value={relationship.client.userId}>{relationship.client.displayName} - {relationship.client.email}</option>)}
             </select>
           </label>
-          <label className="block text-sm font-medium text-zinc-300">Plan title <span className="text-xs text-lime-200">Required</span>
+          <label className="block text-sm font-medium text-soft">Plan title <span className="text-xs text-primary">Required</span>
             <Input className="mt-2" value={dietForm.title} onChange={(event) => setDietForm({ ...dietForm, title: event.target.value })} placeholder="Lean gain training-day plan" />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-zinc-300">Start date <span className="text-xs text-lime-200">Required</span><Input className="mt-2" type="date" value={dietForm.startDate} onChange={(event) => setDietForm({ ...dietForm, startDate: event.target.value })} /></label>
-            <label className="block text-sm font-medium text-zinc-300">End date <span className="text-xs text-lime-200">Required</span><Input className="mt-2" type="date" value={dietForm.endDate} onChange={(event) => setDietForm({ ...dietForm, endDate: event.target.value })} /></label>
-            <label className="block text-sm font-medium text-zinc-300">Daily calorie target (kcal) <span className="text-xs text-lime-200">Required</span><Input className="mt-2" type="number" value={dietForm.caloriesTarget} onChange={(event) => setDietForm({ ...dietForm, caloriesTarget: Number(event.target.value) })} /></label>
-            <label className="block text-sm font-medium text-zinc-300">Protein target (grams) <span className="text-xs text-lime-200">Required</span><Input className="mt-2" type="number" value={dietForm.proteinGTarget} onChange={(event) => setDietForm({ ...dietForm, proteinGTarget: Number(event.target.value) })} /></label>
-            <label className="block text-sm font-medium text-zinc-300">Carbs target (grams) <span className="text-xs text-zinc-500">Optional</span><Input className="mt-2" type="number" value={dietForm.carbsGTarget} onChange={(event) => setDietForm({ ...dietForm, carbsGTarget: event.target.value })} /></label>
-            <label className="block text-sm font-medium text-zinc-300">Fat target (grams) <span className="text-xs text-zinc-500">Optional</span><Input className="mt-2" type="number" value={dietForm.fatGTarget} onChange={(event) => setDietForm({ ...dietForm, fatGTarget: event.target.value })} /></label>
-            <label className="block text-sm font-medium text-zinc-300">Minimum completion threshold (%) <span className="text-xs text-lime-200">Required</span><Input className="mt-2" type="number" value={dietForm.completionThresholdPct} onChange={(event) => setDietForm({ ...dietForm, completionThresholdPct: Number(event.target.value) })} /></label>
-            <label className="block text-sm font-medium text-zinc-300">Plan duration label <span className="text-xs text-lime-200">Required</span>
-              <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={dietForm.durationLabel} onChange={(event) => setDietForm({ ...dietForm, durationLabel: event.target.value })}>
+            <label className="block text-sm font-medium text-soft">Start date <span className="text-xs text-primary">Required</span><Input className="mt-2" type="date" value={dietForm.startDate} onChange={(event) => setDietForm({ ...dietForm, startDate: event.target.value })} /></label>
+            <label className="block text-sm font-medium text-soft">End date <span className="text-xs text-primary">Required</span><Input className="mt-2" type="date" value={dietForm.endDate} onChange={(event) => setDietForm({ ...dietForm, endDate: event.target.value })} /></label>
+            <label className="block text-sm font-medium text-soft">Daily calorie target (kcal) <span className="text-xs text-primary">Required</span><Input className="mt-2" type="number" value={dietForm.caloriesTarget} onChange={(event) => setDietForm({ ...dietForm, caloriesTarget: Number(event.target.value) })} /></label>
+            <label className="block text-sm font-medium text-soft">Protein target (grams) <span className="text-xs text-primary">Required</span><Input className="mt-2" type="number" value={dietForm.proteinGTarget} onChange={(event) => setDietForm({ ...dietForm, proteinGTarget: Number(event.target.value) })} /></label>
+            <label className="block text-sm font-medium text-soft">Carbs target (grams) <span className="text-xs text-soft">Optional</span><Input className="mt-2" type="number" value={dietForm.carbsGTarget} onChange={(event) => setDietForm({ ...dietForm, carbsGTarget: event.target.value })} /></label>
+            <label className="block text-sm font-medium text-soft">Fat target (grams) <span className="text-xs text-soft">Optional</span><Input className="mt-2" type="number" value={dietForm.fatGTarget} onChange={(event) => setDietForm({ ...dietForm, fatGTarget: event.target.value })} /></label>
+            <label className="block text-sm font-medium text-soft">Minimum completion threshold (%) <span className="text-xs text-primary">Required</span><Input className="mt-2" type="number" value={dietForm.completionThresholdPct} onChange={(event) => setDietForm({ ...dietForm, completionThresholdPct: Number(event.target.value) })} /></label>
+            <label className="block text-sm font-medium text-soft">Plan duration label <span className="text-xs text-primary">Required</span>
+              <select className="mt-2 h-10 w-full rounded-md border border-line bg-muted px-3 text-sm" value={dietForm.durationLabel} onChange={(event) => setDietForm({ ...dietForm, durationLabel: event.target.value })}>
                 <option>1 month</option><option>3 months</option><option>6 months</option><option>custom</option>
               </select>
             </label>
           </div>
-          <label className="block text-sm font-medium text-zinc-300">Coach notes <span className="text-xs text-zinc-500">Optional</span>
+          <label className="block text-sm font-medium text-soft">Coach notes <span className="text-xs text-soft">Optional</span>
             <Input className="mt-2" value={dietForm.notes} onChange={(event) => setDietForm({ ...dietForm, notes: event.target.value })} placeholder="Protein priority, timing notes, or food preferences" />
           </label>
-          {createDietPlan.error ? <p className="text-sm text-red-200">{(createDietPlan.error as Error).message}</p> : null}
+          {createDietPlan.error ? <p className="text-sm text-danger">{(createDietPlan.error as Error).message}</p> : null}
           <Button disabled={!dietForm.clientUserId || !dietForm.title || !dietForm.endDate || createDietPlan.isPending} onClick={() => createDietPlan.mutate()}><Save className="h-4 w-4" /> Assign diet plan</Button>
         </div>
       </Dialog>
@@ -254,7 +252,7 @@ function PremiumGate() {
     <Card className="mt-6">
       <CardHeader><CardTitle>Premium coaching required</CardTitle></CardHeader>
       <CardContent>
-        <p className="text-zinc-400">Premium users get coach assignment, exercise tasks, and diet assignments. Your current access is free.</p>
+        <p className="text-soft">Premium users get coach assignment, exercise tasks, and diet assignments. Your current access is free.</p>
         <Link href="/subscriptions"><Button className="mt-4">View Plans</Button></Link>
       </CardContent>
     </Card>

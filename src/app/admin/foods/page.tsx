@@ -35,9 +35,9 @@ export default function AdminFoodsPage() {
   const verify = useMutation({ mutationFn: (food: any) => api(`/api/admin/foods/${food.foodId}`, { method: "PATCH", body: JSON.stringify({ isVerified: !food.isVerified }) }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-foods"] }) });
   return (
     <AppShell>
-      <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
+      <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-        <div><Badge>Food moderation</Badge><h1 className="mt-3 text-4xl font-black">Foods</h1><p className="mt-2 text-sm text-zinc-400">Add, edit, verify, and remove food database records.</p></div>
+        <div><h1 className="text-3xl font-bold">Foods</h1><p className="mt-2 text-sm text-soft">Add, edit, verify, and remove food database records.</p></div>
         <Button onClick={() => { setForm(blank); setSelected(null); setModal("new"); }}><Plus className="h-4 w-4" /> Add Food</Button>
       </div>
       <Card className="mt-6">
@@ -47,15 +47,15 @@ export default function AdminFoodsPage() {
         </CardContent>
       </Card>
       <Dialog open={Boolean(modal)} onOpenChange={(open) => !open && setModal(null)} title={modal === "view" ? "Food detail" : modal === "new" ? "Add food" : "Edit food"}>
-        {modal === "view" ? <pre className="max-h-96 overflow-auto rounded-md border border-white/10 bg-black/30 p-3 text-xs text-zinc-300">{JSON.stringify(selected, null, 2)}</pre> : (
+        {modal === "view" ? <pre className="max-h-96 overflow-auto rounded-md border border-line bg-muted p-3 text-xs text-soft">{JSON.stringify(selected, null, 2)}</pre> : (
           <div className="max-h-[75vh] space-y-3 overflow-y-auto pr-1">
             <Field label="Name" required><Input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
             <Field label="Brand" helper="Optional"><Input value={form.brand} onChange={(event) => setForm({ ...form, brand: event.target.value })} /></Field>
             <Field label="Barcode" helper="Optional"><Input value={form.barcode} onChange={(event) => setForm({ ...form, barcode: event.target.value })} /></Field>
             <div className="grid gap-2 sm:grid-cols-2">{(["servingSizeG", "calories", "proteinG", "carbohydratesG", "fatG", "fiberG", "sugarG", "sodiumMg"] as const).map((key) => <Field key={key} label={`${key} ${unit(key)}`} required={["servingSizeG", "calories", "proteinG", "carbohydratesG", "fatG"].includes(key)}><Input type="number" value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} /></Field>)}</div>
-            <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.isVerified} onChange={(event) => setForm({ ...form, isVerified: event.target.checked })} />Verified</label>
-            <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.isPublic} onChange={(event) => setForm({ ...form, isPublic: event.target.checked })} />Public</label>
-            {save.error ? <p className="text-sm text-red-200">{(save.error as Error).message}</p> : null}
+            <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.isVerified} onChange={(event) => setForm({ ...form, isVerified: event.target.checked })} />Verified</label>
+            <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.isPublic} onChange={(event) => setForm({ ...form, isPublic: event.target.checked })} />Public</label>
+            {save.error ? <p className="text-sm text-danger">{(save.error as Error).message}</p> : null}
             <Button disabled={!form.name || save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> Save food</Button>
           </div>
         )}
@@ -91,5 +91,5 @@ function unit(key: string) {
 }
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
-  return <label className="block text-sm font-medium text-zinc-200">{label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
+  return <label className="block text-sm font-medium text-foreground">{label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span><span className="mt-2 block">{children}</span></label>;
 }

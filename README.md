@@ -1,90 +1,57 @@
-# IronForge AI Fitness Platform
+# IronForge
 
-Enterprise-style fitness MVP built with Next.js App Router, TypeScript, Tailwind CSS, Prisma, PostgreSQL, JWT auth, Zod validation, React Hook Form, TanStack Query, Framer Motion, Lenis, lucide-react, and Recharts.
+Meal logging, workout tracking and coaching in one web app. Athletes log food and training, coaches assign plans to clients who agree to share, and admins manage users and content.
 
-## What It Does
+Based on [ironforge-ai-fitness-platform](https://github.com/abdullahhrajpoot/ironforge-ai-fitness-platform) by Abdullah Hassan. This version moves the database from PostgreSQL to MongoDB, the hosting from Vercel to Render, and has a simpler interface.
 
-- Registers users with a default `free_user` role and default `AthleteProfile`.
-- Authenticates with JWT plus bcrypt password hashing.
-- Resolves RBAC permissions before protected route operations.
-- Checks ownership or active coach-client consent before coach data access.
-- Logs foods with frozen calories/protein/carbs/fat at log time.
-- Starts mesocycles, starts sessions, logs sets, completes workouts, estimates PRs, and stores adaptive recommendations.
-- Ships demo roles, users, foods, exercises, mesocycle templates, workout data, body metrics, coach relationships, and admin access.
+**Built with** Next.js, TypeScript, Tailwind CSS, Prisma 6, MongoDB, TanStack Query and Recharts.
 
-## Setup
+## Run it locally
+
+You need Node.js 22.
 
 ```bash
 npm install
-npm run db:generate
+cp .env.example .env
 ```
 
-Create the database if it does not exist:
+Edit `.env`: set a long random `JWT_SECRET` and choose a `DEMO_PASSWORD`. Then start a local MongoDB and leave it running. The first run downloads MongoDB, which is close to 900 MB.
 
 ```bash
-psql -U postgres -d postgres -f scripts/init-db.sql
+npm run db:local
 ```
 
-The app expects:
-
-```env
-DATABASE_URL="postgresql://postgres:Abdullah%4035202@localhost:5432/ironforge_fitness?schema=public"
-JWT_SECRET="replace-this-with-a-long-local-secret-for-development"
-NEXT_PUBLIC_APP_NAME="IronForge AI Fitness"
-```
-
-The secret-bearing `.env` file is ignored by git. `.env.example` documents the local values.
-
-## Database
+In a second terminal:
 
 ```bash
 npm run db:push
 npm run db:seed
-npm run db:studio
-```
-
-`db:push` syncs the Prisma schema. `db:seed` creates demo users, permissions, foods, exercises, training templates, body metrics, session history, PRs, and coach-client consent.
-
-## Run
-
-```bash
 npm run dev
 ```
 
-Production-style check:
+Open http://localhost:3000. To use MongoDB Atlas instead, put its connection string in `DATABASE_URL` and skip `db:local`.
 
-```bash
-npm run build
-npm run start -- -p 3002
-```
+`db:seed` clears the database before adding demo data.
 
-## Demo Accounts
+## Demo accounts
 
-- `demo@ironforge.dev` / `Password123!` / `free_user`
-- `premium@ironforge.dev` / `Password123!` / `premium_user`
-- `coach@ironforge.dev` / `Password123!` / `coach`
-- `admin@ironforge.dev` / `Password123!` / `admin`
+All four use the `DEMO_PASSWORD` you set before seeding.
 
-## Quality
+| Email | Role |
+| --- | --- |
+| `demo@ironforge.dev` | Free athlete |
+| `premium@ironforge.dev` | Premium athlete |
+| `coach@ironforge.dev` | Coach |
+| `admin@ironforge.dev` | Admin |
 
-```bash
-npm run lint
-npm run build
-npm run test:app
-```
+## Check it
 
-Endpoint verification performed locally against the built server: login, dashboard, food search, meal logging, nutrition summary, session start, set logging, workout completion, and adaptive recommendation creation.
+With the app running, `npm run test:smoke` signs in as each role and exercises the API, including permission checks. It creates a few records and removes them again.
 
-## Docs
+## Notes on MongoDB
 
-- `docs/schema.md`: full schema reference.
-- `docs/api.md`: route, permission, request, and response guide.
-- `docs/issues-addressed.md`: issue-by-issue before/fix/after/testing ledger.
-- `docs/seed-data.md`: seeded roles, users, templates, foods, and exercises.
-- `docs/manual-testing.md`: first-time tester walkthrough covering UI flows, permissions, expected behavior, and failure checks.
-- `docs/access-control-subscriptions.md`: RBAC, subscription hierarchy, admin controls, and app-layer row access context.
-- `DEPLOYMENT.md`: Vercel + Neon deployment steps.
+- Prisma is pinned to version 6, which has the MongoDB connector this app uses.
+- Transactions need a replica set. Atlas and `db:local` both provide one.
+- Date-only fields are stored as midnight UTC. `src/lib/create-prisma-client.ts` handles this.
 
-## Auth Note
-
-The API sets an httpOnly development cookie and returns the JWT. The UI stores the token in localStorage for simple local testing; production should rely on httpOnly cookies and CSRF-aware mutations.
+More detail is in `docs/` and `DEPLOYMENT.md`.

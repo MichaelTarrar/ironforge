@@ -75,7 +75,7 @@ That means a newly registered free user has the correct plan, role, and starter 
 
 ## App-Layer RLS
 
-This project enforces row-level access in the Next.js API layer rather than PostgreSQL RLS policies.
+This project enforces row-level access in the Next.js API layer rather than MongoDB RLS policies.
 
 Rules:
 
@@ -86,7 +86,7 @@ Rules:
 - Subscription upgrades work by changing roles; the next login or `/api/auth/me` call resolves the new permissions from the database.
 - `AppShell` calls `/api/auth/me` and hides navigation items that the user does not have permission to access.
 
-If true PostgreSQL RLS is added later, mirror these same ownership, admin, and coach-consent rules at the database policy layer.
+If true MongoDB RLS is added later, mirror these same ownership, admin, and coach-consent rules at the database policy layer.
 
 ## Verified Route Behavior
 

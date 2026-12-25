@@ -9,7 +9,7 @@ From the project root:
 ```bash
 npm install
 npm run db:generate
-psql -U postgres -d postgres -f scripts/init-db.sql
+npm run db:local
 npm run db:push
 npm run db:seed
 npm run dev
@@ -29,10 +29,10 @@ Expected result: lint and production build pass.
 
 | Account | Password | Role | Best For |
 | --- | --- | --- | --- |
-| `demo@ironforge.dev` | `Password123!` | `free_user` | Free-user nutrition and basic training |
-| `premium@ironforge.dev` | `Password123!` | `premium_user` | Full athlete workflow, analytics, adaptive engine |
-| `coach@ironforge.dev` | `Password123!` | `coach` | Coach-client consent workflow |
-| `admin@ironforge.dev` | `Password123!` | `admin` | User and role administration |
+| `demo@ironforge.dev` | `the DEMO_PASSWORD value` | `free_user` | Free-user nutrition and basic training |
+| `premium@ironforge.dev` | `the DEMO_PASSWORD value` | `premium_user` | Full athlete workflow, analytics, adaptive engine |
+| `coach@ironforge.dev` | `the DEMO_PASSWORD value` | `coach` | Coach-client consent workflow |
+| `admin@ironforge.dev` | `the DEMO_PASSWORD value` | `admin` | User and role administration |
 
 After reseeding, sign out and log in again. Reseeding deletes and recreates users, so old JWTs from localStorage no longer point at valid user IDs. Do not run the destructive seed against real production users.
 
@@ -101,7 +101,7 @@ Route: `/login`
 
 Test:
 
-1. Enter `premium@ironforge.dev` and `Password123!`.
+1. Enter `premium@ironforge.dev` and `the DEMO_PASSWORD value`.
 2. Submit.
 3. Confirm you land on `/dashboard`.
 4. Sign out from the sidebar.
@@ -411,7 +411,7 @@ Login and reuse the token:
 $base = "http://localhost:3000"
 $login = Invoke-RestMethod -Method Post -Uri "$base/api/auth/login" -ContentType "application/json" -Body (@{
   email = "premium@ironforge.dev"
-  password = "Password123!"
+  password = "the DEMO_PASSWORD value"
 } | ConvertTo-Json)
 $headers = @{ Authorization = "Bearer $($login.token)" }
 ```

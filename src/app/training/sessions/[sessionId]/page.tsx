@@ -46,12 +46,12 @@ export default function WorkoutSessionDetailPage() {
 
   return (
     <AppShell>
-      <Link href="/training" className="text-sm font-semibold text-lime-200">Back to Training</Link>
+      <Link href="/training" className="text-sm font-semibold text-primary">Back to Training</Link>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <Badge>{session?.status ?? "Loading"}</Badge>
-          <h1 className="mt-3 text-4xl font-black">{session?.title ?? session?.dayTemplate?.dayLabel ?? session?.template?.name ?? "Workout session"}</h1>
-          <p className="mt-2 text-sm text-zinc-400">{session ? `${session.workoutType ?? session.sessionType} - ${new Date(session.workoutDate ?? session.startedAt).toLocaleString()}` : "Loading session..."}</p>
+          <h1 className="text-3xl font-bold">{session?.title ?? session?.dayTemplate?.dayLabel ?? session?.template?.name ?? "Workout session"}</h1>
+          <p className="mt-2 text-sm text-soft">{session ? `${session.workoutType ?? session.sessionType} - ${new Date(session.workoutDate ?? session.startedAt).toLocaleString()}` : "Loading session..."}</p>
         </div>
         <div className="flex gap-2">
           <Link href={`/training/sessions/${params.sessionId}/edit`}><Button variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link>
@@ -72,13 +72,13 @@ export default function WorkoutSessionDetailPage() {
                   ))}
                 </TBody>
               </Table>
-              {!session.sets.length ? <p className="text-sm text-zinc-400">No strength sets were logged for this session.</p> : null}
+              {!session.sets.length ? <p className="text-sm text-soft">No strength sets were logged for this session.</p> : null}
             </CardContent>
           </Card>
           <div className="space-y-4">
             <Card>
               <CardHeader><CardTitle>Session details</CardTitle></CardHeader>
-              <CardContent className="space-y-2 text-sm text-zinc-300">
+              <CardContent className="space-y-2 text-sm text-soft">
                 <p>Type: {session.workoutType ?? session.sessionType}</p>
                 <p>Date/time: {new Date(session.workoutDate ?? session.startedAt).toLocaleString()}</p>
                 <p>Status: {session.status}</p>
@@ -88,7 +88,7 @@ export default function WorkoutSessionDetailPage() {
             {session.cardioActivity ? (
               <Card>
                 <CardHeader><CardTitle>Cardio details</CardTitle></CardHeader>
-                <CardContent className="space-y-2 text-sm text-zinc-300">
+                <CardContent className="space-y-2 text-sm text-soft">
                   <p>Activity type: {session.cardioActivity}</p>
                   <p>Duration: {session.cardioDurationMinutes} minutes</p>
                   <p>Distance: {session.cardioDistanceKm ?? "Optional"} km</p>
@@ -100,16 +100,16 @@ export default function WorkoutSessionDetailPage() {
             ) : null}
             <Card>
               <CardHeader><CardTitle>PRs achieved</CardTitle></CardHeader>
-              <CardContent className="space-y-2 text-sm text-zinc-300">
+              <CardContent className="space-y-2 text-sm text-soft">
                 {(detail.data?.records ?? []).map((record: any) => <p key={record.prId}>{record.exercise.name}: {record.prType} {formatNumber(record.value, 1)}</p>)}
-                {!detail.data?.records?.length ? <p className="text-zinc-400">No PRs recorded for this session.</p> : null}
+                {!detail.data?.records?.length ? <p className="text-soft">No PRs recorded for this session.</p> : null}
               </CardContent>
             </Card>
             <Card>
               <CardHeader><CardTitle>Adaptive recommendations</CardTitle></CardHeader>
-              <CardContent className="space-y-2 text-sm text-zinc-300">
+              <CardContent className="space-y-2 text-sm text-soft">
                 {(session.adjustments ?? []).map((item: any) => <p key={item.adjustmentId}>{item.exercise?.name ?? "Session"}: {item.reason}</p>)}
-                {!session.adjustments?.length ? <p className="text-zinc-400">No recommendations yet.</p> : null}
+                {!session.adjustments?.length ? <p className="text-soft">No recommendations yet.</p> : null}
               </CardContent>
             </Card>
           </div>
@@ -123,7 +123,7 @@ export default function WorkoutSessionDetailPage() {
           <Field label="Workout type" required><Input value={formValues.workoutType} onChange={(event) => setForm({ ...form, workoutType: event.target.value })} /></Field>
           <Field label="Start time" helper="Optional"><Input type="time" value={formValues.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} /></Field>
           <Field label="Notes" helper="Optional"><Input value={formValues.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></Field>
-          {update.error ? <p className="text-sm text-red-200">{(update.error as Error).message}</p> : null}
+          {update.error ? <p className="text-sm text-danger">{(update.error as Error).message}</p> : null}
           <Button disabled={update.isPending} onClick={() => update.mutate()}><Save className="h-4 w-4" /> Save workout</Button>
         </div>
       </Dialog>
@@ -133,8 +133,8 @@ export default function WorkoutSessionDetailPage() {
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
   return (
-    <label className="block text-sm font-medium text-zinc-200">
-      {label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span>
+    <label className="block text-sm font-medium text-foreground">
+      {label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span>
       <span className="mt-2 block">{children}</span>
     </label>
   );

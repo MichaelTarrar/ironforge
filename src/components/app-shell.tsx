@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, ClipboardCheck, Dumbbell, FileText, Home, LayoutDashboard, NotebookPen, Shield, Soup, UserCircle, Users, Utensils } from "lucide-react";
+import { Activity, BarChart3, ClipboardCheck, Dumbbell, FileText, Home, LayoutDashboard, Menu, NotebookPen, Shield, Soup, UserCircle, Users, Utensils, X } from "lucide-react";
 import * as React from "react";
 import { appNavItems, visibleNavItems, type AccessSession } from "@/lib/access-control";
 import { api } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
+import { Brand } from "./brand";
 import { Button } from "./ui/button";
 
 const iconByHref = {
@@ -43,6 +44,7 @@ const iconByHref = {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const [session, setSession] = React.useState<AccessSession | null>(null);
 
   React.useEffect(() => {
@@ -61,35 +63,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const nav = session ? visibleNavItems(session) : appNavItems.filter((item) => item.href === "/dashboard");
+  // Highlight only the most specific match, so /training/assigned does not also light up /training.
+  const activeHref = nav
+    .filter((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`)))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    localStorage.removeItem("ironforge_token");
+    router.push("/login");
+  }
+
+  const links = (
+    <nav className="space-y-1">
+      {nav.map((item) => (
+        <NavLink key={item.href} item={item} active={item.href === activeHref} />
+      ))}
+    </nav>
+  );
+
   return (
-    <div className="forge-bg min-h-screen">
-      <aside className="fixed left-0 top-0 hidden h-screen w-64 border-r border-white/10 bg-black/35 p-5 backdrop-blur-xl lg:block">
-        <Link href="/" className="mb-8 flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-md bg-lime-300 font-black text-black">IF</span>
-          <span>
-            <span className="block text-sm font-bold uppercase tracking-[0.2em] text-lime-200">IronForge</span>
-            <span className="text-xs text-zinc-500">AI Fitness OS</span>
-          </span>
-        </Link>
-        <nav className="space-y-2">
-          {nav.map((item) => (
-            <NavLink key={item.href} item={item} active={pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`))} />
-          ))}
-        </nav>
-        <Button
-          variant="secondary"
-          className="absolute bottom-5 left-5 right-5"
-          onClick={async () => {
-            await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
-            localStorage.removeItem("ironforge_token");
-            router.push("/login");
-          }}
-        >
-          Sign out
-        </Button>
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface lg:hidden">
+        <div className="flex h-16 items-center justify-between px-4">
+          <Brand />
+          <Button variant="ghost" size="icon" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+        </div>
+        {menuOpen ? (
+          <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line p-4" onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setMenuOpen(false); }}>
+            {links}
+            <Button variant="secondary" className="mt-4 w-full" onClick={signOut}>Sign out</Button>
+          </div>
+        ) : null}
+      </header>
+      <aside className="fixed left-0 top-0 hidden h-screen w-60 flex-col border-r border-line bg-surface p-4 lg:flex">
+        <div className="mb-6 px-1"><Brand /></div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{links}</div>
+        <Button variant="secondary" className="mt-4 w-full" onClick={signOut}>Sign out</Button>
       </aside>
-      <main className="lg:pl-64">
-        <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8">{children}</div>
+      <main className="lg:pl-60">
+        <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
       </main>
     </div>
   );
@@ -107,8 +121,8 @@ function NavLink({
     <Link
       href={item.href}
       className={cn(
-        "flex items-center gap-3 rounded-md px-3 py-2 text-sm text-zinc-400 transition hover:bg-white/8 hover:text-white",
-        active && "bg-white/10 text-white",
+        "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-soft transition hover:bg-muted hover:text-foreground",
+        active && "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
       )}
     >
       <Icon className="h-4 w-4" />

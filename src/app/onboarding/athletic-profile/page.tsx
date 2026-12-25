@@ -7,7 +7,6 @@ import { useMutation } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { api } from "@/lib/client-api";
 import { todayIso } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -61,12 +60,11 @@ export default function AthleticProfileOnboardingPage() {
   }
 
   return (
-    <main className="forge-bg min-h-screen px-4 py-10">
+    <main className="bg-background min-h-screen px-4 py-10">
       <div className="mx-auto max-w-4xl">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Platform</Link>
-        <Badge>Mandatory onboarding</Badge>
-        <h1 className="mt-3 text-4xl font-black">Athletic profile</h1>
-        <p className="mt-2 text-zinc-400">Complete these required fields before entering the dashboard. Today’s first body metric will be recorded for {todayIso()}.</p>
+        <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Platform</Link>
+        <h1 className="text-3xl font-bold">Athletic profile</h1>
+        <p className="mt-2 text-soft">Complete these required fields before entering the dashboard. Today’s first body metric will be recorded for {todayIso()}.</p>
         <Card className="mt-6">
           <CardHeader><CardTitle>Training baseline</CardTitle></CardHeader>
           <CardContent className="space-y-5">
@@ -83,10 +81,10 @@ export default function AthleticProfileOnboardingPage() {
             </div>
 
             <div>
-              <p className="text-sm font-medium text-zinc-200">Available equipment <span className="text-xs text-zinc-500">Optional</span></p>
+              <p className="text-sm font-medium text-foreground">Available equipment <span className="text-xs text-soft">Optional</span></p>
               <div className="mt-2 grid gap-2 sm:grid-cols-3">
                 {equipmentOptions.map((item) => (
-                  <label key={item} className="flex items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-zinc-300">
+                  <label key={item} className="flex items-center gap-2 rounded-md border border-line bg-muted px-3 py-2 text-sm text-soft">
                     <input type="checkbox" checked={form.availableEquipment.includes(item)} onChange={() => toggleEquipment(item)} />
                     {item}
                   </label>
@@ -96,7 +94,7 @@ export default function AthleticProfileOnboardingPage() {
 
             <TextArea label="Injury notes" helper="Optional" value={form.injuryNotes} onChange={(value) => setForm({ ...form, injuryNotes: value })} placeholder="Shoulder irritation on deep dips" />
             <TextArea label="General notes" helper="Optional" value={form.notes} onChange={(value) => setForm({ ...form, notes: value })} placeholder="Morning weigh-ins, night shift schedule, equipment limits" />
-            {submit.error ? <p className="rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(submit.error as Error).message}</p> : null}
+            {submit.error ? <p className="rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(submit.error as Error).message}</p> : null}
             <Button disabled={submit.isPending || !form.heightCm || !form.currentWeightKg || !form.biologicalSex} onClick={() => submit.mutate()}>
               <CheckCircle2 className="h-4 w-4" /> {submit.isPending ? "Saving..." : "Complete onboarding"}
             </Button>
@@ -109,8 +107,8 @@ export default function AthleticProfileOnboardingPage() {
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
   return (
-    <label className="block text-sm font-medium text-zinc-200">
-      {label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span>
+    <label className="block text-sm font-medium text-foreground">
+      {label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span>
       <span className="mt-2 block">{children}</span>
     </label>
   );
@@ -118,7 +116,7 @@ function Field({ label, helper, required, children }: { label: string; helper?: 
 
 function Select({ value, options, labels, onChange }: { value: string; options: string[]; labels?: string[]; onChange: (value: string) => void }) {
   return (
-    <select className="h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white" value={value} onChange={(event) => onChange(event.target.value)}>
+    <select className="h-10 w-full rounded-md border border-line bg-muted px-3 text-sm text-foreground" value={value} onChange={(event) => onChange(event.target.value)}>
       {options.map((option, index) => <option key={`${option}-${index}`} value={option}>{labels?.[index] ?? option}</option>)}
     </select>
   );
@@ -126,9 +124,9 @@ function Select({ value, options, labels, onChange }: { value: string; options: 
 
 function TextArea({ label, helper, value, placeholder, onChange }: { label: string; helper: string; value: string; placeholder: string; onChange: (value: string) => void }) {
   return (
-    <label className="block text-sm font-medium text-zinc-200">
-      {label} <span className="text-xs text-zinc-500">{helper}</span>
-      <textarea className="mt-2 min-h-24 w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-lime-300/70 focus:ring-2 focus:ring-lime-300/15" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
+    <label className="block text-sm font-medium text-foreground">
+      {label} <span className="text-xs text-soft">{helper}</span>
+      <textarea className="mt-2 min-h-24 w-full rounded-md border border-line bg-muted px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-soft focus:border-primary/25 focus:ring-2 focus:ring-primary/15" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
     </label>
   );
 }

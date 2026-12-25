@@ -5,7 +5,7 @@ export function Badge({ className, ...props }: React.HTMLAttributes<HTMLSpanElem
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border border-lime-300/25 bg-lime-300/10 px-2 py-1 text-xs font-medium text-lime-200",
+        "inline-flex items-center rounded-md border border-primary/25 bg-primary-soft px-2 py-1 text-xs font-medium text-primary",
         className,
       )}
       {...props}

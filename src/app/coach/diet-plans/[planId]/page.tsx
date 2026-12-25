@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Pencil, XCircle } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -23,12 +22,11 @@ export default function CoachDietPlanDetailPage() {
   const plan = detail.data?.plan;
   return (
     <AppShell>
-      <Link href="/coach/diet-plans" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Diet Plans</Link>
+      <Link href="/coach/diet-plans" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Diet Plans</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Badge>Diet plan</Badge>
-          <h1 className="mt-3 text-4xl font-black">{plan?.title ?? "Diet plan"}</h1>
-          <p className="mt-2 text-sm text-zinc-400">{plan?.client?.displayName} - {plan?.durationLabel}</p>
+          <h1 className="text-3xl font-bold">{plan?.title ?? "Diet plan"}</h1>
+          <p className="mt-2 text-sm text-soft">{plan?.client?.displayName} - {plan?.durationLabel}</p>
         </div>
         {plan ? <div className="flex gap-2"><Link href={`/coach/diet-plans/${plan.planId}/edit`}><Button variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link><Button variant="danger" disabled={archive.isPending} onClick={() => confirm("Archive this diet plan?") && archive.mutate()}><XCircle className="h-4 w-4" /> Archive</Button></div> : null}
       </div>
@@ -61,5 +59,5 @@ export default function CoachDietPlanDetailPage() {
 }
 
 function Info({ label, value }: { label: string; value: string }) {
-  return <Card className="p-4"><p className="text-xs uppercase text-zinc-500">{label}</p><p className="mt-2 font-semibold text-white">{value || "Not set"}</p></Card>;
+  return <Card className="p-4"><p className="text-xs text-soft">{label}</p><p className="mt-2 font-semibold text-foreground">{value || "Not set"}</p></Card>;
 }

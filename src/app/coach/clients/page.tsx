@@ -14,10 +14,10 @@ export default function CoachClientsPage() {
   const clients = useQuery({ queryKey: ["coach-clients"], queryFn: () => api<any>("/api/coach/clients") });
   return (
     <AppShell>
-      <Link href="/coach" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Coach Dashboard</Link>
+      <Link href="/coach" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Coach Dashboard</Link>
       <Badge className="mt-5">Client management</Badge>
-      <h1 className="mt-3 text-4xl font-black">Clients</h1>
-      <p className="mt-2 text-sm text-zinc-400">Active and pending clients are loaded only from coach-client relationships.</p>
+      <h1 className="text-3xl font-bold">Clients</h1>
+      <p className="mt-2 text-sm text-soft">Active and pending clients are loaded only from coach-client relationships.</p>
       <Card className="mt-6">
         <CardHeader><CardTitle>Active clients</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
@@ -26,7 +26,7 @@ export default function CoachClientsPage() {
             <TBody>
               {(clients.data?.clients ?? []).map((relationship: any) => (
                 <TR key={relationship.relationshipId}>
-                  <TD>{relationship.client.displayName}<span className="block text-xs text-zinc-500">{relationship.client.email}</span></TD>
+                  <TD>{relationship.client.displayName}<span className="block text-xs text-soft">{relationship.client.email}</span></TD>
                   <TD>{relationship.client.athleteProfile?.primaryGoal ?? "No goal"}</TD>
                   <TD>{relationship.client.coachDietPlansReceived?.[0]?.title ?? "No active plan"}</TD>
                   <TD>{relationship.accessNutrition ? `${relationship.nutritionCompliancePct ?? 0}%` : "blocked"}</TD>

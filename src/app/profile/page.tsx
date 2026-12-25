@@ -6,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Circle, Plus, Save, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { TrendChart } from "@/components/charts";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -80,9 +79,8 @@ export default function ProfilePage() {
   if (isManagement) {
     return (
       <AppShell>
-        <Badge>Manager account</Badge>
-        <h1 className="mt-3 text-4xl font-black">Profile</h1>
-        <p className="mt-3 text-sm text-zinc-300">Coaches and admins are manager-only accounts in Option B. Personal tracking is disabled in this workspace.</p>
+        <h1 className="text-3xl font-bold">Profile</h1>
+        <p className="mt-3 text-sm text-soft">Coaches and admins are manager-only accounts in Option B. Personal tracking is disabled in this workspace.</p>
         <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to manager dashboard</Button></Link>
       </AppShell>
     );
@@ -90,9 +88,8 @@ export default function ProfilePage() {
 
   return (
     <AppShell>
-      <Badge>Account + athletic profile</Badge>
-      <h1 className="mt-3 text-4xl font-black">Profile</h1>
-      <p className="mt-2 text-sm text-zinc-400">Manage your athlete profile, body metrics, subscription details, and account security.</p>
+      <h1 className="text-3xl font-bold">Profile</h1>
+      <p className="mt-2 text-sm text-soft">Manage your athlete profile, body metrics, subscription details, and account security.</p>
       <PlanDetails profile={profileData} />
       <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_0.9fr]">
         <Card>
@@ -108,11 +105,11 @@ export default function ProfilePage() {
             <Field label="Experience level" required><Input value={profileValues.experienceLevel} onChange={(event) => setProfileForm({ ...profileForm, experienceLevel: event.target.value })} /></Field>
             <Field label="Available training days per week" required><Input type="number" min={1} max={7} value={profileValues.availableDaysPerWeek} onChange={(event) => setProfileForm({ ...profileForm, availableDaysPerWeek: event.target.value })} /></Field>
             <Field label="Available equipment" helper="Optional, comma separated"><Input value={profileValues.availableEquipment} onChange={(event) => setProfileForm({ ...profileForm, availableEquipment: event.target.value })} placeholder="barbell, dumbbell, cable" /></Field>
-            <label className="block text-sm font-medium text-zinc-200 md:col-span-2">
-              Injury notes <span className="text-xs text-zinc-500">Optional</span>
-              <textarea className="mt-2 min-h-24 w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none" value={profileValues.injuryNotes} onChange={(event) => setProfileForm({ ...profileForm, injuryNotes: event.target.value })} />
+            <label className="block text-sm font-medium text-foreground md:col-span-2">
+              Injury notes <span className="text-xs text-soft">Optional</span>
+              <textarea className="mt-2 min-h-24 w-full rounded-md border border-line bg-muted px-3 py-2 text-sm text-foreground outline-none" value={profileValues.injuryNotes} onChange={(event) => setProfileForm({ ...profileForm, injuryNotes: event.target.value })} />
             </label>
-            {saveProfile.error ? <p className="text-sm text-red-200 md:col-span-2">{(saveProfile.error as Error).message}</p> : null}
+            {saveProfile.error ? <p className="text-sm text-danger md:col-span-2">{(saveProfile.error as Error).message}</p> : null}
             <Button className="md:col-span-2" disabled={saveProfile.isPending} onClick={() => saveProfile.mutate()}><Save className="h-4 w-4" /> Save profile</Button>
           </CardContent>
         </Card>
@@ -133,7 +130,7 @@ export default function ProfilePage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <Card>
           <CardHeader><CardTitle>Weight trend</CardTitle></CardHeader>
-          <CardContent>{trend.length ? <TrendChart data={trend} /> : <p className="text-sm text-zinc-400">No body metric history yet.</p>}</CardContent>
+          <CardContent>{trend.length ? <TrendChart data={trend} /> : <p className="text-sm text-soft">No body metric history yet.</p>}</CardContent>
         </Card>
         <Card>
           <CardHeader><CardTitle>Body metric history</CardTitle></CardHeader>
@@ -151,26 +148,26 @@ export default function ProfilePage() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader><CardTitle><ShieldCheck className="mr-2 inline h-5 w-5 text-lime-200" />Change password</CardTitle></CardHeader>
+        <CardHeader><CardTitle><ShieldCheck className="mr-2 inline h-5 w-5 text-primary" />Change password</CardTitle></CardHeader>
         <CardContent className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
           <div className="space-y-4">
             <Field label="Current password" required><Input type="password" autoComplete="current-password" value={passwordForm.currentPassword} onChange={(event) => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })} /></Field>
             <Field label="New password" required><Input type="password" autoComplete="new-password" value={passwordForm.newPassword} onChange={(event) => setPasswordForm({ ...passwordForm, newPassword: event.target.value })} /></Field>
             <Field label="Confirm new password" required><Input type="password" autoComplete="new-password" value={passwordForm.confirmNewPassword} onChange={(event) => setPasswordForm({ ...passwordForm, confirmNewPassword: event.target.value })} /></Field>
-            {passwordForm.confirmNewPassword && passwordForm.newPassword !== passwordForm.confirmNewPassword ? <p className="text-sm text-amber-100">Passwords do not match</p> : null}
-            {changePassword.error ? <p className="rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(changePassword.error as Error).message}</p> : null}
-            {changePassword.isSuccess ? <p className="rounded-md border border-lime-300/30 bg-lime-300/10 p-3 text-sm text-lime-200">Password updated successfully.</p> : null}
+            {passwordForm.confirmNewPassword && passwordForm.newPassword !== passwordForm.confirmNewPassword ? <p className="text-sm text-warning">Passwords do not match</p> : null}
+            {changePassword.error ? <p className="rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(changePassword.error as Error).message}</p> : null}
+            {changePassword.isSuccess ? <p className="rounded-md border border-primary/25 bg-primary-soft p-3 text-sm text-primary">Password updated successfully.</p> : null}
             <Button disabled={!passwordForm.currentPassword || !passwordForm.newPassword || passwordForm.newPassword !== passwordForm.confirmNewPassword || changePassword.isPending} onClick={() => changePassword.mutate()}>
               <Save className="h-4 w-4" /> {changePassword.isPending ? "Saving..." : "Update password"}
             </Button>
           </div>
-          <div className="rounded-md border border-white/10 bg-black/25 p-4">
-            <p className="text-sm font-semibold text-zinc-200">Password rules</p>
+          <div className="rounded-md border border-line bg-muted p-4">
+            <p className="text-sm font-semibold text-foreground">Password rules</p>
             <div className="mt-3 grid gap-2 text-sm">
               {passwordRules.map((rule) => {
                 const passed = rule.test(passwordForm.newPassword);
                 const Icon = passed ? CheckCircle2 : Circle;
-                return <span key={rule.key} className={passed ? "flex items-center gap-2 text-lime-200" : "flex items-center gap-2 text-zinc-400"}><Icon className="h-4 w-4" />{rule.label}</span>;
+                return <span key={rule.key} className={passed ? "flex items-center gap-2 text-primary" : "flex items-center gap-2 text-soft"}><Icon className="h-4 w-4" />{rule.label}</span>;
               })}
             </div>
           </div>
@@ -189,7 +186,7 @@ function PlanDetails({ profile }: { profile: any }) {
   return (
     <Card className="mt-6">
       <CardHeader><CardTitle>Subscription details</CardTitle></CardHeader>
-      <CardContent className="grid gap-3 text-sm text-zinc-300 sm:grid-cols-2 lg:grid-cols-4">
+      <CardContent className="grid gap-3 text-sm text-soft sm:grid-cols-2 lg:grid-cols-4">
         <ReadOnly label="Current plan" value={planName} />
         <ReadOnly label="Subscription status" value={status} />
         <ReadOnly label="Start date" value={startedAt} />
@@ -202,8 +199,8 @@ function PlanDetails({ profile }: { profile: any }) {
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
   return (
-    <label className="block text-sm font-medium text-zinc-200">
-      {label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span>
+    <label className="block text-sm font-medium text-foreground">
+      {label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span>
       <span className="mt-2 block">{children}</span>
     </label>
   );
@@ -212,8 +209,8 @@ function Field({ label, helper, required, children }: { label: string; helper?: 
 function ReadOnly({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-sm font-medium text-zinc-200">{label}</p>
-      <p className="mt-2 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-zinc-300">{value || "Not set"}</p>
+      <p className="text-sm font-medium text-foreground">{label}</p>
+      <p className="mt-2 rounded-md border border-line bg-muted px-3 py-2 text-sm text-soft">{value || "Not set"}</p>
     </div>
   );
 }

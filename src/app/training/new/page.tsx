@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Bike, Plus, Save, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -63,10 +62,9 @@ export default function NewWorkoutPage() {
 
   return (
     <AppShell>
-      <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
-      <Badge>Standalone logging</Badge>
-      <h1 className="mt-3 text-4xl font-black">Log workout</h1>
-      <p className="mt-2 text-sm text-zinc-400">Create a standalone strength, cardio, mobility, recovery, or custom session backed by the workout API.</p>
+      <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
+      <h1 className="text-3xl font-bold">Log workout</h1>
+      <p className="mt-2 text-sm text-soft">Create a standalone strength, cardio, mobility, recovery, or custom session backed by the workout API.</p>
       <div className="mt-6 grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
         <Card>
           <CardHeader><CardTitle>Workout details</CardTitle></CardHeader>
@@ -77,8 +75,8 @@ export default function NewWorkoutPage() {
             <Field label="Start time" helper="Optional"><Input type="time" value={form.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} /></Field>
             <Field label="Notes" helper="Optional"><Input value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} placeholder="Session context, energy, intent, or coach notes" /></Field>
             {form.workoutType === "cardio" ? (
-              <div className="space-y-4 rounded-md border border-cyan-300/20 bg-cyan-300/10 p-4">
-                <div className="flex items-center gap-2 font-semibold text-cyan-100"><Bike className="h-4 w-4" /> Cardio details</div>
+              <div className="space-y-4 rounded-md border border-line bg-muted p-4">
+                <div className="flex items-center gap-2 font-semibold text-primary"><Bike className="h-4 w-4" /> Cardio details</div>
                 <Field label="Activity type" required><Select value={form.cardioActivity} options={cardioActivities} onChange={(value) => setForm({ ...form, cardioActivity: value })} /></Field>
                 <Field label="Duration in minutes" required><Input type="number" value={form.cardioDurationMinutes} onChange={(event) => setForm({ ...form, cardioDurationMinutes: event.target.value })} /></Field>
                 <Field label="Distance in km" helper="Optional"><Input type="number" value={form.cardioDistanceKm} onChange={(event) => setForm({ ...form, cardioDistanceKm: event.target.value })} /></Field>
@@ -87,7 +85,7 @@ export default function NewWorkoutPage() {
                 <Field label="Intensity" required><Select value={form.cardioIntensity} options={intensities} onChange={(value) => setForm({ ...form, cardioIntensity: value })} /></Field>
               </div>
             ) : null}
-            {save.error ? <p className="rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(save.error as Error).message}</p> : null}
+            {save.error ? <p className="rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(save.error as Error).message}</p> : null}
             <Button disabled={!form.title || save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> Save workout</Button>
           </CardContent>
         </Card>
@@ -106,11 +104,11 @@ export default function NewWorkoutPage() {
                   <Field label="RPE" helper="Optional"><Input type="number" value={draftSet.rpeActual} onChange={(event) => setDraftSet({ ...draftSet, rpeActual: Number(event.target.value) })} /></Field>
                   <Field label="Rest period in seconds" helper="Optional"><Input type="number" value={draftSet.restTakenSeconds} onChange={(event) => setDraftSet({ ...draftSet, restTakenSeconds: Number(event.target.value) })} /></Field>
                   <Field label="Set notes" helper="Optional"><Input value={draftSet.notes} onChange={(event) => setDraftSet({ ...draftSet, notes: event.target.value })} /></Field>
-                  <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={draftSet.isWarmup} onChange={(event) => setDraftSet({ ...draftSet, isWarmup: event.target.checked })} />Warm-up set</label>
+                  <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={draftSet.isWarmup} onChange={(event) => setDraftSet({ ...draftSet, isWarmup: event.target.checked })} />Warm-up set</label>
                 </div>
                 <Button variant="secondary" onClick={addSet}><Plus className="h-4 w-4" /> Add set</Button>
               </>
-            ) : <p className="text-sm text-zinc-400">This workout type does not require strength sets. Add notes in the workout details panel.</p>}
+            ) : <p className="text-sm text-soft">This workout type does not require strength sets. Add notes in the workout details panel.</p>}
             <Table>
               <THead><TR><TH>Exercise</TH><TH>Set</TH><TH>Reps</TH><TH>Weight (kg)</TH><TH>RIR</TH><TH>RPE</TH><TH></TH></TR></THead>
               <TBody>
@@ -132,8 +130,8 @@ export default function NewWorkoutPage() {
 
 function Field({ label, helper, required, children }: { label: string; helper?: string; required?: boolean; children: React.ReactNode }) {
   return (
-    <label className="block text-sm font-medium text-zinc-200">
-      {label} <span className={required ? "text-xs text-lime-200" : "text-xs text-zinc-500"}>{required ? "Required" : helper ?? "Optional"}</span>
+    <label className="block text-sm font-medium text-foreground">
+      {label} <span className={required ? "text-xs text-primary" : "text-xs text-soft"}>{required ? "Required" : helper ?? "Optional"}</span>
       <span className="mt-2 block">{children}</span>
     </label>
   );
@@ -141,7 +139,7 @@ function Field({ label, helper, required, children }: { label: string; helper?: 
 
 function Select({ value, options, labels, onChange }: { value: string; options: string[]; labels?: string[]; onChange: (value: string) => void }) {
   return (
-    <select className="h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white" value={value} onChange={(event) => onChange(event.target.value)}>
+    <select className="h-10 w-full rounded-md border border-line bg-muted px-3 text-sm text-foreground" value={value} onChange={(event) => onChange(event.target.value)}>
       {options.map((option, index) => <option key={option} value={option}>{labels?.[index] ?? option}</option>)}
     </select>
   );

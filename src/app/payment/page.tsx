@@ -10,12 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export default function PaymentPage() {
   return (
     <AppShell>
-      <Link href="/subscriptions" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200">
+      <Link href="/subscriptions" className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
         <ArrowLeft className="h-4 w-4" /> Back to Subscriptions
       </Link>
       <Badge className="mt-5">Subscription access</Badge>
-      <h1 className="mt-3 text-4xl font-black">Payment requests are not available</h1>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-400">
+      <h1 className="text-3xl font-bold">Payment requests are not available</h1>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-soft">
         IronForge no longer accepts self-submitted plan requests from this page. Create an account, log in, or have an administrator assign the correct plan.
       </p>
       <Card className="mt-6 max-w-2xl">
@@ -23,8 +23,8 @@ export default function PaymentPage() {
           <CardTitle>Stable access paths</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="flex items-start gap-2 text-sm leading-6 text-zinc-300">
-            <ShieldCheck className="mt-0.5 h-4 w-4 text-lime-200" />
+          <p className="flex items-start gap-2 text-sm leading-6 text-soft">
+            <ShieldCheck className="mt-0.5 h-4 w-4 text-primary" />
             Subscription changes are handled through authenticated account management and admin plan assignment.
           </p>
           <div className="flex flex-wrap gap-2">

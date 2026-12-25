@@ -13,14 +13,14 @@ export function Tabs({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="inline-flex rounded-md border border-white/10 bg-white/5 p-1">
+    <div className="inline-flex rounded-md border border-line bg-muted p-1">
       {tabs.map((tab) => (
         <button
           key={tab}
           onClick={() => onChange(tab)}
           className={cn(
-            "rounded px-3 py-1.5 text-sm font-medium text-zinc-400 transition",
-            value === tab && "bg-lime-300 text-black",
+            "rounded px-3 py-1.5 text-sm font-medium text-soft transition",
+            value === tab && "bg-primary text-on-primary",
           )}
         >
           {tab}

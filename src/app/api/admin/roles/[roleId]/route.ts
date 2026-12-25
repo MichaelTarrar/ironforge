@@ -16,7 +16,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ rol
   if ("error" in auth) return auth.error;
   const { roleId } = await context.params;
   const role = await prisma.role.findUnique({
-    where: { roleId: Number(roleId) },
+    where: { roleId },
     include: { rolePermissions: { include: { permission: true } }, userRoles: { include: { user: { select: { userId: true, displayName: true, email: true } } } } },
   });
   if (!role) return NextResponse.json({ error: "Role not found" }, { status: 404 });
@@ -30,7 +30,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ r
     const { roleId } = await context.params;
     const input = roleUpdateSchema.parse(await request.json().catch(() => ({})));
     const role = await prisma.role.update({
-      where: { roleId: Number(roleId) },
+      where: { roleId },
       data: input,
       include: { rolePermissions: { include: { permission: true } } },
     });

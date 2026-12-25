@@ -8,7 +8,12 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await guard(request, "coach:manage_clients");
     if ("error" in auth) return auth.error;
-    const input = await parseJson(request, relationshipSchema);
+    const parsed = await parseJson(request, relationshipSchema);
+    const input = {
+      ...parsed,
+      contractStartDate: parsed.contractStartDate ? new Date(parsed.contractStartDate) : undefined,
+      contractEndDate: parsed.contractEndDate ? new Date(parsed.contractEndDate) : undefined,
+    };
     const relationship = await prisma.coachClientRelationship.upsert({
       where: { coachUserId_clientUserId: { coachUserId: auth.user.userId, clientUserId: input.clientUserId } },
       update: { ...input, status: "active", endedAt: null },

@@ -54,9 +54,8 @@ export default function TrainingPage() {
   if (isManagement) {
     return (
       <AppShell>
-        <Badge>Manager account</Badge>
-        <h1 className="mt-3 text-4xl font-black">Training</h1>
-        <p className="mt-3 text-sm text-zinc-300">Coach/admin accounts cannot log personal training in Option B. Use a separate athlete account for self-tracking.</p>
+        <h1 className="text-3xl font-bold">Training</h1>
+        <p className="mt-3 text-sm text-soft">Coach/admin accounts cannot log personal training in Option B. Use a separate athlete account for self-tracking.</p>
         <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to manager workspace</Button></Link>
       </AppShell>
     );
@@ -69,11 +68,10 @@ export default function TrainingPage() {
 
   return (
     <AppShell>
-      <Badge>Training control</Badge>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-black">Training</h1>
-          <p className="mt-2 text-sm text-zinc-400">Start mesocycle workouts, standalone lifts, cardio sessions, or mobility/recovery work.</p>
+          <h1 className="text-3xl font-bold">Training</h1>
+          <p className="mt-2 text-sm text-soft">Start mesocycle workouts, standalone lifts, cardio sessions, or mobility/recovery work.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/training/new"><Button><Dumbbell className="h-4 w-4" /> Start standalone workout</Button></Link>
@@ -87,16 +85,16 @@ export default function TrainingPage() {
         <CardHeader><CardTitle>Coach-assigned training</CardTitle></CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {(assignedTraining.data?.plans ?? []).slice(0, 3).map((plan: any) => (
-            <div key={plan.planId} className="rounded-md border border-white/10 bg-white/5 p-4">
-              <div className="flex items-center justify-between gap-2"><p className="font-semibold text-white">{plan.title}</p><Badge>{plan.status}</Badge></div>
-              <p className="mt-1 text-xs text-zinc-500">{plan.workoutType} - {plan.dueDate ? `due ${new Date(plan.dueDate).toLocaleDateString()}` : "open due date"}</p>
+            <div key={plan.planId} className="rounded-md border border-line bg-muted p-4">
+              <div className="flex items-center justify-between gap-2"><p className="font-semibold text-foreground">{plan.title}</p><Badge>{plan.status}</Badge></div>
+              <p className="mt-1 text-xs text-soft">{plan.workoutType} - {plan.dueDate ? `due ${new Date(plan.dueDate).toLocaleDateString()}` : "open due date"}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link href={`/training/assigned/${plan.planId}`}><Button size="sm" variant="secondary">View</Button></Link>
                 <Link href={`/training/assigned/${plan.planId}/start`}><Button size="sm">Start</Button></Link>
               </div>
             </div>
           ))}
-          {!assignedTraining.isLoading && !(assignedTraining.data?.plans ?? []).length ? <p className="text-sm text-zinc-400">No assigned workouts from your coach yet.</p> : null}
+          {!assignedTraining.isLoading && !(assignedTraining.data?.plans ?? []).length ? <p className="text-sm text-soft">No assigned workouts from your coach yet.</p> : null}
         </CardContent>
       </Card>
 
@@ -107,10 +105,10 @@ export default function TrainingPage() {
             {current.data?.mesocycle ? (
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-2xl font-black">{current.data.mesocycle.template.name}</p>
+                  <p className="text-2xl font-bold">{current.data.mesocycle.template.name}</p>
                   <Badge>Current</Badge><Badge>Active</Badge>
                 </div>
-                <p className="mt-2 text-zinc-400">Week {current.data.mesocycle.currentWeek} of {current.data.mesocycle.totalWeeks}</p>
+                <p className="mt-2 text-soft">Week {current.data.mesocycle.currentWeek} of {current.data.mesocycle.totalWeeks}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button onClick={() => startSession.mutate({ templateId: current.data.mesocycle.templateId, mesocycleWeek: current.data.mesocycle.currentWeek, title: current.data.mesocycle.template.name, workoutType: "hypertrophy" })}>
                     <Play className="h-4 w-4" /> Start mesocycle workout
@@ -120,18 +118,18 @@ export default function TrainingPage() {
                   <Button variant="danger" onClick={() => updateMeso.mutate({ userMesoId: current.data.mesocycle.userMesoId, status: "cancelled" })}><Square className="h-4 w-4" /> Cancel</Button>
                 </div>
               </div>
-            ) : <p className="text-zinc-400">Start a template to activate progression tracking.</p>}
+            ) : <p className="text-soft">Start a template to activate progression tracking.</p>}
           </CardContent>
         </Card>
         <Card>
           <CardHeader><CardTitle>Mesocycle templates</CardTitle></CardHeader>
           <CardContent className="grid gap-3">
             {(templates.data?.templates ?? []).map((template: any) => (
-              <div key={template.templateId} className="rounded-md border border-white/10 bg-white/5 p-4">
+              <div key={template.templateId} className="rounded-md border border-line bg-muted p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-bold">{template.name} {template.isPremium ? <Badge className="ml-2">Premium</Badge> : <Badge className="ml-2">Free</Badge>}</p>
-                    <p className="text-sm text-zinc-400">{template.durationWeeks} weeks - {template.daysPerWeek} days/week - {template.trainingGoal}</p>
+                    <p className="text-sm text-soft">{template.durationWeeks} weeks - {template.daysPerWeek} days/week - {template.trainingGoal}</p>
                   </div>
                   <Button size="sm" onClick={() => requestStart(template)}>Start</Button>
                 </div>
@@ -145,16 +143,16 @@ export default function TrainingPage() {
         <CardHeader><CardTitle>Mesocycle history</CardTitle></CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {(["paused", "completed", "cancelled", "archived"] as const).flatMap((status) => (history.data?.[status] ?? []).map((meso: any) => (
-            <div key={meso.userMesoId} className="rounded-md border border-white/10 bg-white/5 p-4">
+            <div key={meso.userMesoId} className="rounded-md border border-line bg-muted p-4">
               <div className="flex items-center justify-between gap-2"><p className="font-semibold">{meso.template.name}</p><Badge>{status === "archived" ? "Old cycle" : status}</Badge></div>
-              <p className="mt-1 text-xs text-zinc-500">Started {new Date(meso.startDate).toLocaleDateString()}</p>
+              <p className="mt-1 text-xs text-soft">Started {new Date(meso.startDate).toLocaleDateString()}</p>
               <div className="mt-3 flex gap-2">
                 {status === "paused" ? <Button size="sm" onClick={() => updateMeso.mutate({ userMesoId: meso.userMesoId, status: "active" })}>Resume</Button> : null}
                 {status !== "archived" ? <Button size="sm" variant="secondary" onClick={() => updateMeso.mutate({ userMesoId: meso.userMesoId, status: "archived" })}>Archive</Button> : null}
               </div>
             </div>
           )))}
-          {!history.data?.mesocycles?.length ? <p className="text-sm text-zinc-400">No previous mesocycles yet.</p> : null}
+          {!history.data?.mesocycles?.length ? <p className="text-sm text-soft">No previous mesocycles yet.</p> : null}
         </CardContent>
       </Card>
 
@@ -194,7 +192,7 @@ export default function TrainingPage() {
             <THead><TR><TH>Exercise</TH><TH>Muscle</TH><TH>Equipment</TH><TH>Pattern</TH><TH>Access</TH></TR></THead>
             <TBody>
               {(exercises.data?.exercises ?? []).slice(0, 12).map((exercise: any) => (
-                <TR key={exercise.exerciseId}><TD><Dumbbell className="mr-2 inline h-4 w-4 text-lime-200" />{exercise.name}</TD><TD>{exercise.primaryMuscle}</TD><TD>{exercise.equipment}</TD><TD>{exercise.movementPattern}</TD><TD>{exercise.isPremium ? <Badge>Premium</Badge> : <Badge>Free</Badge>}</TD></TR>
+                <TR key={exercise.exerciseId}><TD><Dumbbell className="mr-2 inline h-4 w-4 text-primary" />{exercise.name}</TD><TD>{exercise.primaryMuscle}</TD><TD>{exercise.equipment}</TD><TD>{exercise.movementPattern}</TD><TD>{exercise.isPremium ? <Badge>Premium</Badge> : <Badge>Free</Badge>}</TD></TR>
               ))}
             </TBody>
           </Table>
@@ -203,14 +201,14 @@ export default function TrainingPage() {
 
       <Dialog open={Boolean(pendingTemplate)} onOpenChange={(open) => !open && setPendingTemplate(null)} title="Active mesocycle already exists">
         <div className="space-y-4">
-          <p className="text-sm leading-6 text-zinc-300">You already have an active mesocycle. What do you want to do before starting <b>{pendingTemplate?.name}</b>?</p>
+          <p className="text-sm leading-6 text-soft">You already have an active mesocycle. What do you want to do before starting <b>{pendingTemplate?.name}</b>?</p>
           <div className="grid gap-2">
             <Button onClick={() => startMeso.mutate({ templateId: pendingTemplate.templateId, actionOnActive: "pause" })}>Pause current and start new</Button>
             <Button variant="secondary" onClick={() => startMeso.mutate({ templateId: pendingTemplate.templateId, actionOnActive: "complete" })}>Complete current and start new</Button>
             <Button variant="danger" onClick={() => startMeso.mutate({ templateId: pendingTemplate.templateId, actionOnActive: "cancel" })}>Cancel current and start new</Button>
             <Button variant="ghost" onClick={() => setPendingTemplate(null)}>Keep current and do not start new</Button>
           </div>
-          {startMeso.error ? <p className="text-sm text-red-200">{(startMeso.error as Error).message}</p> : null}
+          {startMeso.error ? <p className="text-sm text-danger">{(startMeso.error as Error).message}</p> : null}
         </div>
       </Dialog>
     </AppShell>

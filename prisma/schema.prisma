@@ -4,27 +4,28 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-  userId                String                    @id @default(uuid()) @db.Uuid
+  userId                String                    @id @default(uuid()) @map("_id")
   email                 String                    @unique
   username              String                    @unique
   passwordHash          String
   displayName           String
   avatarUrl             String?
-  dateOfBirth           DateTime?                 @db.Timestamptz
+  dateOfBirth           DateTime?
   biologicalSex         String?
   heightCm              Float?
   unitsPreference       String                    @default("metric")
   timezone              String                    @default("UTC")
   subscriptionStatus    String                    @default("free")
-  subscriptionExpiresAt DateTime?                 @db.Timestamptz
+  subscriptionExpiresAt DateTime?
   onboardingCompleted   Boolean                   @default(false)
   isActive              Boolean                   @default(true)
-  createdAt             DateTime                  @default(now()) @db.Timestamptz
-  updatedAt             DateTime                  @updatedAt @db.Timestamptz
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
   userRoles             UserRole[]                @relation("UserRoles")
   assignedRoles         UserRole[]                @relation("AssignedRoles")
   athleteProfile        AthleteProfile?
@@ -61,7 +62,7 @@ model User {
 }
 
 model Role {
-  roleId          Int              @id @default(autoincrement())
+  roleId          String              @id @default(uuid()) @map("_id")
   roleName        String           @unique
   description     String?
   isSystemRole    Boolean          @default(true)
@@ -70,7 +71,7 @@ model Role {
 }
 
 model Permission {
-  permissionId    Int              @id @default(autoincrement())
+  permissionId    String              @id @default(uuid()) @map("_id")
   permissionKey   String           @unique
   resource        String
   action          String
@@ -79,7 +80,7 @@ model Permission {
 }
 
 model SubscriptionPlan {
-  planId            Int                @id @default(autoincrement())
+  planId            String                @id @default(uuid()) @map("_id")
   planKey           String             @unique
   name              String
   description       String?
@@ -88,22 +89,22 @@ model SubscriptionPlan {
   monthlyPriceCents Int                @default(0)
   features          String[]           @default([])
   isActive          Boolean            @default(true)
-  createdAt         DateTime           @default(now()) @db.Timestamptz
-  updatedAt         DateTime           @updatedAt @db.Timestamptz
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
   subscriptions     UserSubscription[]
 }
 
 model UserSubscription {
-  subscriptionId   String           @id @default(uuid()) @db.Uuid
-  userId           String           @db.Uuid
-  planId           Int
+  subscriptionId   String           @id @default(uuid()) @map("_id")
+  userId           String
+  planId           String
   status           String           @default("active")
-  startedAt        DateTime         @default(now()) @db.Timestamptz
-  currentPeriodEnd DateTime?        @db.Timestamptz
-  canceledAt       DateTime?        @db.Timestamptz
+  startedAt        DateTime         @default(now())
+  currentPeriodEnd DateTime?
+  canceledAt       DateTime?
   source           String           @default("admin")
-  createdAt        DateTime         @default(now()) @db.Timestamptz
-  updatedAt        DateTime         @updatedAt @db.Timestamptz
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
   user             User             @relation(fields: [userId], references: [userId], onDelete: Cascade)
   plan             SubscriptionPlan @relation(fields: [planId], references: [planId])
 
@@ -112,45 +113,47 @@ model UserSubscription {
 }
 
 model UserRole {
-  userId     String    @db.Uuid
-  roleId     Int
-  assignedBy String?   @db.Uuid
-  assignedAt DateTime  @default(now()) @db.Timestamptz
-  expiresAt  DateTime? @db.Timestamptz
+  id         String    @id @default(uuid()) @map("_id")
+  userId     String
+  roleId     String
+  assignedBy String?
+  assignedAt DateTime  @default(now())
+  expiresAt  DateTime?
   user       User      @relation("UserRoles", fields: [userId], references: [userId], onDelete: Cascade)
   role       Role      @relation(fields: [roleId], references: [roleId], onDelete: Cascade)
   assigner   User?     @relation("AssignedRoles", fields: [assignedBy], references: [userId], onDelete: SetNull)
 
-  @@id([userId, roleId])
+  @@unique([userId, roleId])
   @@index([userId])
 }
 
 model RolePermission {
-  roleId       Int
-  permissionId Int
+  id           String     @id @default(uuid()) @map("_id")
+  roleId       String
+  permissionId String
   role         Role       @relation(fields: [roleId], references: [roleId], onDelete: Cascade)
   permission   Permission @relation(fields: [permissionId], references: [permissionId], onDelete: Cascade)
 
-  @@id([roleId, permissionId])
+  @@unique([roleId, permissionId])
 }
 
 model AthleteProfile {
-  profileId            String   @id @default(uuid()) @db.Uuid
-  userId               String   @unique @db.Uuid
+  profileId            String   @id @default(uuid()) @map("_id")
+  userId               String   @unique
   trainingAgeYears     Float    @default(0)
   primaryGoal          String   @default("hypertrophy")
   experienceLevel      String   @default("beginner")
   injuryNotes          String?
   availableDaysPerWeek Int      @default(4)
   availableEquipment   String[] @default([])
-  updatedAt            DateTime @updatedAt @db.Timestamptz
+  updatedAt            DateTime @updatedAt
   user                 User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
 }
 
 model BodyMetric {
-  metricId   String   @id @default(uuid()) @db.Uuid
-  userId     String   @db.Uuid
-  recordedAt DateTime @db.Timestamptz
+  metricId   String   @id @default(uuid()) @map("_id")
+  userId     String
+  recordedAt DateTime
   weightKg   Float?
   bodyFatPct Float?
   leanMassKg Float?
@@ -160,14 +163,13 @@ model BodyMetric {
   user       User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
 
   @@unique([userId, recordedAt])
-  @@index([userId, recordedAt])
 }
 
 model FoodItem {
-  foodId         String              @id @default(uuid()) @db.Uuid
+  foodId         String              @id @default(uuid()) @map("_id")
   name           String
   brand          String?
-  barcode        String?             @unique
+  barcode        String?
   servingSizeG   Float               @default(100)
   calories       Float
   proteinG       Float
@@ -180,10 +182,10 @@ model FoodItem {
   mealCategory   String?
   isVerified     Boolean             @default(false)
   isPublic       Boolean             @default(true)
-  createdBy      String?             @db.Uuid
+  createdBy      String?
   dataSource     String              @default("seed")
-  createdAt      DateTime            @default(now()) @db.Timestamptz
-  updatedAt      DateTime            @default(now()) @updatedAt @db.Timestamptz
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @default(now()) @updatedAt
   creator        User?               @relation("FoodCreated", fields: [createdBy], references: [userId], onDelete: SetNull)
   nutritionLogs  DailyNutritionLog[]
 
@@ -191,9 +193,9 @@ model FoodItem {
 }
 
 model NutritionTarget {
-  targetId        String   @id @default(uuid()) @db.Uuid
-  userId          String   @db.Uuid
-  effectiveDate   DateTime @db.Date
+  targetId        String   @id @default(uuid()) @map("_id")
+  userId          String
+  effectiveDate   DateTime
   caloriesTarget  Float
   proteinGTarget  Float
   carbsGTarget    Float
@@ -205,11 +207,11 @@ model NutritionTarget {
 }
 
 model DailyNutritionLog {
-  logId          String   @id @default(uuid()) @db.Uuid
-  userId         String   @db.Uuid
-  logDate        DateTime @db.Date
+  logId          String   @id @default(uuid()) @map("_id")
+  userId         String
+  logDate        DateTime
   mealSlot       String
-  foodId         String   @db.Uuid
+  foodId         String
   quantityG      Float
   caloriesLogged Float
   proteinLogged  Float
@@ -217,7 +219,7 @@ model DailyNutritionLog {
   fatLogged      Float
   mealTime       String?
   notes          String?
-  loggedAt       DateTime @default(now()) @db.Timestamptz
+  loggedAt       DateTime @default(now())
   user           User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
   food           FoodItem @relation(fields: [foodId], references: [foodId])
 
@@ -226,7 +228,7 @@ model DailyNutritionLog {
 }
 
 model Exercise {
-  exerciseId        String             @id @default(uuid()) @db.Uuid
+  exerciseId        String             @id @default(uuid()) @map("_id")
   name              String
   aliases           String[]           @default([])
   primaryMuscle     String
@@ -239,7 +241,7 @@ model Exercise {
   isPremium         Boolean            @default(false)
   isVerified        Boolean            @default(true)
   isPublic          Boolean            @default(true)
-  createdBy         String?            @db.Uuid
+  createdBy         String?
   creator           User?              @relation("ExerciseCreated", fields: [createdBy], references: [userId], onDelete: SetNull)
   templateExercises TemplateExercise[]
   sessionSets       SessionSet[]
@@ -249,10 +251,10 @@ model Exercise {
 }
 
 model MesocycleTemplate {
-  templateId   String               @id @default(uuid()) @db.Uuid
+  templateId   String               @id @default(uuid()) @map("_id")
   name         String
   description  String?
-  createdBy    String?              @db.Uuid
+  createdBy    String?
   trainingGoal String
   durationWeeks Int
   daysPerWeek  Int
@@ -260,7 +262,7 @@ model MesocycleTemplate {
   isPublic     Boolean              @default(true)
   isRpOfficial Boolean              @default(false)
   version      Int                  @default(1)
-  createdAt    DateTime             @default(now()) @db.Timestamptz
+  createdAt    DateTime             @default(now())
   creator      User?                @relation("TemplateCreated", fields: [createdBy], references: [userId], onDelete: SetNull)
   weeks        MesocycleWeek[]
   userMesocycles UserMesocycle[]
@@ -268,8 +270,8 @@ model MesocycleTemplate {
 }
 
 model MesocycleWeek {
-  weekId         String               @id @default(uuid()) @db.Uuid
-  templateId     String               @db.Uuid
+  weekId         String               @id @default(uuid()) @map("_id")
+  templateId     String
   weekNumber     Int
   weekType       String
   volumeModifier Float                @default(1)
@@ -280,8 +282,8 @@ model MesocycleWeek {
 }
 
 model WorkoutDayTemplate {
-  dayTemplateId     String             @id @default(uuid()) @db.Uuid
-  weekId            String             @db.Uuid
+  dayTemplateId     String             @id @default(uuid()) @map("_id")
+  weekId            String
   dayNumber         Int
   dayLabel          String
   week              MesocycleWeek      @relation(fields: [weekId], references: [weekId], onDelete: Cascade)
@@ -292,9 +294,9 @@ model WorkoutDayTemplate {
 }
 
 model TemplateExercise {
-  templateExerciseId String             @id @default(uuid()) @db.Uuid
-  dayTemplateId      String             @db.Uuid
-  exerciseId         String             @db.Uuid
+  templateExerciseId String             @id @default(uuid()) @map("_id")
+  dayTemplateId      String
+  exerciseId         String
   sortOrder          Int
   sets               Int
   repsMin            Int
@@ -308,14 +310,14 @@ model TemplateExercise {
 }
 
 model WorkoutSession {
-  sessionId       String               @id @default(uuid()) @db.Uuid
-  userId          String               @db.Uuid
-  templateId      String?              @db.Uuid
-  dayTemplateId   String?              @db.Uuid
+  sessionId       String               @id @default(uuid()) @map("_id")
+  userId          String
+  templateId      String?
+  dayTemplateId   String?
   mesocycleWeek   Int?
   title           String?
   workoutType     String?
-  workoutDate     DateTime?            @db.Date
+  workoutDate     DateTime?
   startTime       String?
   cardioActivity  String?
   cardioDurationMinutes Float?
@@ -325,8 +327,8 @@ model WorkoutSession {
   cardioIntensity String?
   sessionType     String               @default("training")
   status          String               @default("in_progress")
-  startedAt       DateTime             @default(now()) @db.Timestamptz
-  completedAt     DateTime?            @db.Timestamptz
+  startedAt       DateTime             @default(now())
+  completedAt     DateTime?
   durationSeconds Int?
   rpeOverall      Float?
   notes           String?
@@ -341,9 +343,9 @@ model WorkoutSession {
 }
 
 model SessionSet {
-  setId            String           @id @default(uuid()) @db.Uuid
-  sessionId        String           @db.Uuid
-  exerciseId       String           @db.Uuid
+  setId            String           @id @default(uuid()) @map("_id")
+  sessionId        String
+  exerciseId       String
   setNumber        Int
   repsCompleted    Int
   weightKg         Float
@@ -354,7 +356,7 @@ model SessionSet {
   restTakenSeconds Int?
   isWarmup         Boolean          @default(false)
   notes            String?
-  loggedAt         DateTime         @default(now()) @db.Timestamptz
+  loggedAt         DateTime         @default(now())
   session          WorkoutSession   @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
   exercise         Exercise         @relation(fields: [exerciseId], references: [exerciseId])
   personalRecords  PersonalRecord[]
@@ -363,13 +365,13 @@ model SessionSet {
 }
 
 model PersonalRecord {
-  prId       String      @id @default(uuid()) @db.Uuid
-  userId     String      @db.Uuid
-  exerciseId String      @db.Uuid
+  prId       String      @id @default(uuid()) @map("_id")
+  userId     String
+  exerciseId String
   prType     String
   value      Float
-  setId      String?     @db.Uuid
-  achievedAt DateTime    @default(now()) @db.Timestamptz
+  setId      String?
+  achievedAt DateTime    @default(now())
   user       User        @relation(fields: [userId], references: [userId], onDelete: Cascade)
   exercise   Exercise    @relation(fields: [exerciseId], references: [exerciseId], onDelete: Cascade)
   set        SessionSet? @relation(fields: [setId], references: [setId], onDelete: SetNull)
@@ -379,12 +381,12 @@ model PersonalRecord {
 }
 
 model UserMesocycle {
-  userMesoId       String              @id @default(uuid()) @db.Uuid
-  userId           String              @db.Uuid
-  templateId       String              @db.Uuid
-  startDate        DateTime            @db.Date
-  projectedEndDate DateTime            @db.Date
-  actualEndDate    DateTime?           @db.Date
+  userMesoId       String              @id @default(uuid()) @map("_id")
+  userId           String
+  templateId       String
+  startDate        DateTime
+  projectedEndDate DateTime
+  actualEndDate    DateTime?
   status           String              @default("active")
   currentWeek      Int                 @default(1)
   totalWeeks       Int
@@ -394,9 +396,9 @@ model UserMesocycle {
 }
 
 model MuscleGroupVolume {
-  volumeId                 String        @id @default(uuid()) @db.Uuid
-  userId                   String        @db.Uuid
-  userMesoId               String        @db.Uuid
+  volumeId                 String        @id @default(uuid()) @map("_id")
+  userId                   String
+  userMesoId               String
   muscleGroup              String
   weekNumber               Int
   plannedSets              Int
@@ -412,34 +414,34 @@ model MuscleGroupVolume {
 }
 
 model AlgorithmAdjustment {
-  adjustmentId  String          @id @default(uuid()) @db.Uuid
-  userId        String          @db.Uuid
-  sessionId     String?         @db.Uuid
-  exerciseId    String?         @db.Uuid
+  adjustmentId  String          @id @default(uuid()) @map("_id")
+  userId        String
+  sessionId     String?
+  exerciseId    String?
   adjustmentType String
   oldValue      Json
   newValue      Json
   reason        String
-  appliedAt     DateTime        @default(now()) @db.Timestamptz
+  appliedAt     DateTime        @default(now())
   user          User            @relation(fields: [userId], references: [userId], onDelete: Cascade)
   session       WorkoutSession? @relation(fields: [sessionId], references: [sessionId], onDelete: SetNull)
   exercise      Exercise?       @relation(fields: [exerciseId], references: [exerciseId], onDelete: SetNull)
 }
 
 model CoachClientRelationship {
-  relationshipId String   @id @default(uuid()) @db.Uuid
-  coachUserId    String   @db.Uuid
-  clientUserId   String   @db.Uuid
+  relationshipId String   @id @default(uuid()) @map("_id")
+  coachUserId    String
+  clientUserId   String
   status         String   @default("active")
   clientConsent  Boolean  @default(false)
   accessNutrition Boolean @default(false)
   accessWorkouts Boolean  @default(false)
   accessMetrics  Boolean  @default(false)
   planDurationLabel String?
-  contractStartDate DateTime? @db.Date
-  contractEndDate DateTime? @db.Date
-  startedAt      DateTime @default(now()) @db.Timestamptz
-  endedAt        DateTime? @db.Timestamptz
+  contractStartDate DateTime?
+  contractEndDate DateTime?
+  startedAt      DateTime @default(now())
+  endedAt        DateTime?
   coach          User     @relation("CoachRelationships", fields: [coachUserId], references: [userId], onDelete: Cascade)
   client         User     @relation("ClientRelationships", fields: [clientUserId], references: [userId], onDelete: Cascade)
 
@@ -448,12 +450,12 @@ model CoachClientRelationship {
 }
 
 model CoachDietPlan {
-  planId                 String                  @id @default(uuid()) @db.Uuid
-  coachUserId            String                  @db.Uuid
-  clientUserId           String                  @db.Uuid
+  planId                 String                  @id @default(uuid()) @map("_id")
+  coachUserId            String
+  clientUserId           String
   title                  String
-  startDate              DateTime                @db.Date
-  endDate                DateTime                @db.Date
+  startDate              DateTime
+  endDate                DateTime
   caloriesTarget         Float
   proteinGTarget         Float
   carbsGTarget           Float?
@@ -462,8 +464,8 @@ model CoachDietPlan {
   notes                  String?
   status                 String                  @default("active")
   durationLabel          String                  @default("custom")
-  createdAt              DateTime                @default(now()) @db.Timestamptz
-  updatedAt              DateTime                @updatedAt @db.Timestamptz
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
   coach                  User                    @relation("CoachDietPlansAssigned", fields: [coachUserId], references: [userId], onDelete: Cascade)
   client                 User                    @relation("ClientDietPlans", fields: [clientUserId], references: [userId], onDelete: Cascade)
   completions            DietPlanDayCompletion[]
@@ -473,18 +475,18 @@ model CoachDietPlan {
 }
 
 model DietPlanDayCompletion {
-  completionId   String        @id @default(uuid()) @db.Uuid
-  planId         String        @db.Uuid
-  clientUserId   String        @db.Uuid
-  logDate        DateTime      @db.Date
+  completionId   String        @id @default(uuid()) @map("_id")
+  planId         String
+  clientUserId   String
+  logDate        DateTime
   caloriesLogged Float         @default(0)
   proteinLogged  Float         @default(0)
   carbsLogged    Float         @default(0)
   fatLogged      Float         @default(0)
   thresholdMet   Boolean       @default(false)
   markedComplete Boolean       @default(false)
-  completedAt    DateTime?     @db.Timestamptz
-  createdAt      DateTime      @default(now()) @db.Timestamptz
+  completedAt    DateTime?
+  createdAt      DateTime      @default(now())
   plan           CoachDietPlan @relation(fields: [planId], references: [planId], onDelete: Cascade)
   client         User          @relation("ClientDietPlanCompletions", fields: [clientUserId], references: [userId], onDelete: Cascade)
 
@@ -493,20 +495,20 @@ model DietPlanDayCompletion {
 }
 
 model CoachWorkoutPlan {
-  planId         String                       @id @default(uuid()) @db.Uuid
-  coachUserId    String                       @db.Uuid
-  clientUserId   String                       @db.Uuid
+  planId         String                       @id @default(uuid()) @map("_id")
+  coachUserId    String
+  clientUserId   String
   title          String
   description    String?
-  assignedDate   DateTime                     @db.Date
-  dueDate        DateTime?                    @db.Date
+  assignedDate   DateTime
+  dueDate        DateTime?
   workoutType    String
   completionRule String                       @default("minimum_sets")
   status         String                       @default("assigned")
   notes          String?
-  createdAt      DateTime                     @default(now()) @db.Timestamptz
-  updatedAt      DateTime                     @updatedAt @db.Timestamptz
-  completedAt    DateTime?                    @db.Timestamptz
+  createdAt      DateTime                     @default(now())
+  updatedAt      DateTime                     @updatedAt
+  completedAt    DateTime?
   coach          User                         @relation("CoachWorkoutPlansAssigned", fields: [coachUserId], references: [userId], onDelete: Cascade)
   client         User                         @relation("ClientWorkoutPlans", fields: [clientUserId], references: [userId], onDelete: Cascade)
   exercises      CoachWorkoutPlanExercise[]
@@ -518,9 +520,9 @@ model CoachWorkoutPlan {
 }
 
 model CoachWorkoutPlanExercise {
-  itemId            String            @id @default(uuid()) @db.Uuid
-  planId            String            @db.Uuid
-  exerciseId        String?           @db.Uuid
+  itemId            String            @id @default(uuid()) @map("_id")
+  planId            String
+  exerciseId        String?
   exerciseName      String
   setsRequired      Int               @default(1)
   repsMin           Int?
@@ -540,8 +542,8 @@ model CoachWorkoutPlanExercise {
 }
 
 model CoachWorkoutPlanCardio {
-  cardioId                 String           @id @default(uuid()) @db.Uuid
-  planId                   String           @db.Uuid
+  cardioId                 String           @id @default(uuid()) @map("_id")
+  planId                   String
   activityType             String
   durationTargetMinutes    Float
   distanceTargetKm         Float?
@@ -556,16 +558,16 @@ model CoachWorkoutPlanCardio {
 }
 
 model AssignedWorkoutCompletion {
-  completionId        String            @id @default(uuid()) @db.Uuid
-  planId              String            @db.Uuid
-  clientUserId        String            @db.Uuid
-  workoutSessionId    String?           @db.Uuid
+  completionId        String            @id @default(uuid()) @map("_id")
+  planId              String
+  clientUserId        String
+  workoutSessionId    String?
   status              String            @default("in_progress")
   completionScore     Float             @default(0)
   missingRequirements Json?
-  completedAt         DateTime?         @db.Timestamptz
-  createdAt           DateTime          @default(now()) @db.Timestamptz
-  updatedAt           DateTime          @updatedAt @db.Timestamptz
+  completedAt         DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
   plan                CoachWorkoutPlan  @relation(fields: [planId], references: [planId], onDelete: Cascade)
   client              User              @relation("ClientAssignedWorkoutCompletions", fields: [clientUserId], references: [userId], onDelete: Cascade)
   workoutSession      WorkoutSession?   @relation(fields: [workoutSessionId], references: [sessionId], onDelete: SetNull)
@@ -575,17 +577,17 @@ model AssignedWorkoutCompletion {
 }
 
 model CoachReport {
-  reportId     String   @id @default(uuid()) @db.Uuid
-  coachUserId  String   @db.Uuid
-  clientUserId String   @db.Uuid
+  reportId     String   @id @default(uuid()) @map("_id")
+  coachUserId  String
+  clientUserId String
   title        String
   reportType   String   @default("progress")
   summary      String
-  startDate    DateTime @db.Date
-  endDate      DateTime @db.Date
+  startDate    DateTime
+  endDate      DateTime
   data         Json?
-  createdAt    DateTime @default(now()) @db.Timestamptz
-  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamptz
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
   coach        User     @relation("CoachReportsWritten", fields: [coachUserId], references: [userId], onDelete: Cascade)
   client       User     @relation("CoachReportsReceived", fields: [clientUserId], references: [userId], onDelete: Cascade)
 
@@ -593,29 +595,29 @@ model CoachReport {
 }
 
 model CoachNote {
-  noteId       String   @id @default(uuid()) @db.Uuid
-  coachUserId  String   @db.Uuid
-  clientUserId String   @db.Uuid
+  noteId       String   @id @default(uuid()) @map("_id")
+  coachUserId  String
+  clientUserId String
   content      String
   isPrivate    Boolean  @default(true)
-  createdAt    DateTime @default(now()) @db.Timestamptz
-  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamptz
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
   coach        User     @relation("CoachNotesWritten", fields: [coachUserId], references: [userId], onDelete: Cascade)
   client       User     @relation("CoachNotesReceived", fields: [clientUserId], references: [userId], onDelete: Cascade)
 }
 
 model SubscriptionRequest {
-  requestId       String   @id @default(uuid()) @db.Uuid
-  userId          String   @db.Uuid
+  requestId       String   @id @default(uuid()) @map("_id")
+  userId          String
   requestedPlan   String   @default("premium")
   billingDuration String   @default("monthly")
   status          String   @default("pending")
   userMessage     String?
   adminMessage    String?
-  reviewedBy      String?  @db.Uuid
-  reviewedAt      DateTime? @db.Timestamptz
-  createdAt       DateTime @default(now()) @db.Timestamptz
-  updatedAt       DateTime @updatedAt @db.Timestamptz
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
   user            User     @relation("UserSubscriptionRequests", fields: [userId], references: [userId], onDelete: Cascade)
   reviewer        User?    @relation("ReviewedSubscriptionRequestsV2", fields: [reviewedBy], references: [userId], onDelete: SetNull)
 
@@ -624,8 +626,8 @@ model SubscriptionRequest {
 }
 
 model SubscriptionApprovalRequest {
-  requestId     String   @id @default(uuid()) @db.Uuid
-  userId        String   @db.Uuid
+  requestId     String   @id @default(uuid()) @map("_id")
+  userId        String
   planKey       String   @default("premium")
   status        String   @default("pending")
   cardName      String
@@ -633,9 +635,9 @@ model SubscriptionApprovalRequest {
   cardLast4     String
   billingEmail  String?
   amountCents   Int      @default(1900)
-  requestedAt   DateTime @default(now()) @db.Timestamptz
-  reviewedAt    DateTime? @db.Timestamptz
-  reviewedBy    String?  @db.Uuid
+  requestedAt   DateTime @default(now())
+  reviewedAt    DateTime?
+  reviewedBy    String?
   reviewNote    String?
   user          User     @relation("SubscriptionRequests", fields: [userId], references: [userId], onDelete: Cascade)
   reviewer      User?    @relation("ReviewedSubscriptionRequests", fields: [reviewedBy], references: [userId], onDelete: SetNull)
@@ -645,19 +647,19 @@ model SubscriptionApprovalRequest {
 }
 
 model CoachAssignedTask {
-  taskId          String   @id @default(uuid()) @db.Uuid
-  clientUserId    String   @db.Uuid
-  assignedByUserId String  @db.Uuid
+  taskId          String   @id @default(uuid()) @map("_id")
+  clientUserId    String
+  assignedByUserId String
   taskType        String
   title           String
   description     String?
   details         Json?
   status          String   @default("assigned")
-  startsAt        DateTime @default(now()) @db.Timestamptz
-  dueAt           DateTime? @db.Timestamptz
-  completedAt     DateTime? @db.Timestamptz
-  createdAt       DateTime @default(now()) @db.Timestamptz
-  updatedAt       DateTime @updatedAt @db.Timestamptz
+  startsAt        DateTime @default(now())
+  dueAt           DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
   client          User     @relation("ClientAssignedTasks", fields: [clientUserId], references: [userId], onDelete: Cascade)
   assignedBy      User     @relation("CoachAssignedTasks", fields: [assignedByUserId], references: [userId], onDelete: Cascade)
 

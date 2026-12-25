@@ -26,14 +26,14 @@ export default function AdminUserEditPage() {
     mutationFn: () => api(`/api/admin/users/${params.userId}`, { method: "PATCH", body: JSON.stringify({ ...form, password: form.password || undefined }) }),
     onSuccess: () => router.push(`/admin/users/${params.userId}`),
   });
-  if (!form) return <AppShell><p className="text-zinc-400">Loading user...</p></AppShell>;
+  if (!form) return <AppShell><p className="text-soft">Loading user...</p></AppShell>;
   const roles = admin.data?.roles ?? [];
   const plans = admin.data?.plans ?? [];
   return (
     <AppShell>
-      <Link href={`/admin/users/${params.userId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to User</Link>
+      <Link href={`/admin/users/${params.userId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to User</Link>
       <Badge className="mt-5">Edit user</Badge>
-      <h1 className="mt-3 text-4xl font-black">Edit / Assign Role</h1>
+      <h1 className="text-3xl font-bold">Edit / Assign Role</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>User fields</CardTitle></CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
@@ -41,11 +41,11 @@ export default function AdminUserEditPage() {
           <Input placeholder="Username" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} />
           <Input placeholder="Email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
           <Input placeholder="New password optional" type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
-          <label className="block text-sm font-medium text-zinc-300">Subscription plan<select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={form.subscriptionPlanKey} onChange={(event) => setForm({ ...form, subscriptionPlanKey: event.target.value })}>{plans.map((plan: any) => <option key={plan.planKey} value={plan.planKey}>{plan.name}</option>)}</select></label>
-          <div className="space-y-2"><p className="text-sm font-medium text-zinc-300">Roles</p>{roles.map((role: any) => <label key={role.roleId} className="mr-3 inline-flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.roleNames.includes(role.roleName)} onChange={() => setForm((current: any) => ({ ...current, roleNames: current.roleNames.includes(role.roleName) ? current.roleNames.filter((item: string) => item !== role.roleName) : [...current.roleNames, role.roleName] }))} />{role.roleName}</label>)}</div>
-          <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />Active</label>
-          <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.onboardingCompleted} onChange={(event) => setForm({ ...form, onboardingCompleted: event.target.checked })} />Onboarded</label>
-          {save.error ? <p className="text-sm text-red-200 md:col-span-2">{(save.error as Error).message}</p> : null}
+          <label className="block text-sm font-medium text-soft">Subscription plan<select className="mt-2 h-10 w-full rounded-md border border-line bg-muted px-3 text-sm" value={form.subscriptionPlanKey} onChange={(event) => setForm({ ...form, subscriptionPlanKey: event.target.value })}>{plans.map((plan: any) => <option key={plan.planKey} value={plan.planKey}>{plan.name}</option>)}</select></label>
+          <div className="space-y-2"><p className="text-sm font-medium text-soft">Roles</p>{roles.map((role: any) => <label key={role.roleId} className="mr-3 inline-flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.roleNames.includes(role.roleName)} onChange={() => setForm((current: any) => ({ ...current, roleNames: current.roleNames.includes(role.roleName) ? current.roleNames.filter((item: string) => item !== role.roleName) : [...current.roleNames, role.roleName] }))} />{role.roleName}</label>)}</div>
+          <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />Active</label>
+          <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.onboardingCompleted} onChange={(event) => setForm({ ...form, onboardingCompleted: event.target.checked })} />Onboarded</label>
+          {save.error ? <p className="text-sm text-danger md:col-span-2">{(save.error as Error).message}</p> : null}
           <Button className="md:col-span-2" disabled={save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> Save user</Button>
         </CardContent>
       </Card>

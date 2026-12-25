@@ -14,10 +14,10 @@ export default function AssignedTrainingPage() {
   const plans = useQuery({ queryKey: ["assigned-training"], queryFn: () => api<any>("/api/training/assigned") });
   return (
     <AppShell>
-      <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-lime-200"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
+      <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
       <Badge className="mt-5">Coach-assigned training</Badge>
-      <h1 className="mt-3 text-4xl font-black">Assigned Training</h1>
-      <p className="mt-2 text-sm text-zinc-400">Track exact workout prescriptions from your coach and submit logged workout data for automatic validation.</p>
+      <h1 className="text-3xl font-bold">Assigned Training</h1>
+      <p className="mt-2 text-sm text-soft">Track exact workout prescriptions from your coach and submit logged workout data for automatic validation.</p>
       <Card className="mt-6">
         <CardHeader><CardTitle>Workout assignments</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
@@ -26,7 +26,7 @@ export default function AssignedTrainingPage() {
             <TBody>
               {(plans.data?.plans ?? []).map((plan: any) => (
                 <TR key={plan.planId}>
-                  <TD><ClipboardCheck className="mr-2 inline h-4 w-4 text-lime-200" />{plan.title}<span className="block text-xs text-zinc-500">{plan.description ?? "No description"}</span></TD>
+                  <TD><ClipboardCheck className="mr-2 inline h-4 w-4 text-primary" />{plan.title}<span className="block text-xs text-soft">{plan.description ?? "No description"}</span></TD>
                   <TD>{plan.coach?.displayName ?? "Coach"}</TD>
                   <TD>{plan.workoutType}</TD>
                   <TD>{plan.dueDate ? new Date(plan.dueDate).toLocaleDateString() : "open"}</TD>

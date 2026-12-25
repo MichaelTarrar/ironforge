@@ -27,9 +27,8 @@ export default function DashboardPage() {
   if (isManagement) {
     return (
       <AppShell>
-        <Badge>Manager account</Badge>
-        <h1 className="mt-3 text-4xl font-black tracking-tight">Dashboard</h1>
-        <p className="mt-3 text-sm text-zinc-300">Coach/admin accounts use manager dashboards only in Option B. Personal athlete tracking is disabled here.</p>
+        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+        <p className="mt-3 text-sm text-soft">Coach and admin accounts use their own dashboards. Personal athlete tracking is disabled here.</p>
         <Link href={roles.includes("admin") ? "/admin" : "/coach"}><Button className="mt-4">Go to manager workspace</Button></Link>
       </AppShell>
     );
@@ -39,26 +38,25 @@ export default function DashboardPage() {
     <AppShell>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Badge>Live training ops</Badge>
-          <h1 className="mt-3 text-4xl font-black tracking-tight">Dashboard</h1>
-          <p className="mt-2 text-zinc-400">Welcome back, {data?.user?.displayName ?? "athlete"}.</p>
+          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+          <p className="mt-2 text-soft">Welcome back, {data?.user?.displayName ?? "athlete"}.</p>
         </div>
-        <Link href="/profile"><Button variant="secondary">Add Weight Entry</Button></Link>
+        <Link href="/profile"><Button variant="secondary">Add weight</Button></Link>
       </div>
       {isLoading ? <DashboardSkeleton /> : null}
-      {error ? <Card className="p-5 text-red-200">{(error as Error).message}</Card> : null}
+      {error ? <Card className="p-5 text-danger">{(error as Error).message}</Card> : null}
       {data ? (
         <div className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Calories" value={formatNumber(totals.calories)} detail={`${formatNumber(target?.caloriesTarget)} target`} icon={Flame} />
             <StatCard label="Protein" value={`${formatNumber(totals.protein)}g`} detail={`${formatNumber(target?.proteinGTarget)}g target`} icon={Utensils} />
-            <StatCard label="Active meso" value={data.mesocycle?.template?.name ? `W${data.mesocycle.currentWeek}` : "None"} detail={data.mesocycle?.template?.name ?? "Start a template"} icon={Gauge} />
-            <StatCard label="PRs" value={`${data.records?.length ?? 0}`} detail="tracked estimated 1RM records" icon={Trophy} />
+            <StatCard label="Program" value={data.mesocycle?.template?.name ? `W${data.mesocycle.currentWeek}` : "None"} detail={data.mesocycle?.template?.name ?? "Start a template"} icon={Gauge} />
+            <StatCard label="PRs" value={`${data.records?.length ?? 0}`} detail="estimated one-rep maxes" icon={Trophy} />
           </div>
 
           <Card>
             <CardHeader><CardTitle>Plan details</CardTitle></CardHeader>
-            <CardContent className="grid gap-3 text-sm text-zinc-300 md:grid-cols-5">
+            <CardContent className="grid gap-3 text-sm text-soft md:grid-cols-5">
               <ReadOnly label="Current plan" value={data.subscription?.plan?.name ?? (data.user.subscriptionStatus === "free" ? "Free plan" : data.user.subscriptionStatus)} />
               <ReadOnly label="Status" value={data.subscription?.status ?? data.user.subscriptionStatus ?? "free"} />
               <ReadOnly label="Start date" value={data.subscription?.startedAt ? new Date(data.subscription.startedAt).toLocaleDateString() : "Not available"} />
@@ -68,26 +66,26 @@ export default function DashboardPage() {
           </Card>
 
           <Card>
-            <CardHeader><CardTitle><ClipboardCheck className="mr-2 inline h-5 w-5 text-lime-200" />Assigned training</CardTitle></CardHeader>
+            <CardHeader><CardTitle><ClipboardCheck className="mr-2 inline h-5 w-5 text-primary" />Assigned training</CardTitle></CardHeader>
             <CardContent className="grid gap-3 md:grid-cols-3">
               {(assigned.data?.plans ?? []).slice(0, 3).map((plan: any) => (
-                <div key={plan.planId} className="rounded-md border border-white/10 bg-white/5 p-3">
+                <div key={plan.planId} className="rounded-md border border-line bg-muted p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold text-white">{plan.title}</p>
+                    <p className="font-semibold text-foreground">{plan.title}</p>
                     <Badge>{plan.status}</Badge>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500">{plan.dueDate ? `Due ${new Date(plan.dueDate).toLocaleDateString()}` : "Open due date"} - {plan.completionRule}</p>
+                  <p className="mt-1 text-xs text-soft">{plan.dueDate ? `Due ${new Date(plan.dueDate).toLocaleDateString()}` : "Open due date"} - {plan.completionRule}</p>
                   <Link href={`/training/assigned/${plan.planId}`}><Button className="mt-3" size="sm" variant="secondary">View assignment</Button></Link>
                 </div>
               ))}
-              {!assigned.isLoading && !(assigned.data?.plans ?? []).length ? <p className="text-sm text-zinc-400">No assigned training right now.</p> : null}
+              {!assigned.isLoading && !(assigned.data?.plans ?? []).length ? <p className="text-sm text-soft">No assigned training right now.</p> : null}
             </CardContent>
           </Card>
 
           <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
             <Card>
               <CardHeader><CardTitle>Bodyweight trend</CardTitle></CardHeader>
-              <CardContent>{weightData.length ? <TrendChart data={weightData} /> : <p className="text-sm text-zinc-400">No body metrics logged yet.</p>}</CardContent>
+              <CardContent>{weightData.length ? <TrendChart data={weightData} /> : <p className="text-sm text-soft">No body metrics logged yet.</p>}</CardContent>
             </Card>
             <Card>
               <CardHeader><CardTitle>Macro split</CardTitle></CardHeader>
@@ -98,21 +96,21 @@ export default function DashboardPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader><CardTitle>Weekly muscle volume</CardTitle></CardHeader>
-              <CardContent>{volumes.length ? <VolumeChart data={volumes} /> : <p className="text-sm text-zinc-400">Complete workouts to build volume history.</p>}</CardContent>
+              <CardContent>{volumes.length ? <VolumeChart data={volumes} /> : <p className="text-sm text-soft">Complete workouts to build volume history.</p>}</CardContent>
             </Card>
             <Card>
               <CardHeader><CardTitle>Adaptive recommendations</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 {(data.adjustments ?? []).slice(0, 4).map((item: any) => (
-                  <div key={item.adjustmentId} className="rounded-md border border-white/10 bg-white/5 p-3">
+                  <div key={item.adjustmentId} className="rounded-md border border-line bg-muted p-3">
                     <div className="flex justify-between gap-3">
-                      <p className="font-semibold text-white">{item.exercise?.name ?? "Session"}</p>
+                      <p className="font-semibold text-foreground">{item.exercise?.name ?? "Session"}</p>
                       <Badge>{item.adjustmentType}</Badge>
                     </div>
-                    <p className="mt-1 text-sm text-zinc-400">{item.reason}</p>
+                    <p className="mt-1 text-sm text-soft">{item.reason}</p>
                   </div>
                 ))}
-                {!data.adjustments?.length ? <p className="text-sm text-zinc-400">No recommendations yet.</p> : null}
+                {!data.adjustments?.length ? <p className="text-sm text-soft">No recommendations yet.</p> : null}
               </CardContent>
             </Card>
           </div>
@@ -127,7 +125,7 @@ export default function DashboardPage() {
                 ["Fat", totals.fat, target?.fatGTarget],
               ].map(([label, value, goal]) => (
                 <div key={String(label)}>
-                  <div className="mb-2 flex justify-between text-sm"><span>{String(label)}</span><span className="text-zinc-400">{formatNumber(Number(value))}/{formatNumber(Number(goal))}</span></div>
+                  <div className="mb-2 flex justify-between text-sm"><span>{String(label)}</span><span className="text-soft">{formatNumber(Number(value))}/{formatNumber(Number(goal))}</span></div>
                   <Progress value={goal ? (Number(value) / Number(goal)) * 100 : 0} />
                 </div>
               ))}
@@ -143,9 +141,9 @@ function DashboardSkeleton() {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {[1, 2, 3, 4].map((item) => <div key={item} className="h-36 rounded-lg border border-white/10 bg-white/5" />)}
+        {[1, 2, 3, 4].map((item) => <div key={item} className="h-36 rounded-lg border border-line bg-muted" />)}
       </div>
-      <div className="h-32 rounded-lg border border-white/10 bg-white/5" />
+      <div className="h-32 rounded-lg border border-line bg-muted" />
     </div>
   );
 }
@@ -153,8 +151,8 @@ function DashboardSkeleton() {
 function ReadOnly({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase text-zinc-500">{label}</p>
-      <p className="mt-1 font-semibold text-white">{value || "Not set"}</p>
+      <p className="text-xs text-soft">{label}</p>
+      <p className="mt-1 font-semibold text-foreground">{value || "Not set"}</p>
     </div>
   );
 }

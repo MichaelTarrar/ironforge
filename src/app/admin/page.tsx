@@ -14,8 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api } from "@/lib/client-api";
 
-type Role = { roleId: number; roleName: string };
-type Plan = { planId: number; planKey: string; name: string; monthlyPriceCents: number; tierRank: number; allowedRoleNames: string[] };
+type Role = { roleId: string; roleName: string };
+type Plan = { planId: string; planKey: string; name: string; monthlyPriceCents: number; tierRank: number; allowedRoleNames: string[] };
 type AdminUser = {
   userId: string;
   email: string;
@@ -243,18 +243,17 @@ export default function AdminPage() {
 
   return (
     <AppShell>
-      <Badge>RBAC + subscription administration</Badge>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-black">Admin</h1>
-          <p className="mt-2 text-sm text-zinc-400">Manage users, roles, coach assignments, platform content, subscriptions, analytics, and system health.</p>
+          <h1 className="text-3xl font-bold">Admin</h1>
+          <p className="mt-2 text-sm text-soft">Manage users, roles, coach assignments, platform content, subscriptions, analytics, and system health.</p>
         </div>
         <Button variant="secondary" onClick={openCreateUser}>
           <Plus className="h-4 w-4" /> New user
         </Button>
       </div>
 
-      {error ? <p className="mt-4 rounded-md border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{(error as Error).message}</p> : null}
+      {error ? <p className="mt-4 rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(error as Error).message}</p> : null}
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-6">
         <StatCard label="Users" value={String(overview.data?.counts.users ?? admin.data?.stats.totalUsers ?? 0)} detail="All accounts" icon={Users} />
@@ -312,18 +311,18 @@ export default function AdminPage() {
                   const plan = user.subscriptions[0]?.plan;
                   return (
                     <TR key={user.userId}>
-                      <TD>{user.displayName}<span className="block text-xs text-zinc-500">@{user.username}</span></TD>
+                      <TD>{user.displayName}<span className="block text-xs text-soft">@{user.username}</span></TD>
                       <TD>{user.email}</TD>
-                      <TD><span className="font-semibold text-white">{plan?.name ?? user.subscriptionStatus}</span><span className="block text-xs text-zinc-500">{user.subscriptionExpiresAt ? `expires ${new Date(user.subscriptionExpiresAt).toLocaleDateString()}` : "no expiry"}</span></TD>
+                      <TD><span className="font-semibold text-foreground">{plan?.name ?? user.subscriptionStatus}</span><span className="block text-xs text-soft">{user.subscriptionExpiresAt ? `expires ${new Date(user.subscriptionExpiresAt).toLocaleDateString()}` : "no expiry"}</span></TD>
                       <TD>{user.userRoles.map((role) => role.role.roleName).join(", ")}</TD>
-                      <TD>{user.isActive ? <Badge>active</Badge> : <Badge className="border-red-300/30 bg-red-500/10 text-red-200">disabled</Badge>}</TD>
+                      <TD>{user.isActive ? <Badge>active</Badge> : <Badge className="border-danger/25 bg-danger-soft text-danger">disabled</Badge>}</TD>
                       <TD><div className="flex flex-wrap gap-2"><Link href={`/admin/users/${user.userId}`}><Button variant="secondary" size="sm">View</Button></Link><Button variant="secondary" size="sm" onClick={() => openEditUser(user)}><Pencil className="h-4 w-4" /> Edit / Assign Role</Button></div></TD>
                     </TR>
                   );
                 })}
               </TBody>
             </Table>
-            <div className="mt-4 flex items-center justify-between text-sm text-zinc-400">
+            <div className="mt-4 flex items-center justify-between text-sm text-soft">
               <span>Page {admin.data?.pagination.page ?? 1} of {admin.data?.pagination.totalPages ?? 1} - {admin.data?.pagination.total ?? 0} users</span>
               <div className="flex gap-2">
                 <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button>
@@ -348,7 +347,7 @@ export default function AdminPage() {
               <TBody>
                 {(coachAssignments.data?.relationships ?? []).map((relationship) => (
                   <TR key={relationship.relationshipId}>
-                    <TD>{relationship.coach.displayName}</TD><TD>{relationship.client.displayName}<span className="block text-xs text-zinc-500">{relationship.client.email}</span></TD>
+                    <TD>{relationship.coach.displayName}</TD><TD>{relationship.client.displayName}<span className="block text-xs text-soft">{relationship.client.email}</span></TD>
                     <TD><Badge>{relationship.status}</Badge></TD><TD>{relationship.accessNutrition ? "yes" : "no"}</TD><TD>{relationship.accessWorkouts ? "yes" : "no"}</TD><TD>{relationship.accessMetrics ? "yes" : "no"}</TD>
                   </TR>
                 ))}
@@ -429,22 +428,22 @@ export default function AdminPage() {
             <Input placeholder="Email" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
             <Input placeholder={mode === "create" ? "Password" : "New password optional"} type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
           </div>
-          <label className="block text-sm font-medium text-zinc-300">Subscription plan
-            <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={form.subscriptionPlanKey} onChange={(event) => setPlan(event.target.value)}>
+          <label className="block text-sm font-medium text-soft">Subscription plan
+            <select className="mt-2 h-10 w-full rounded-md border border-line bg-muted px-3 text-sm" value={form.subscriptionPlanKey} onChange={(event) => setPlan(event.target.value)}>
               {plans.map((plan) => <option key={plan.planKey} value={plan.planKey}>{plan.name} - ${(plan.monthlyPriceCents / 100).toFixed(0)}/mo</option>)}
             </select>
           </label>
           <div>
-            <p className="mb-2 text-sm font-medium text-zinc-300">Allowed roles for this plan</p>
+            <p className="mb-2 text-sm font-medium text-soft">Allowed roles for this plan</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {allowedRoles.map((roleName) => (
-                <label key={roleName} className="flex items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm"><input type="checkbox" checked={form.roleNames.includes(roleName)} onChange={() => toggleRole(roleName)} />{roleName}</label>
+                <label key={roleName} className="flex items-center gap-2 rounded-md border border-line bg-muted px-3 py-2 text-sm"><input type="checkbox" checked={form.roleNames.includes(roleName)} onChange={() => toggleRole(roleName)} />{roleName}</label>
               ))}
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
-            <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />Active</label>
-            <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={form.onboardingCompleted} onChange={(event) => setForm({ ...form, onboardingCompleted: event.target.checked })} />Onboarded</label>
+            <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />Active</label>
+            <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={form.onboardingCompleted} onChange={(event) => setForm({ ...form, onboardingCompleted: event.target.checked })} />Onboarded</label>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => mode === "create" ? createUser.mutate() : updateUser.mutate()} disabled={createUser.isPending || updateUser.isPending}><Save className="h-4 w-4" /> {mode === "create" ? "Create user" : "Save changes"}</Button>
@@ -455,20 +454,20 @@ export default function AdminPage() {
 
       <Dialog open={assignmentModal} onOpenChange={setAssignmentModal} title="Assign coach">
         <div className="space-y-4">
-          <label className="block text-sm font-medium text-zinc-300">Coach
-            <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={assignment.coachUserId} onChange={(event) => setAssignment({ ...assignment, coachUserId: event.target.value })}>
+          <label className="block text-sm font-medium text-soft">Coach
+            <select className="mt-2 h-10 w-full rounded-md border border-line bg-muted px-3 text-sm" value={assignment.coachUserId} onChange={(event) => setAssignment({ ...assignment, coachUserId: event.target.value })}>
               <option value="">Select coach</option>
               {(coachAssignments.data?.coaches ?? []).map((coach) => <option key={coach.userId} value={coach.userId}>{coach.displayName} - {coach.email}</option>)}
             </select>
           </label>
-          <label className="block text-sm font-medium text-zinc-300">Premium user
-            <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={assignment.clientUserId} onChange={(event) => setAssignment({ ...assignment, clientUserId: event.target.value })}>
+          <label className="block text-sm font-medium text-soft">Premium user
+            <select className="mt-2 h-10 w-full rounded-md border border-line bg-muted px-3 text-sm" value={assignment.clientUserId} onChange={(event) => setAssignment({ ...assignment, clientUserId: event.target.value })}>
               <option value="">Select premium user</option>
               {(coachAssignments.data?.clients ?? []).map((client) => <option key={client.userId} value={client.userId}>{client.displayName} - {client.email}</option>)}
             </select>
           </label>
           <div className="flex flex-wrap gap-3">
-            {(["accessNutrition", "accessWorkouts", "accessMetrics"] as const).map((key) => <label key={key} className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={assignment[key]} onChange={(event) => setAssignment({ ...assignment, [key]: event.target.checked })} />{key.replace("access", "")}</label>)}
+            {(["accessNutrition", "accessWorkouts", "accessMetrics"] as const).map((key) => <label key={key} className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={assignment[key]} onChange={(event) => setAssignment({ ...assignment, [key]: event.target.checked })} />{key.replace("access", "")}</label>)}
           </div>
           <Button onClick={() => assignCoach.mutate()} disabled={!assignment.coachUserId || !assignment.clientUserId || assignCoach.isPending}><Save className="h-4 w-4" /> Save assignment</Button>
         </div>
@@ -485,7 +484,7 @@ export default function AdminPage() {
         ) : (
           <div className="space-y-3">
             {(["name", "primaryMuscle", "equipment", "movementPattern", "forceType"] as const).map((key) => <Input key={key} placeholder={key} value={exerciseForm[key]} onChange={(event) => setExerciseForm({ ...exerciseForm, [key]: event.target.value })} />)}
-            <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={exerciseForm.isPremium} onChange={(event) => setExerciseForm({ ...exerciseForm, isPremium: event.target.checked })} />Premium exercise</label>
+            <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={exerciseForm.isPremium} onChange={(event) => setExerciseForm({ ...exerciseForm, isPremium: event.target.checked })} />Premium exercise</label>
             <Button onClick={() => saveContent.mutate("exercise")}><Save className="h-4 w-4" /> {contentEditId ? "Save exercise" : "Create exercise"}</Button>
           </div>
         )}
@@ -509,7 +508,7 @@ function ContentTable<T extends { name: string }>({
 }) {
   return (
     <div className="overflow-x-auto">
-      <h3 className="mb-3 text-sm font-semibold uppercase text-zinc-400">{title}</h3>
+      <h3 className="mb-3 text-sm font-semibold text-soft">{title}</h3>
       <Table>
         <THead><TR><TH>Name</TH><TH>Detail</TH><TH></TH></TR></THead>
         <TBody>
@@ -531,9 +530,9 @@ function ContentTable<T extends { name: string }>({
 
 function FilterSelect({ label, value, options, labels, onChange }: { label: string; value: string; options: string[]; labels: string[]; onChange: (value: string) => void }) {
   return (
-    <label className="block text-sm font-medium text-zinc-300">
+    <label className="block text-sm font-medium text-soft">
       {label}
-      <select className="mt-2 h-10 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm" value={value} onChange={(event) => onChange(event.target.value)}>
+      <select className="mt-2 h-10 w-full rounded-md border border-line bg-muted px-3 text-sm" value={value} onChange={(event) => onChange(event.target.value)}>
         {options.map((option, index) => <option key={`${label}-${option || "all"}`} value={option}>{labels[index] ?? option}</option>)}
       </select>
     </label>

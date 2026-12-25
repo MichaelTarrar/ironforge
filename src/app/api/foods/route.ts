@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { fail, ok, parseJson } from "@/lib/api";
+import { assertBarcodeFree } from "@/lib/barcodes";
 import { guard, resolveUserPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { foodSchema } from "@/lib/validators";
@@ -44,6 +45,7 @@ export async function POST(request: NextRequest) {
     const input = await parseJson(request, foodSchema);
     const permissions = await resolveUserPermissions(auth.user.userId);
     const canManagePublic = permissions.has("admin:manage_food_db") || permissions.has("mod:approve_food");
+    await assertBarcodeFree(input.barcode?.trim());
     const food = await prisma.foodItem.create({
       data: {
         ...cleanFoodInput(input),
