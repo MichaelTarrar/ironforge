@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { hasPermission, isAthleteRole, isManagementRole, primaryRole, roleHomePath, routeAccessForPath, type AccessSession } from "@/lib/access-control";
-import { authCookieName } from "@/lib/auth";
+import { authCookieName } from "@/lib/auth-cookie";
 
 const onboardingPath = "/onboarding/athletic-profile";
 

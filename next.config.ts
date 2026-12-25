@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   turbopack: { root: __dirname },
   // Ship Prisma's Linux query engine with the serverless functions.
   outputFileTracingIncludes: {
-    "/**": ["./src/generated/prisma/*rhel-openssl-3.0.x*"],
+    "/api/**": ["./src/generated/prisma/*rhel-openssl-3.0.x*"],
   },
   async redirects() {
     return [

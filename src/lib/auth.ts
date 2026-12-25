@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
+import { authCookieName } from "./auth-cookie";
 import { prisma } from "./prisma";
 
 export type AuthPayload = {
@@ -13,7 +14,7 @@ export type AuthPayload = {
   onboardingCompleted?: boolean;
 };
 
-export const authCookieName = "ironforge_token";
+export { authCookieName };
 
 function secret() {
   const value = process.env.JWT_SECRET;
