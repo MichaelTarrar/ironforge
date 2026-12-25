@@ -11,6 +11,7 @@ import { api } from "@/lib/client-api";
 import { roleHomePath, type AccessSession } from "@/lib/access-control";
 import { loginSchema } from "@/lib/validators";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -40,7 +41,7 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <Card className="w-full max-w-md p-8">
-        <Brand />
+        <div className="flex items-center justify-between"><Brand /><ThemeToggle /></div>
         <h1 className="mt-8 text-3xl font-bold tracking-tight">Log in</h1>
         <form onSubmit={handleSubmit(submit)} className="mt-6 space-y-4">
           <Field label="Email address" error={formState.errors.email?.message}>

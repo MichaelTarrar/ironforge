@@ -8,6 +8,7 @@ import { appNavItems, visibleNavItems, type AccessSession } from "@/lib/access-c
 import { api } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 import { Brand } from "./brand";
+import { ThemeToggle } from "./theme-toggle";
 import { Button } from "./ui/button";
 
 const iconByHref = {
@@ -86,9 +87,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-line bg-surface lg:hidden">
         <div className="flex h-16 items-center justify-between px-4">
           <Brand />
+          <div className="flex items-center gap-1">
+          <ThemeToggle />
           <Button variant="ghost" size="icon" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
+          </div>
         </div>
         {menuOpen ? (
           <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line p-4" onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setMenuOpen(false); }}>
@@ -98,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ) : null}
       </header>
       <aside className="fixed left-0 top-0 hidden h-screen w-60 flex-col border-r border-line bg-surface p-4 lg:flex">
-        <div className="mb-6 px-1"><Brand /></div>
+        <div className="mb-6 flex items-center justify-between pl-1"><Brand /><ThemeToggle /></div>
         <div className="min-h-0 flex-1 overflow-y-auto">{links}</div>
         <Button variant="secondary" className="mt-4 w-full" onClick={signOut}>Sign out</Button>
       </aside>

@@ -11,6 +11,7 @@ import { z } from "zod";
 import { api } from "@/lib/client-api";
 import { passwordRules, registerSchema } from "@/lib/validators";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -43,7 +44,7 @@ export default function RegisterPage() {
   return (
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <Card className="w-full max-w-lg p-6">
-        <Brand />
+        <div className="flex items-center justify-between"><Brand /><ThemeToggle /></div>
         <h1 className="mt-8 text-3xl font-bold tracking-tight">Create your account</h1>
         <p className="mt-2 text-sm text-soft">You will set up your athlete profile next.</p>
         <form onSubmit={handleSubmit(submit)} className="mt-6 space-y-4">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import * as React from "react";
 import { ArrowRight } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client-api";
 import { roleHomePath, type AccessSession } from "@/lib/access-control";
@@ -33,6 +34,7 @@ export function PublicNav() {
         <Link href="/subscriptions" className="hover:text-primary">Plans</Link>
       </div>
       <div className="flex items-center gap-2">
+        <ThemeToggle />
         {dashboardHref ? (
           <Link href={dashboardHref}>
             <Button size="sm">Dashboard <ArrowRight className="h-4 w-4" /></Button>
