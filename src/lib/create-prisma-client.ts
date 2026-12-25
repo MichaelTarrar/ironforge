@@ -1,5 +1,11 @@
 import { PrismaClient } from "../generated/prisma/client";
 
+// In Netlify's functions the bundled client cannot work out its own folder, so
+// tell Prisma where next.config.ts placed the Linux query engine.
+if (process.env.AWS_LAMBDA_FUNCTION_NAME) {
+  process.env.PRISMA_QUERY_ENGINE_LIBRARY ??= `${process.cwd()}/src/generated/prisma/libquery_engine-rhel-openssl-3.0.x.so.node`;
+}
+
 /**
  * MongoDB has no date-only column type. These fields hold calendar days, so any
  * Date written to or compared against them is normalised to midnight UTC. That
