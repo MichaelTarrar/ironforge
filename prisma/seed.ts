@@ -182,6 +182,9 @@ const exercises = [
   ["Machine Crunch", "abs", "hip flexors", "machine", "trunk flexion"],
 ];
 
+// Every write is a network round trip, so independent rows are written in parallel.
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
 async function main() {
   const demoPassword = process.env.DEMO_PASSWORD;
   if (!demoPassword) throw new Error("Set DEMO_PASSWORD before seeding: it becomes the password of the demo accounts");
@@ -354,7 +357,7 @@ async function main() {
     const upper = ["Barbell Bench Press", "Lat Pulldown", "Incline Dumbbell Press", "Seated Cable Row", "Dumbbell Lateral Raise"];
     const lower = ["Back Squat", "Romanian Deadlift", "Leg Press", "Lying Leg Curl", "Standing Calf Raise"];
     const full = ["Back Squat", "Barbell Bench Press", "Lat Pulldown", "Romanian Deadlift"];
-    for (let weekNumber = 1; weekNumber <= durationWeeks; weekNumber++) {
+    await Promise.all(range(1, durationWeeks).map(async (weekNumber) => {
       const week = await prisma.mesocycleWeek.create({
         data: {
           templateId: template.templateId,
@@ -363,7 +366,7 @@ async function main() {
           volumeModifier: weekNumber === durationWeeks ? 0.65 : 0.9 + weekNumber * 0.05,
         },
       });
-      for (let dayNumber = 1; dayNumber <= daysPerWeek; dayNumber++) {
+      await Promise.all(range(1, daysPerWeek).map(async (dayNumber) => {
         const day = await prisma.workoutDayTemplate.create({
           data: {
             weekId: week.weekId,
@@ -386,8 +389,8 @@ async function main() {
             techniqueNotes: "Log honest RIR and keep reps smooth.",
           })),
         });
-      }
-    }
+      }));
+    }));
     return template;
   }
 
@@ -448,7 +451,7 @@ async function main() {
       },
     });
 
-    for (let index = 20; index >= 0; index--) {
+    await Promise.all(range(0, 20).map(async (index) => {
       await prisma.bodyMetric.create({
         data: {
           userId: user.userId,
@@ -461,7 +464,7 @@ async function main() {
           source: "seed_demo",
         },
       });
-    }
+    }));
 
     const todayMeals = [
       ["breakfast", "Greek yogurt 0%", 255],
@@ -475,7 +478,7 @@ async function main() {
       ["snack", "Almonds", 28],
     ] as const;
 
-    for (const [mealSlot, foodName, quantityG] of todayMeals) {
+    await Promise.all(todayMeals.map(async ([mealSlot, foodName, quantityG]) => {
       const food = seededFoods.find((item) => item.name === foodName)!;
       const factor = quantityG / food.servingSizeG;
       await prisma.dailyNutritionLog.create({
@@ -493,9 +496,9 @@ async function main() {
           notes: mealSlot === "post-workout" ? "Post-workout protein feeding" : undefined,
         },
       });
-    }
+    }));
 
-    for (let day = 1; day <= 6; day++) {
+    await Promise.all(range(1, 6).map(async (day) => {
       const food = seededFoods[(day + trainingOffset) % seededFoods.length];
       await prisma.dailyNutritionLog.create({
         data: {
@@ -510,7 +513,7 @@ async function main() {
           fatLogged: food.fatG * 2,
         },
       });
-    }
+    }));
 
     const userMeso = await prisma.userMesocycle.create({
       data: {
@@ -548,7 +551,7 @@ async function main() {
         },
       });
 
-      for (const templateExercise of dayTemplate.templateExercises.slice(0, 5)) {
+      await Promise.all(dayTemplate.templateExercises.slice(0, 5).map(async (templateExercise) => {
         for (let setNumber = 1; setNumber <= Math.min(4, templateExercise.sets); setNumber++) {
           const weightKg = Number((32 + templateExercise.sortOrder * 8 + setNumber * 3 + trainingOffset * 2 + sessionIndex * 2).toFixed(1));
           const repsCompleted = templateExercise.repsMin + setNumber + sessionIndex;
@@ -587,7 +590,7 @@ async function main() {
             });
           }
         }
-      }
+      }));
 
       await prisma.algorithmAdjustment.create({
         data: {
