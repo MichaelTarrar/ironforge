@@ -2,6 +2,8 @@
 
 Meal logging, workout tracking and coaching in one web app. Athletes log food and training, coaches assign plans to clients who agree to share, and admins manage users and content.
 
+**Live site:** https://ironforge-fitness-app.netlify.app
+
 Based on [ironforge-ai-fitness-platform](https://github.com/abdullahhrajpoot/ironforge-ai-fitness-platform) by Abdullah Hassan. This version moves the database from PostgreSQL to MongoDB, the hosting from Vercel to Netlify, and has a simpler interface.
 
 **Built with** Next.js, TypeScript, Tailwind CSS, Prisma 6, MongoDB, TanStack Query and Recharts.
