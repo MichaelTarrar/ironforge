@@ -113,6 +113,7 @@ export default function RegisterPage() {
             />
           </Field>
           {serverError ? <p className="rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{serverError}</p> : null}
+          <p className="text-sm leading-6 text-soft">By signing up you agree to the <Link href="/terms" className="font-semibold text-primary">terms</Link> and <Link href="/privacy" className="font-semibold text-primary">privacy page</Link>.</p>
           <Button size="lg" className="w-full" disabled={formState.isSubmitting}>{formState.isSubmitting ? "Creating..." : "Create account"}</Button>
         </form>
         <p className="mt-5 text-center text-soft">Have an account? <Link className="text-primary" href="/login">Log in</Link></p>

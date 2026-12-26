@@ -189,7 +189,7 @@
     }
 
     .lift-steps h2 {
-      font-size: clamp(3.4rem, 12vw, 11rem);
+      font-size: clamp(3rem, 8vw, 7.5rem);
     }
 
     .lift-bar {

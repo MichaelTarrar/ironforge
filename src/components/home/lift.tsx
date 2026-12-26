@@ -6,7 +6,7 @@ const steps = [
   { title: "Beat the record", copy: "Your estimated max updates when you finish." },
 ];
 
-const stack: Plate[] = [25, 25, 20, 15, 10, 5];
+const stack: Plate[] = [25, 25, 25, 15, 10];
 
 /** The scroll moment on the home page. All the motion lives in globals.css. */
 export function Lift() {

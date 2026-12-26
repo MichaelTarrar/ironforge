@@ -52,6 +52,10 @@ export function PublicFooter() {
           <Link href="/login" className="transition hover:text-primary">Log in</Link>
         </div>
       </div>
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line px-4 py-5 text-sm text-soft sm:px-6">
+        <p>A student semester project.</p>
+        <div className="flex gap-6"><Link href="/privacy" className="transition hover:text-primary">Privacy</Link><Link href="/terms" className="transition hover:text-primary">Terms</Link></div>
+      </div>
     </footer>
   );
 }

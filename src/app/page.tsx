@@ -38,7 +38,7 @@ const macros = [
 const questions = [
   { question: "What does the free plan include?", answer: "Meal logging, basic workout logging, your own foods and your athlete profile. There is no time limit." },
   { question: "How do I pay for a bigger plan?", answer: "You send a request and an admin approves it. The site does not take card details." },
-  { question: "What can my coach see?", answer: "Only what has been shared with them. Access to nutrition, workouts and body measurements is set separately, and coaches need your consent on record." },
+  { question: "What can my coach see?", answer: "Your athlete profile, including injury notes, plus the logs shared with them. Nutrition, workouts and body measurements are each shared separately." },
   { question: "How does it choose my next weight?", answer: "It compares the reps you had left with the target. More than one rep off, and the load moves 2.5% up or down. Otherwise it stays." },
 ];
 
@@ -47,18 +47,18 @@ export default function Home() {
     <>
       <PublicNav />
       <main className="overflow-x-clip">
-        <section className="pb-14 pt-8 sm:pt-10">
-          <div className="px-4 sm:px-6">
-            <h1 className="headline-in text-center text-[21.5vw] leading-[0.92] sm:whitespace-nowrap sm:text-[11.4vw] sm:leading-none">Put more <span className="block sm:inline">on <span className="text-primary">the bar</span></span></h1>
-          </div>
-          <div className="mx-auto mt-6 flex max-w-7xl flex-wrap items-center justify-between gap-x-10 gap-y-6 px-4 sm:px-6">
-            <p className="max-w-lg text-lg leading-7 text-soft">IronForge logs every set and every meal, works out your next weight, and shows your coach the work you did.</p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/register"><Button size="lg">Start free <ArrowRight className="h-5 w-5" /></Button></Link>
-              <Link href="#demo"><Button size="lg" variant="secondary">Try a demo account</Button></Link>
+        <section className="pb-16 pt-12 sm:pt-16">
+          <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[1.35fr_1fr] lg:items-end">
+            <h1 className="headline-in text-[clamp(3.4rem,10vw,8.25rem)] leading-[0.96]">Put more<br />on <span className="text-primary">the bar</span></h1>
+            <div className="lg:pb-3">
+              <p className="max-w-md text-lg leading-8 text-soft">IronForge logs every set and every meal, works out your next weight, and shows your coach the work you did.</p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href="/register"><Button size="lg">Start free <ArrowRight className="h-5 w-5" /></Button></Link>
+                <Link href="#demo"><Button size="lg" variant="secondary">Try a demo account</Button></Link>
+              </div>
             </div>
           </div>
-          <div className="mt-6"><BarLoader /></div>
+          <div className="mx-auto mt-10 max-w-7xl px-4 sm:px-6"><BarLoader /></div>
         </section>
 
         <div aria-hidden className="border-y border-line bg-surface py-3">
@@ -128,7 +128,7 @@ export default function Home() {
               <p className="mt-3 text-sm font-semibold">An example day.</p>
             </div>
             <div className="reveal order-1 lg:order-2">
-              <h2 className="text-[22vw] leading-[0.9] lg:text-[10.5rem]">Food is fuel</h2>
+              <h2 className="text-6xl leading-none sm:text-8xl">Food is fuel</h2>
               <p className="mt-6 max-w-lg text-lg font-medium leading-8">Search the food list or add your own, enter the grams, and the macros are worked out for you. If your coach sets a diet, a day counts once you reach its calories and protein.</p>
               <Link href="/register" className="mt-8 inline-flex items-center gap-2 border-b-2 border-on-heat text-lg font-bold transition hover:gap-3">Start logging meals <ArrowRight className="h-5 w-5" /></Link>
             </div>
@@ -161,7 +161,7 @@ export default function Home() {
 
         <section className="bg-heat-orange text-on-heat">
           <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-10 px-4 py-20 sm:px-6 lg:py-28">
-            <h2 className="text-[19vw] leading-[0.92] lg:text-[11rem]">The bar is<br />waiting</h2>
+            <h2 className="text-6xl leading-[0.95] sm:text-8xl">The bar is<br />waiting</h2>
             <div>
               <p className="max-w-sm text-lg font-semibold leading-7">The free plan covers meals, basic workouts and your athlete profile.</p>
               <div className="mt-6 flex flex-wrap gap-3">
