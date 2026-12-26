@@ -20,7 +20,7 @@ export function PublicNav() {
   const me = useMe();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line bg-background">
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Brand />
         <div className="hidden items-center gap-7 text-sm font-semibold text-soft lg:flex">
@@ -38,7 +38,6 @@ export function PublicNav() {
           )}
         </div>
       </nav>
-      <div className="heat h-0.5" />
     </header>
   );
 }

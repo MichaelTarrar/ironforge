@@ -75,7 +75,7 @@ export default function DashboardPage() {
               <h2 className="mt-2 text-3xl leading-tight tracking-wide">{meso.template.name}</h2>
               <div className="mt-6 flex items-end gap-1.5" role="img" aria-label={`Week ${meso.currentWeek} of ${meso.totalWeeks}`}>
                 {Array.from({ length: meso.totalWeeks }, (_, index) => (
-                  <span key={index} className={cn("flex-1 rounded-[3px] bg-muted", index < meso.currentWeek && "heat")} style={{ height: 22 + index * 9 }} />
+                  <span key={index} className={cn("flex-1 rounded-[3px] bg-muted", index < meso.currentWeek && "bg-heat-orange")} style={{ height: 22 + index * 9 }} />
                 ))}
               </div>
               <div className="mt-auto flex items-center justify-between gap-3 pt-6">
@@ -112,7 +112,7 @@ export default function DashboardPage() {
               const Icon = changeIcons[item.adjustmentType] ?? Equal;
               return (
                 <div key={item.adjustmentId} className="flex gap-4 py-4 first:pt-0 last:pb-0">
-                  <span className="heat grid h-10 w-10 shrink-0 place-items-center rounded-[4px] text-on-heat"><Icon className="h-5 w-5" strokeWidth={3} /></span>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[4px] bg-primary-soft text-primary"><Icon className="h-5 w-5" strokeWidth={3} /></span>
                   <div><p className="text-lg font-bold">{item.exercise?.name ?? "Session"}: <span className="text-primary">{changeLabels[item.adjustmentType] ?? item.adjustmentType.replaceAll("_", " ")}</span></p><p className="mt-0.5 text-sm leading-6 text-soft">{item.reason}</p></div>
                 </div>
               );

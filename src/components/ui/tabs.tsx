@@ -20,7 +20,7 @@ export function Tabs({
           onClick={() => onChange(tab)}
           className={cn(
             "rounded px-3 py-1.5 text-sm font-medium text-soft transition",
-            value === tab && "heat text-on-heat",
+            value === tab && "bg-heat-orange text-on-heat",
           )}
         >
           {tab}

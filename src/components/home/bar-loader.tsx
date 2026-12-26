@@ -5,11 +5,11 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import { estimateOneRepMax } from "@/lib/prs";
 
 const plates = {
-  25: { height: 300, width: 46, fill: "#d9190f", edge: "#7d0a05", ink: "#fff" },
-  20: { height: 300, width: 40, fill: "#ff6413", edge: "#9c3103", ink: "#160700" },
-  15: { height: 262, width: 34, fill: "#ffc527", edge: "#a37406", ink: "#160700" },
-  10: { height: 214, width: 28, fill: "#3a2e27", edge: "#15100d", ink: "#fbf3ea" },
-  5: { height: 156, width: 22, fill: "#efe3d6", edge: "#9d8f81", ink: "#160700" },
+  25: { height: 300, width: 46, fill: "#c8372a", edge: "#8f2319", ink: "#fff" },
+  20: { height: 300, width: 40, fill: "#ec7430", edge: "#ad4d15", ink: "#160700" },
+  15: { height: 262, width: 34, fill: "#ecb53c", edge: "#a87c1c", ink: "#160700" },
+  10: { height: 214, width: 28, fill: "#3b3a38", edge: "#5a5855", ink: "#fbf3ea" },
+  5: { height: 156, width: 22, fill: "#e6e2da", edge: "#9d8f81", ink: "#160700" },
 } as const;
 
 type Plate = keyof typeof plates;
@@ -73,7 +73,7 @@ export function BarLoader() {
           </div>
           <div>
             <dt className="text-sm font-semibold text-soft">Estimated max</dt>
-            <dd className="stat-number heat-text mt-2 text-4xl sm:text-5xl">{Math.round(reps === 1 ? total : estimateOneRepMax(total, reps))}<span className="ml-1 text-xl">kg</span></dd>
+            <dd className="stat-number text-primary mt-2 text-4xl sm:text-5xl">{Math.round(reps === 1 ? total : estimateOneRepMax(total, reps))}<span className="ml-1 text-xl">kg</span></dd>
           </div>
         </dl>
       </div>
@@ -91,7 +91,6 @@ function Stepper({ label, children, ...props }: { label: string; disabled: boole
 
 function Barbell({ stack, total, className, viewBox }: { stack: Plate[]; total: number; className: string; viewBox: string }) {
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, "");
-  const heat = Math.min(1, (total - barKg) / 250);
   const placed = stack.reduce<Array<{ size: Plate; x: number; key: string }>>((list, size, index) => {
     const previous = list[index - 1];
     const x = previous ? previous.x + plates[previous.size].width + 3 : 0;
@@ -104,20 +103,12 @@ function Barbell({ stack, total, className, viewBox }: { stack: Plate[]; total: 
         <linearGradient id={`${id}steel`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#6d625b" /><stop offset="0.35" stopColor="#e9e0d8" /><stop offset="1" stopColor="#3a332f" />
         </linearGradient>
-        <linearGradient id={`${id}hot`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#e3231a" /><stop offset="0.3" stopColor="#ff6413" /><stop offset="0.5" stopColor="#ffd75e" /><stop offset="0.7" stopColor="#ff6413" /><stop offset="1" stopColor="#e3231a" />
-        </linearGradient>
         <linearGradient id={`${id}round`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.45" /><stop offset="0.16" stopColor="#fff" stopOpacity="0" /><stop offset="0.75" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.5" />
+          <stop offset="0" stopColor="#fff" stopOpacity="0.18" /><stop offset="0.16" stopColor="#fff" stopOpacity="0" /><stop offset="0.75" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.28" />
         </linearGradient>
-        <radialGradient id={`${id}glow`}>
-          <stop offset="0" stopColor="#ff6413" stopOpacity="0.55" /><stop offset="1" stopColor="#ff6413" stopOpacity="0" />
-        </radialGradient>
       </defs>
-      <ellipse cx="600" cy="170" rx="560" ry="150" fill={`url(#${id}glow)`} style={{ opacity: 0.15 + heat * 0.85, transition: "opacity 600ms" }} />
       <rect x="20" y="158" width="1160" height="24" rx="6" fill={`url(#${id}steel)`} />
       <rect x="306" y="162" width="588" height="16" fill={`url(#${id}steel)`} />
-      <rect x="306" y="162" width="588" height="16" fill={`url(#${id}hot)`} style={{ opacity: heat, transition: "opacity 600ms" }} />
       {[1, -1].map((side) => (
         <g key={side} transform={side === 1 ? undefined : "translate(1200 0) scale(-1 1)"}>
           <rect x="880" y="138" width="16" height="64" rx="4" fill={`url(#${id}steel)`} />

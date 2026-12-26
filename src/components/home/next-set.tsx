@@ -26,7 +26,7 @@ export function NextSet() {
           <p className="font-display text-3xl uppercase tracking-wide">{verdict}</p>
           <p className="mt-2 max-w-sm leading-6 text-soft">The target was {target} reps in reserve. {percent ? `Being off by more than one moves the load ${Math.abs(percent)}% ${percent > 0 ? "up" : "down"}.` : "You landed within one rep of it, so nothing changes."}</p>
         </div>
-        <p className="stat-number heat-text text-6xl sm:text-7xl">{next.toFixed(1)}<span className="ml-1 text-2xl">kg</span></p>
+        <p className="stat-number text-primary text-6xl sm:text-7xl">{next.toFixed(1)}<span className="ml-1 text-2xl">kg</span></p>
       </div>
     </div>
   );

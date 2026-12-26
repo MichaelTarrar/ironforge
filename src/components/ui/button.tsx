@@ -7,7 +7,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "heat text-on-heat shadow-[0_6px_24px_-10px_var(--heat-orange)] hover:brightness-110",
+        default: "bg-heat-orange text-on-heat hover:brightness-110",
         secondary: "border border-line bg-surface text-foreground hover:border-primary hover:bg-muted",
         ghost: "text-foreground hover:bg-muted",
         danger: "border border-danger/40 bg-danger-soft text-danger hover:border-danger",

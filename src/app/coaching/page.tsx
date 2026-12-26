@@ -18,7 +18,7 @@ export default function CoachingPage() {
       <PublicNav />
       <main className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
         <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-          <h1 className="text-6xl leading-none sm:text-8xl">Coach the work you can <span className="heat-text">see</span></h1>
+          <h1 className="text-6xl leading-none sm:text-8xl">Coach the work you can <span className="text-primary">see</span></h1>
           <div>
             <p className="max-w-md text-lg leading-8 text-soft">Assign meals and workouts, read what clients log, and keep your notes in one place.</p>
             <div className="mt-6 flex flex-wrap gap-3">

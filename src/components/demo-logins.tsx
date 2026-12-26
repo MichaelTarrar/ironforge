@@ -39,7 +39,7 @@ export function DemoLogins({ onPick, className }: { onPick?: (email: string, pas
               onClick={() => open(account.email)}
               className="group forge-panel flex w-full items-center gap-4 rounded-md p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
             >
-              <span className="heat grid h-11 w-11 shrink-0 -skew-x-6 place-items-center rounded-[4px] text-on-heat"><Icon className="h-5 w-5" /></span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[4px] bg-primary-soft text-primary"><Icon className="h-5 w-5" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-lg uppercase tracking-wide">{pending === account.email ? "Opening..." : account.role}</span>
                 <span className="block truncate text-sm text-primary">{account.email}</span>

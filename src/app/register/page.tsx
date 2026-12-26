@@ -47,7 +47,7 @@ export default function RegisterPage() {
     <PublicNav />
     <main className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:gap-20 lg:py-16">
       <div className="lg:sticky lg:top-28 lg:self-start">
-        <h1 className="text-6xl leading-none sm:text-8xl">Claim your <span className="heat-text">rack</span></h1>
+        <h1 className="text-6xl leading-none sm:text-8xl">Claim your <span className="text-primary">rack</span></h1>
         <p className="mt-6 max-w-md text-lg leading-8 text-soft">Make an account, then set up your athlete profile. The free plan covers meals and basic workouts.</p>
       </div>
       <Card className="p-6 sm:p-8">

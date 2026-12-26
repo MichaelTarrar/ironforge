@@ -31,7 +31,7 @@ export default function LoginPage() {
       <PublicNav />
       <main className="mx-auto grid w-full max-w-7xl gap-12 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:items-start lg:gap-20 lg:py-16">
         <section>
-          <h1 className="text-6xl leading-none sm:text-8xl">Back <span className="heat-text">under it</span></h1>
+          <h1 className="text-6xl leading-none sm:text-8xl">Back <span className="text-primary">under it</span></h1>
           <form onSubmit={handleSubmit(submit)} className="forge-panel mt-8 space-y-5 rounded-lg p-6 sm:p-8">
             <Field label="Email address" error={formState.errors.email?.message}>
               <Input placeholder="you@example.com" type="email" autoComplete="email" {...register("email")} />

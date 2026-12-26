@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { DemoLogins } from "@/components/demo-logins";
 import { Gauge } from "@/components/gauge";
@@ -34,34 +34,18 @@ const macros = [
   { label: "Fat", value: "78 of 90 g", percent: 87 },
 ];
 
-const embers = [
-  { left: "8%", delay: "0s", drift: "30px", size: 5 },
-  { left: "19%", delay: "2.4s", drift: "-24px", size: 3 },
-  { left: "31%", delay: "4.6s", drift: "18px", size: 4 },
-  { left: "47%", delay: "1.3s", drift: "-14px", size: 3 },
-  { left: "62%", delay: "3.5s", drift: "26px", size: 5 },
-  { left: "74%", delay: "5.4s", drift: "-30px", size: 3 },
-  { left: "86%", delay: "0.8s", drift: "14px", size: 4 },
-  { left: "94%", delay: "3s", drift: "-20px", size: 3 },
-];
-
 export default function Home() {
   return (
     <>
       <PublicNav />
       <main className="overflow-x-clip">
         <section className="relative pb-16 pt-12 sm:pt-16">
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-40 h-0">
-            {embers.map((ember) => (
-              <span key={ember.left} className="ember absolute rounded-full bg-heat-yellow opacity-0 shadow-[0_0_12px_3px_var(--heat-orange)]" style={{ left: ember.left, width: ember.size, height: ember.size, animationDelay: ember.delay, "--drift": ember.drift } as CSSProperties} />
-            ))}
-          </div>
           <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[1.35fr_1fr] lg:items-end">
-            <h1 className="text-[clamp(3.6rem,11.5vw,9.5rem)] leading-[0.94]">Put more<br />on <span className="heat-text">the bar</span></h1>
+            <h1 className="text-[clamp(3.6rem,11.5vw,9.5rem)] leading-[0.94]">Put more<br />on <span className="text-primary">the bar</span></h1>
             <div className="lg:pb-4">
               <p className="max-w-md text-lg leading-8 text-soft">IronForge logs every set and every meal, works out your next weight, and shows your coach the work you did.</p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <Link href="/register"><Button size="lg" className="shine relative overflow-hidden">Start free <ArrowRight className="h-5 w-5" /></Button></Link>
+                <Link href="/register"><Button size="lg">Start free <ArrowRight className="h-5 w-5" /></Button></Link>
                 <Link href="#demo"><Button size="lg" variant="secondary">Try a demo account</Button></Link>
               </div>
             </div>
@@ -69,11 +53,11 @@ export default function Home() {
           <div className="mx-auto mt-6 max-w-[90rem] px-4 sm:mt-2 sm:px-6"><BarLoader /></div>
         </section>
 
-        <div aria-hidden className="-mx-4 -rotate-1 border-y-4 border-[#120a06] heat py-3 text-on-heat">
+        <div aria-hidden className="border-y border-line bg-surface py-3">
           <div className="marquee flex w-max">
             {[0, 1].map((copy) => (
               <div key={copy} className="flex">
-                {lifts.map((lift) => <span key={lift} className="flex items-center whitespace-nowrap font-display text-2xl uppercase tracking-wide sm:text-3xl"><span className="mx-6">{lift}</span><span className="h-2.5 w-2.5 rotate-45 bg-on-heat" /></span>)}
+                {lifts.map((lift) => <span key={lift} className="flex items-center whitespace-nowrap font-display text-2xl uppercase tracking-wide sm:text-3xl"><span className="mx-6">{lift}</span><span className="h-2.5 w-2.5 rotate-45 bg-heat-orange" /></span>)}
               </div>
             ))}
           </div>
@@ -95,7 +79,7 @@ export default function Home() {
                   <div key={index}>
                     <p className="stat-number mb-2 text-center text-lg sm:text-2xl">{week.volume}%</p>
                     <div className="flex h-48 items-end rounded-[4px] bg-muted">
-                      <div className="w-full rounded-[4px]" style={{ height: `${((week.volume - 40) / 75) * 100}%`, background: `linear-gradient(0deg, var(--heat-red), color-mix(in srgb, var(--heat-yellow) ${Math.max(0, week.volume - 65) * 2}%, var(--heat-orange)))`, opacity: week.volume < 70 ? 0.45 : 1 }} />
+                      <div className="w-full rounded-[4px]" style={{ height: `${((week.volume - 40) / 75) * 100}%`, background: 'var(--heat-orange)', opacity: week.volume < 70 ? 0.45 : 1 }} />
                     </div>
                     <p className="mt-3 text-center text-sm font-semibold">Week {index + 1}</p>
                     <p className="text-center text-xs leading-5 text-soft">{week.reserve} left</p>
@@ -109,7 +93,7 @@ export default function Home() {
                 <thead><tr className="border-b-2 border-primary/40 text-sm text-soft"><th className="py-2 font-medium">Set</th><th className="font-medium">Load</th><th className="font-medium">Reps</th><th className="font-medium">Left</th><th><span className="sr-only">Done</span></th></tr></thead>
                 <tbody>
                   {sets.map((row) => (
-                    <tr key={row.set} className="border-b border-line text-lg"><td className="py-3.5 text-soft">{row.set}</td><td className="font-bold">{row.load}</td><td>{row.reps}</td><td>{row.reserve}</td><td><span className="heat ml-auto grid h-7 w-7 place-items-center rounded-[4px] text-on-heat"><Check className="h-4 w-4" strokeWidth={3} /></span></td></tr>
+                    <tr key={row.set} className="border-b border-line text-lg"><td className="py-3.5 text-soft">{row.set}</td><td className="font-bold">{row.load}</td><td>{row.reps}</td><td>{row.reserve}</td><td><span className="ml-auto grid h-7 w-7 place-items-center rounded-[4px] bg-primary-soft text-primary"><Check className="h-4 w-4" strokeWidth={3} /></span></td></tr>
                   ))}
                 </tbody>
               </table>
@@ -134,7 +118,7 @@ export default function Home() {
               <p className="mt-3 text-sm text-soft">An example day.</p>
             </div>
             <div className="reveal order-1 lg:order-2">
-              <h2 className="text-5xl leading-none sm:text-7xl">Food is <span className="heat-text">fuel</span></h2>
+              <h2 className="text-5xl leading-none sm:text-7xl">Food is <span className="text-primary">fuel</span></h2>
               <p className="mt-6 max-w-lg text-lg leading-8 text-soft">Search the food list or add your own, enter the grams, and the macros are worked out for you. If your coach sets a diet, a day counts once you reach its calories and protein.</p>
               <Link href="/register" className="mt-8 inline-flex items-center gap-2 text-lg font-bold text-primary hover:text-primary-hover">Start logging meals <ArrowRight className="h-5 w-5" /></Link>
             </div>
@@ -146,14 +130,12 @@ export default function Home() {
             <div className="reveal lg:sticky lg:top-28 lg:self-start">
               <h2 className="text-5xl leading-none sm:text-7xl">Walk in without signing up</h2>
               <p className="mt-6 max-w-md text-lg leading-8 text-soft">Pick a demo account and you are in. Each one shows a different side of the app.</p>
-              <div className="hazard mt-8 h-3 w-40 -skew-x-12" />
             </div>
             <div className="reveal"><DemoLogins /></div>
           </div>
         </section>
 
-        <section className="relative overflow-hidden heat text-on-heat">
-          <div className="hazard h-4" />
+        <section className="relative overflow-hidden bg-heat-orange text-on-heat">
           <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-10 px-4 py-20 sm:px-6 lg:py-28">
             <h2 className="text-6xl leading-[0.95] sm:text-8xl">The bar is<br />waiting</h2>
             <div>

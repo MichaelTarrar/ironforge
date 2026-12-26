@@ -71,7 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMenuOpen(false)}
               className={cn(
                 "flex items-center gap-3 rounded-[4px] px-3 py-2.5 text-[15px] font-semibold text-soft transition hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary",
-                active && "heat text-on-heat hover:text-on-heat",
+                active && "bg-primary-soft text-primary hover:text-primary",
               )}
             >
               <Icon className="h-[18px] w-[18px]" />
@@ -103,13 +103,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         </div>
-        <div className="heat h-0.5" />
         {menuOpen ? <div className="absolute inset-x-0 top-full flex h-[calc(100dvh-4rem)] flex-col bg-surface p-4">{menu}</div> : null}
       </header>
       <aside className="fixed left-0 top-0 hidden h-screen w-64 flex-col border-r border-line bg-surface p-4 lg:flex">
         <div className="mb-6 flex items-center justify-between pl-1"><Brand /><ThemeToggle /></div>
         {menu}
-        <div aria-hidden className="absolute inset-y-0 right-0 w-0.5 bg-linear-to-b from-heat-yellow via-heat-orange to-heat-red" />
       </aside>
       <main className="lg:pl-64">
         <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">{children}</div>
