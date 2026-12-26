@@ -18,6 +18,8 @@ const shortDate = (value: string) => new Date(value).toLocaleDateString(undefine
 const changeIcons: Record<string, typeof Equal> = { load_increase: ArrowUp, load_reduction: ArrowDown, set_increase: ArrowUp, set_reduction: ArrowDown };
 const changeLabels: Record<string, string> = { load_increase: "Go heavier", load_reduction: "Back off", maintain: "Hold", set_reduction: "Do one set less", set_increase: "Add a set" };
 
+const darkLink = "inline-flex h-10 items-center gap-2 rounded-[4px] bg-on-heat px-4 text-sm font-bold text-[#f3f1ed] transition hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-heat";
+
 export default function DashboardPage() {
   const { data, error } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<any>("/api/dashboard") });
   const assigned = useQuery({ queryKey: ["assigned-training"], queryFn: () => api<any>("/api/training/assigned") });
@@ -46,7 +48,7 @@ export default function DashboardPage() {
       <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
         <div>
           <p className="font-semibold text-primary">{data.user.displayName}</p>
-          <h1 className="mt-1 text-5xl leading-none sm:text-7xl">Today</h1>
+          <h1 className="mt-1 text-6xl leading-none sm:text-8xl">Today</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/training/new"><Button><Dumbbell className="h-4 w-4" /> Start a workout</Button></Link>
@@ -65,32 +67,33 @@ export default function DashboardPage() {
                 <Progress value={goal ? (value / goal) * 100 : 0} />
               </div>
             ))}
+            {!totals.calories ? <p className="text-soft">No meals logged yet today. <Link href="/nutrition" className="font-semibold text-primary hover:text-primary-hover">Log your first</Link></p> : null}
           </div>
         </Card>
 
-        <Card className="flex flex-col p-6 sm:p-8">
-          <p className="font-semibold text-soft">Current program</p>
+        <div className="flex flex-col rounded-lg bg-heat-orange p-6 text-on-heat sm:p-8">
+          <p className="font-semibold">Current program</p>
           {meso ? (
             <>
-              <h2 className="mt-2 text-3xl leading-tight tracking-wide">{meso.template.name}</h2>
+              <h2 className="mt-2 text-4xl leading-[1.05]">{meso.template.name}</h2>
               <div className="mt-6 flex items-end gap-1.5" role="img" aria-label={`Week ${meso.currentWeek} of ${meso.totalWeeks}`}>
                 {Array.from({ length: meso.totalWeeks }, (_, index) => (
-                  <span key={index} className={cn("flex-1 rounded-[3px] bg-muted", index < meso.currentWeek && "bg-heat-orange")} style={{ height: 22 + index * 9 }} />
+                  <span key={index} className={cn("flex-1 rounded-[3px] bg-on-heat/20", index < meso.currentWeek && "bg-on-heat")} style={{ height: 22 + index * 9 }} />
                 ))}
               </div>
               <div className="mt-auto flex items-center justify-between gap-3 pt-6">
-                <p><span className="stat-number text-3xl">Week {meso.currentWeek}</span> <span className="text-soft">of {meso.totalWeeks}</span></p>
-                <Link href="/training"><Button variant="secondary">Open training <ArrowRight className="h-4 w-4" /></Button></Link>
+                <p><span className="stat-number text-4xl">Week {meso.currentWeek}</span> <span className="font-semibold">of {meso.totalWeeks}</span></p>
+                <Link href="/training" className={darkLink}>Open training <ArrowRight className="h-4 w-4" /></Link>
               </div>
             </>
           ) : (
             <>
               <h2 className="mt-2 text-3xl tracking-wide">None running</h2>
-              <p className="mt-3 text-soft">Start a program and your weekly progress shows up here.</p>
-              <Link href="/training" className="mt-6"><Button>Choose a program</Button></Link>
+              <p className="mt-3 font-medium">Start a program and your weekly progress shows up here.</p>
+              <Link href="/training" className={cn(darkLink, "mt-6 self-start")}>Choose a program</Link>
             </>
           )}
-        </Card>
+        </div>
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">

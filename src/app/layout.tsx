@@ -7,9 +7,14 @@ import "./globals.css";
 const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-barlow" });
 const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton" });
 
+const description = "Log every set and meal, know your next weight, and train with a coach.";
+
 export const metadata: Metadata = {
-  title: "IronForge",
-  description: "Log every set and meal, know your next weight, and train with a coach.",
+  metadataBase: new URL(process.env.URL ?? "http://localhost:3000"),
+  title: { default: "IronForge", template: "%s | IronForge" },
+  description,
+  openGraph: { title: "IronForge", description, type: "website", siteName: "IronForge" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

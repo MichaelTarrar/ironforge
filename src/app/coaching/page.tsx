@@ -12,6 +12,8 @@ const tools = [
   { icon: CalendarDays, title: "Plan dates", copy: "Every client has a start and an end date." },
 ];
 
+export const metadata = { title: "Coaching" };
+
 export default function CoachingPage() {
   return (
     <>

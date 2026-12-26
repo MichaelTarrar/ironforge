@@ -17,7 +17,7 @@
   --on-primary: #ffffff;
   --heat-red: #d01a10;
   --heat-orange: #f2590f;
-  --heat-yellow: #e8a200;
+  --heat-yellow: #f2b32a;
   --on-heat: #160700;
   --accent: #8a5a00;
   --warning: #8a5300;
@@ -120,6 +120,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .headline-in {
+    animation: headline-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
   .plate-in {
     animation: plate-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -134,6 +138,74 @@
       animation: reveal linear both;
       animation-timeline: view();
       animation-range: entry 5% entry 45%;
+    }
+
+    /* The bar leaves the floor as you scroll. Without support, the three steps show as a plain list. */
+    .lift {
+      height: 320vh;
+      view-timeline: --lift block;
+    }
+
+    .lift-stage {
+      position: sticky;
+      top: 4rem;
+      height: calc(100svh - 4rem);
+      padding-block: 0;
+      animation: lift-lockout linear both;
+      animation-timeline: --lift;
+      animation-range: contain 66% contain 72%;
+    }
+
+    .lift-steps {
+      display: block;
+      position: absolute;
+      inset: 7vh 0 auto;
+    }
+
+    .lift-steps > li {
+      position: absolute;
+      inset: 0 0 auto;
+      text-align: center;
+      animation: lift-step linear both;
+      animation-timeline: --lift;
+    }
+
+    .lift-steps > li p {
+      margin-inline: auto;
+    }
+
+    .lift-steps > li:nth-child(1) {
+      animation-name: lift-first;
+      animation-range: contain 0% contain 33%;
+    }
+
+    .lift-steps > li:nth-child(2) {
+      animation-range: contain 33% contain 66%;
+    }
+
+    .lift-steps > li:nth-child(3) {
+      animation-name: lift-last;
+      animation-range: contain 66% contain 100%;
+    }
+
+    .lift-steps h2 {
+      font-size: clamp(3.4rem, 12vw, 11rem);
+    }
+
+    .lift-bar {
+      position: absolute;
+      --lockout: -9vh;
+      inset: auto 0 0;
+      margin: 0;
+      animation: lift-bar linear both;
+      animation-timeline: --lift;
+      animation-range: contain 5% contain 72%;
+    }
+
+    @media (width < 40rem) {
+      .lift-bar {
+        --lockout: -20vh;
+      }
     }
   }
 }
@@ -161,5 +233,66 @@
   from {
     opacity: 0;
     transform: translateY(24px);
+  }
+}
+
+@keyframes headline-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25em);
+  }
+}
+
+@keyframes lift-bar {
+  from {
+    transform: translateY(38%);
+  }
+  to {
+    transform: translateY(var(--lockout));
+  }
+}
+
+@keyframes lift-lockout {
+  to {
+    background-color: var(--heat-orange);
+    color: var(--on-heat);
+  }
+}
+
+@keyframes lift-first {
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-3rem);
+  }
+}
+
+@keyframes lift-step {
+  0% {
+    opacity: 0;
+    transform: translateY(3rem);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-3rem);
+  }
+}
+
+@keyframes lift-last {
+  0% {
+    opacity: 0;
+    transform: translateY(3rem);
+  }
+  20% {
+    opacity: 1;
+    transform: none;
   }
 }

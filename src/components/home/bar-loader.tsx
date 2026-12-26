@@ -12,7 +12,7 @@ const plates = {
   5: { height: 156, width: 22, fill: "#e6e2da", edge: "#9d8f81", ink: "#160700" },
 } as const;
 
-type Plate = keyof typeof plates;
+export type Plate = keyof typeof plates;
 const sizes: Plate[] = [25, 20, 15, 10, 5];
 const barKg = 20;
 const maxPerSide = 6;
@@ -89,7 +89,7 @@ function Stepper({ label, children, ...props }: { label: string; disabled: boole
   );
 }
 
-function Barbell({ stack, total, className, viewBox }: { stack: Plate[]; total: number; className: string; viewBox: string }) {
+export function Barbell({ stack, total, className, viewBox }: { stack: Plate[]; total: number; className: string; viewBox: string }) {
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, "");
   const placed = stack.reduce<Array<{ size: Plate; x: number; key: string }>>((list, size, index) => {
     const previous = list[index - 1];

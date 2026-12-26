@@ -44,6 +44,22 @@ const iconByHref = {
 
 const roleLabels: Record<string, string> = { admin: "Admin", coach: "Coach", premium_user: "Premium athlete", free_user: "Free athlete" };
 
+/** The sections that get a tab on phones. The rest stay in the menu. */
+const tabLabels: Record<string, string> = {
+  "/dashboard": "Today",
+  "/nutrition": "Food",
+  "/training": "Training",
+  "/analytics": "Progress",
+  "/coach": "Home",
+  "/coach/clients": "Clients",
+  "/coach/diet-plans": "Diets",
+  "/coach/workout-plans": "Workouts",
+  "/admin": "Home",
+  "/admin/users": "Users",
+  "/admin/foods": "Foods",
+  "/admin/subscriptions": "Plans",
+};
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const me = useMe();
@@ -56,6 +72,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const activeHref = nav
     .filter((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
+  const activeLabel = nav.find((item) => item.href === activeHref)?.label;
+  React.useEffect(() => {
+    document.title = activeLabel ? `${activeLabel} | IronForge` : "IronForge";
+  }, [activeLabel]);
 
   const menu = (
     <>
@@ -109,7 +130,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mb-6 flex items-center justify-between pl-1"><Brand /><ThemeToggle /></div>
         {menu}
       </aside>
-      <main className="lg:pl-64">
+      <nav aria-label="Main sections" className="fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {nav.filter((item) => item.href in tabLabels).map((item) => {
+          const Icon = iconByHref[item.href as keyof typeof iconByHref] ?? LayoutDashboard;
+          const active = item.href === activeHref;
+          return (
+            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex h-16 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-xs font-semibold text-soft", active && "border-heat-orange text-primary")}>
+              <Icon className="h-5 w-5" />
+              {tabLabels[item.href]}
+            </Link>
+          );
+        })}
+      </nav>
+      <main className="pb-16 lg:pb-0 lg:pl-64">
         <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">{children}</div>
       </main>
     </div>
