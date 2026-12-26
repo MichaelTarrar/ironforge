@@ -13,7 +13,7 @@ export default function AdminAnalyticsPage() {
   return (
     <AppShell>
       <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
-      <h1 className="text-3xl font-bold">Admin Analytics</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Admin Analytics</h1>
       <p className="mt-2 text-sm text-soft">Platform-level usage and content moderation metrics.</p>
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <StatCard label="New users" value={String(analytics.newUsers ?? 0)} detail="Last 30 days" icon={UserPlus} />

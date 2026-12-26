@@ -245,7 +245,7 @@ export default function AdminPage() {
     <AppShell>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Admin</h1>
+          <h1 className="text-4xl tracking-wide sm:text-5xl">Admin</h1>
           <p className="mt-2 text-sm text-soft">Manage users, roles, coach assignments, platform content, subscriptions, analytics, and system health.</p>
         </div>
         <Button variant="secondary" onClick={openCreateUser}>

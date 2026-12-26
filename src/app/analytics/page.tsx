@@ -24,8 +24,8 @@ export default function AnalyticsPage() {
   if (isManagement) {
     return (
       <AppShell>
-        <h1 className="text-3xl font-bold">Analytics</h1>
-        <p className="mt-3 text-sm text-soft">Personal analytics are disabled for coach/admin accounts in Option B. Use client dashboards and reports for management analytics.</p>
+        <h1 className="text-4xl tracking-wide sm:text-5xl">Analytics</h1>
+        <p className="mt-3 text-sm text-soft">Coach and admin accounts do not have personal analytics. Open a client or a report instead.</p>
         <Link href={roles.includes("admin") ? "/admin" : "/coach"}><Button className="mt-4">Go to workspace</Button></Link>
       </AppShell>
     );
@@ -43,7 +43,7 @@ export default function AnalyticsPage() {
 
   return (
     <AppShell>
-      <h1 className="text-3xl font-bold">Analytics</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Analytics</h1>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card><CardHeader><CardTitle>Bodyweight</CardTitle></CardHeader><CardContent>{metrics.length ? <TrendChart data={metrics} /> : <p className="text-sm text-soft">No body metrics yet.</p>}</CardContent></Card>
         <Card><CardHeader><CardTitle>Strength training volume</CardTitle></CardHeader><CardContent>{trainingVolume.data?.weeklyVolume?.length ? <VolumeChart data={trainingVolume.data.weeklyVolume} xKey="label" dataKey="totalVolumeKg" /> : <p className="text-sm text-soft">No workout volume yet. Log a workout to see trends.</p>}</CardContent></Card>

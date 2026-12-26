@@ -50,7 +50,7 @@ export default function WorkoutSessionDetailPage() {
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <Badge>{session?.status ?? "Loading"}</Badge>
-          <h1 className="text-3xl font-bold">{session?.title ?? session?.dayTemplate?.dayLabel ?? session?.template?.name ?? "Workout session"}</h1>
+          <h1 className="text-4xl tracking-wide sm:text-5xl">{session?.title ?? session?.dayTemplate?.dayLabel ?? session?.template?.name ?? "Workout session"}</h1>
           <p className="mt-2 text-sm text-soft">{session ? `${session.workoutType ?? session.sessionType} - ${new Date(session.workoutDate ?? session.startedAt).toLocaleString()}` : "Loading session..."}</p>
         </div>
         <div className="flex gap-2">

@@ -1,55 +1,58 @@
 "use client";
 
 import Link from "next/link";
-import * as React from "react";
 import { ArrowRight } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/client-api";
-import { roleHomePath, type AccessSession } from "@/lib/access-control";
+import { roleHomePath } from "@/lib/access-control";
+import { useMe } from "@/lib/session";
+
+const links = [
+  { href: "/#training", label: "Training" },
+  { href: "/#nutrition", label: "Nutrition" },
+  { href: "/coaching", label: "Coaching" },
+  { href: "/subscriptions", label: "Plans" },
+  { href: "/#demo", label: "Demo" },
+];
 
 export function PublicNav() {
-  const [dashboardHref, setDashboardHref] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    let active = true;
-    api<{ user: AccessSession }>("/api/auth/me")
-      .then((data) => {
-        if (active) setDashboardHref(roleHomePath(data.user));
-      })
-      .catch(() => {
-        if (active) setDashboardHref(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const me = useMe();
 
   return (
-    <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-      <Brand />
-      <div className="hidden items-center gap-5 text-sm text-soft md:flex">
-        <Link href="/coaching" className="hover:text-primary">Coaching</Link>
-        <Link href="/subscriptions" className="hover:text-primary">Plans</Link>
+    <header className="sticky top-0 z-40 border-b border-line bg-background/85 backdrop-blur-md">
+      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Brand />
+        <div className="hidden items-center gap-7 text-sm font-semibold text-soft lg:flex">
+          {links.map((link) => <Link key={link.href} href={link.href} className="transition hover:text-primary">{link.label}</Link>)}
+        </div>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <ThemeToggle />
+          {me.data ? (
+            <Link href={roleHomePath(me.data.user)}><Button size="sm">Dashboard <ArrowRight className="h-4 w-4" /></Button></Link>
+          ) : (
+            <>
+              <Link href="/login"><Button variant="secondary" size="sm">Log in</Button></Link>
+              <Link href="/register" className="hidden min-[400px]:block"><Button size="sm">Sign up</Button></Link>
+            </>
+          )}
+        </div>
+      </nav>
+      <div className="heat h-0.5" />
+    </header>
+  );
+}
+
+export function PublicFooter() {
+  return (
+    <footer className="border-t border-line bg-surface">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 px-4 py-10 sm:px-6">
+        <Brand />
+        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-soft">
+          {links.map((link) => <Link key={link.href} href={link.href} className="transition hover:text-primary">{link.label}</Link>)}
+          <Link href="/login" className="transition hover:text-primary">Log in</Link>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <ThemeToggle />
-        {dashboardHref ? (
-          <Link href={dashboardHref}>
-            <Button size="sm">Dashboard <ArrowRight className="h-4 w-4" /></Button>
-          </Link>
-        ) : (
-          <>
-            <Link href="/login">
-              <Button variant="secondary" size="sm">Log in</Button>
-            </Link>
-            <Link href="/register">
-              <Button size="sm">Sign up</Button>
-            </Link>
-          </>
-        )}
-      </div>
-    </nav>
+    </footer>
   );
 }

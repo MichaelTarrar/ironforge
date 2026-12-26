@@ -2,44 +2,57 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* The palette is a heat scale: iron black, then red, orange and yellow. */
 :root {
   color-scheme: light;
-  --background: #f4f6f5;
+  --background: #f6f0e9;
   --surface: #ffffff;
-  --muted: #eef2f0;
-  --foreground: #17231e;
-  --soft: #56645d;
-  --line: #d9e0dc;
-  --primary: #17694a;
-  --primary-hover: #115239;
-  --primary-soft: #e2f1ea;
+  --muted: #f3e9df;
+  --foreground: #1a100b;
+  --soft: #6a574b;
+  --line: #e0d0c1;
+  --primary: #b83a06;
+  --primary-hover: #962e03;
+  --primary-soft: #fde4d3;
   --on-primary: #ffffff;
-  --accent: #d9662b;
-  --steel: #41729a;
+  --heat-red: #d01a10;
+  --heat-orange: #f2590f;
+  --heat-yellow: #e8a200;
+  --heat-text-end: #c77700;
+  --on-heat: #160700;
+  --accent: #8a5a00;
   --warning: #8a5300;
-  --warning-soft: #fdf2dc;
-  --danger: #b3261e;
-  --danger-soft: #fdecea;
+  --warning-soft: #fdf0cf;
+  --danger: #b3160d;
+  --danger-soft: #fde5e2;
+  --knurl: rgb(90 40 10 / 0.035);
+  --glow: rgb(242 89 15 / 0.12);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #0f1512;
-  --surface: #18201c;
-  --muted: #222c27;
-  --foreground: #e7eeea;
-  --soft: #a5b3ac;
-  --line: #2f3b35;
-  --primary: #4fc48d;
-  --primary-hover: #70d5a5;
-  --primary-soft: #1b3a2c;
-  --on-primary: #08160f;
-  --accent: #f0894f;
-  --steel: #7fb0d8;
-  --warning: #f0bb5e;
-  --warning-soft: #382c14;
-  --danger: #f38b83;
-  --danger-soft: #3e201e;
+  --background: #0a0706;
+  --surface: #14100d;
+  --muted: #1e1713;
+  --foreground: #fbf3ea;
+  --soft: #b9a899;
+  --line: #35281f;
+  --primary: #ff7a1f;
+  --primary-hover: #ff9747;
+  --primary-soft: #381a09;
+  --on-primary: #160700;
+  --heat-red: #e3231a;
+  --heat-orange: #ff6413;
+  --heat-yellow: #ffc527;
+  --heat-text-end: #ffc527;
+  --on-heat: #160700;
+  --accent: #ffc527;
+  --warning: #ffc527;
+  --warning-soft: #33260a;
+  --danger: #ff7566;
+  --danger-soft: #3b130f;
+  --knurl: rgb(255 170 110 / 0.022);
+  --glow: rgb(255 90 15 / 0.16);
 }
 
 @theme inline {
@@ -53,29 +66,179 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-on-primary: var(--on-primary);
+  --color-heat-red: var(--heat-red);
+  --color-heat-orange: var(--heat-orange);
+  --color-heat-yellow: var(--heat-yellow);
+  --color-on-heat: var(--on-heat);
   --color-accent: var(--accent);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-anton), Impact, "Arial Narrow", sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Knurled-steel texture with heat rising from the top corner. */
+  body {
+    color: var(--foreground);
+    background:
+      radial-gradient(60rem 36rem at 88% -12rem, var(--glow), transparent 70%),
+      repeating-linear-gradient(45deg, var(--knurl) 0 1px, transparent 1px 7px),
+      repeating-linear-gradient(-45deg, var(--knurl) 0 1px, transparent 1px 7px),
+      var(--background);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-synthesis: none;
+    font-weight: 400;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--heat-orange);
+    color: var(--on-heat);
+  }
 }
 
-button:not(:disabled) {
-  cursor: pointer;
+@layer components {
+  .heat {
+    background-image: linear-gradient(100deg, color-mix(in srgb, var(--heat-red), var(--heat-orange)), var(--heat-orange) 45%, var(--heat-yellow));
+  }
+
+  .heat-text {
+    background-image: linear-gradient(100deg, var(--heat-red), var(--heat-orange) 40%, var(--heat-text-end));
+    background-clip: text;
+    color: transparent;
+  }
+
+  .forge-panel {
+    position: relative;
+    border: 1px solid var(--line);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--heat-orange) 5%, var(--surface)), var(--surface) 42%);
+  }
+
+  /* A short hot edge on every panel, like steel just pulled from the fire. */
+  .forge-panel::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    height: 3px;
+    width: 4.5rem;
+    border-top-left-radius: inherit;
+    background: linear-gradient(90deg, var(--heat-red), var(--heat-orange), transparent);
+    pointer-events: none;
+  }
+
+  .stat-number {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+
+  .hazard {
+    background: repeating-linear-gradient(-55deg, var(--heat-yellow) 0 14px, #120a06 14px 28px);
+  }
 }
 
-::selection {
-  background: var(--primary);
-  color: var(--on-primary);
+@media (prefers-reduced-motion: no-preference) {
+  .plate-in {
+    animation: plate-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .marquee {
+    animation: marquee 38s linear infinite;
+  }
+
+  .ember {
+    animation: ember 7s ease-in infinite;
+  }
+
+  .shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.5) 50%, transparent 60%);
+    transform: translateX(-100%);
+    animation: shine 6s ease-in-out infinite;
+  }
+
+  /* Pure CSS scroll reveal. Browsers without it simply show the content. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 45%;
+    }
+  }
 }
 
-.forge-panel {
-  border: 1px solid var(--line);
-  background: var(--surface);
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .ember {
+    display: none;
+  }
+}
+
+@keyframes plate-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 90px));
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift, 20px), -22rem) scale(0.3);
+  }
+}
+
+@keyframes shine {
+  0%,
+  70% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
 }

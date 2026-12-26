@@ -83,7 +83,7 @@ export default function CoachWorkoutPlansPage() {
       <Link href="/coach" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Coach Dashboard</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Workout Plans</h1>
+          <h1 className="text-4xl tracking-wide sm:text-5xl">Workout Plans</h1>
           <p className="mt-2 text-sm text-soft">Create exact, trackable workout prescriptions and review client completion evidence.</p>
         </div>
         <Button onClick={() => { setForm({ ...blank, clientUserId: activeClients[0]?.client?.userId ?? "" }); setOpen(true); }}><Plus className="h-4 w-4" /> Assign Workout</Button>
@@ -101,7 +101,7 @@ export default function CoachWorkoutPlansPage() {
                   <TD>{plan.workoutType}</TD>
                   <TD>{plan.dueDate ? new Date(plan.dueDate).toLocaleDateString() : "open"}</TD>
                   <TD><Badge>{plan.status}</Badge></TD>
-                  <TD>{plan.completionRule}</TD>
+                  <TD>{plan.completionRule.replaceAll("_", " ")}</TD>
                   <TD>{plan.completions?.[0]?.workoutSession ? "yes" : "not yet"}</TD>
                   <TD><div className="flex flex-wrap gap-2"><Link href={`/coach/workout-plans/${plan.planId}`}><Button size="sm" variant="secondary"><Eye className="h-4 w-4" /> View</Button></Link><Link href={`/coach/workout-plans/${plan.planId}/edit`}><Button size="sm" variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link></div></TD>
                 </TR>

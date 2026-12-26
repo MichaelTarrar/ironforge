@@ -34,7 +34,7 @@ export default function AdminExercisesPage() {
     <AppShell>
       <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-3xl font-bold">Exercises</h1><p className="mt-2 text-sm text-soft">Add, edit, verify, approve, and flag premium exercise records.</p></div>
+        <div><h1 className="text-4xl tracking-wide sm:text-5xl">Exercises</h1><p className="mt-2 text-sm text-soft">Add, edit, verify, approve, and flag premium exercise records.</p></div>
         <Button onClick={() => { setForm(blank); setSelected(null); setModal("new"); }}><Plus className="h-4 w-4" /> Add Exercise</Button>
       </div>
       <Card className="mt-6">

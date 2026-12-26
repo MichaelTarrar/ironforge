@@ -1,15 +1,11 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
-import { fail, ok, parseJson } from "@/lib/api";
+import { ok, parseJson } from "@/lib/api";
 import { hashPassword } from "@/lib/auth";
-import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { problem, route } from "@/lib/route";
 import { applySubscriptionAndRoles, allowedRolesForPlan } from "@/lib/subscriptions";
 import { adminUserCreateSchema } from "@/lib/validators";
 
-export async function GET(request: NextRequest) {
-  const auth = await guard(request, "admin:view_all_users");
-  if ("error" in auth) return auth.error;
+export const GET = route("admin:view_all_users", async ({ request }) => {
   const page = Math.max(1, Number(request.nextUrl.searchParams.get("page") ?? 1));
   const pageSize = Math.min(50, Math.max(5, Number(request.nextUrl.searchParams.get("pageSize") ?? 8)));
   const query = request.nextUrl.searchParams.get("query")?.trim() ?? "";
@@ -87,61 +83,55 @@ export async function GET(request: NextRequest) {
       totalPages: Math.max(1, Math.ceil(total / pageSize)),
     },
   });
-}
+});
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await guard(request, "admin:assign_roles");
-    if ("error" in auth) return auth.error;
-    const input = await parseJson(request, adminUserCreateSchema);
-    const existing = await prisma.user.findFirst({
-      where: { OR: [{ email: input.email.toLowerCase() }, { username: input.username }] },
-    });
-    if (existing) return NextResponse.json({ error: "Email or username already exists" }, { status: 409 });
+export const POST = route("admin:assign_roles", async ({ request, me }) => {
+  const input = await parseJson(request, adminUserCreateSchema);
+  const existing = await prisma.user.findFirst({
+    where: { OR: [{ email: input.email.toLowerCase() }, { username: input.username }] },
+  });
+  if (existing) return problem("Email or username already exists", 409);
 
-    const user = await prisma.user.create({
-      data: {
-        email: input.email.toLowerCase(),
-        username: input.username,
-        displayName: input.displayName,
-        passwordHash: await hashPassword(input.password),
-        isActive: input.isActive,
-        onboardingCompleted: input.onboardingCompleted,
-        athleteProfile: { create: {} },
-        nutritionTargets: {
-          create: {
-            effectiveDate: new Date(new Date().toISOString().slice(0, 10)),
-            caloriesTarget: 2200,
-            proteinGTarget: 150,
-            carbsGTarget: 240,
-            fatGTarget: 70,
-            targetType: "admin_created",
-          },
+  const user = await prisma.user.create({
+    data: {
+      email: input.email.toLowerCase(),
+      username: input.username,
+      displayName: input.displayName,
+      passwordHash: await hashPassword(input.password),
+      isActive: input.isActive,
+      onboardingCompleted: input.onboardingCompleted,
+      athleteProfile: { create: {} },
+      nutritionTargets: {
+        create: {
+          effectiveDate: new Date(new Date().toISOString().slice(0, 10)),
+          caloriesTarget: 2200,
+          proteinGTarget: 150,
+          carbsGTarget: 240,
+          fatGTarget: 70,
+          targetType: "admin_created",
         },
       },
-    });
+    },
+  });
 
-    try {
-      await applySubscriptionAndRoles({
-        userId: user.userId,
-        planKey: input.subscriptionPlanKey,
-        roleNames: input.roleNames,
-        assignedBy: auth.user.userId,
-      });
-    } catch (error) {
-      await prisma.user.delete({ where: { userId: user.userId } });
-      return NextResponse.json({ error: (error as Error).message }, { status: 422 });
-    }
-
-    const created = await prisma.user.findUnique({
-      where: { userId: user.userId },
-      include: {
-        userRoles: { include: { role: true } },
-        subscriptions: { where: { status: "active" }, include: { plan: true }, take: 1 },
-      },
+  try {
+    await applySubscriptionAndRoles({
+      userId: user.userId,
+      planKey: input.subscriptionPlanKey,
+      roleNames: input.roleNames,
+      assignedBy: me.userId,
     });
-    return ok({ user: created }, 201);
   } catch (error) {
-    return fail(error);
+    await prisma.user.delete({ where: { userId: user.userId } });
+    return problem((error as Error).message, 422);
   }
-}
+
+  const created = await prisma.user.findUnique({
+    where: { userId: user.userId },
+    include: {
+      userRoles: { include: { role: true } },
+      subscriptions: { where: { status: "active" }, include: { plan: true }, take: 1 },
+    },
+  });
+  return ok({ user: created }, 201);
+});

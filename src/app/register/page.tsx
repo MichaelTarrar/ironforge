@@ -1,25 +1,26 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Circle } from "lucide-react";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { api } from "@/lib/client-api";
 import { passwordRules, registerSchema } from "@/lib/validators";
-import { Brand } from "@/components/brand";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { PublicNav } from "@/components/public-nav";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 type FormValues = z.input<typeof registerSchema>;
 
 export default function RegisterPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [serverError, setServerError] = useState("");
   const [passwordPreview, setPasswordPreview] = useState("");
   const [confirmPreview, setConfirmPreview] = useState("");
@@ -33,8 +34,8 @@ export default function RegisterPage() {
   async function submit(values: FormValues) {
     setServerError("");
     try {
-      const data = await api<{ token: string }>("/api/auth/register", { method: "POST", body: JSON.stringify(values) });
-      localStorage.setItem("ironforge_token", data.token);
+      await api("/api/auth/register", { method: "POST", body: JSON.stringify(values) });
+      queryClient.clear();
       router.push("/onboarding/athletic-profile");
     } catch (error) {
       setServerError((error as Error).message || "Registration failed");
@@ -42,12 +43,15 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
-      <Card className="w-full max-w-lg p-6">
-        <div className="flex items-center justify-between"><Brand /><ThemeToggle /></div>
-        <h1 className="mt-8 text-3xl font-bold tracking-tight">Create your account</h1>
-        <p className="mt-2 text-sm text-soft">You will set up your athlete profile next.</p>
-        <form onSubmit={handleSubmit(submit)} className="mt-6 space-y-4">
+    <>
+    <PublicNav />
+    <main className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:gap-20 lg:py-16">
+      <div className="lg:sticky lg:top-28 lg:self-start">
+        <h1 className="text-6xl leading-none sm:text-8xl">Claim your <span className="heat-text">rack</span></h1>
+        <p className="mt-6 max-w-md text-lg leading-8 text-soft">Make an account, then set up your athlete profile. The free plan covers meals and basic workouts.</p>
+      </div>
+      <Card className="p-6 sm:p-8">
+        <form onSubmit={handleSubmit(submit)} className="space-y-5">
           <Field label="Email address" error={formState.errors.email?.message}><Input placeholder="you@example.com" type="email" autoComplete="email" {...register("email")} /></Field>
           <Field label="Username" error={formState.errors.username?.message}><Input placeholder="ironathlete" autoComplete="username" {...register("username")} /></Field>
           <Field label="Display name" error={formState.errors.displayName?.message}><Input placeholder="Alex Forge" autoComplete="name" {...register("displayName")} /></Field>
@@ -109,20 +113,11 @@ export default function RegisterPage() {
             />
           </Field>
           {serverError ? <p className="rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{serverError}</p> : null}
-          <Button className="w-full" disabled={formState.isSubmitting}>{formState.isSubmitting ? "Creating..." : "Create account"}</Button>
+          <Button size="lg" className="w-full" disabled={formState.isSubmitting}>{formState.isSubmitting ? "Creating..." : "Create account"}</Button>
         </form>
-        <p className="mt-5 text-center text-sm text-soft">Have an account? <Link className="text-primary" href="/login">Login</Link></p>
+        <p className="mt-5 text-center text-soft">Have an account? <Link className="text-primary" href="/login">Log in</Link></p>
       </Card>
     </main>
-  );
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-  return (
-    <label className="block text-sm font-medium text-foreground">
-      {label}
-      <span className="mt-2 block">{children}</span>
-      {error ? <span className="mt-1 block text-xs text-danger">{error}</span> : null}
-    </label>
+    </>
   );
 }

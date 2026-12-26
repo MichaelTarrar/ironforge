@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import { Barlow } from "next/font/google";
+import { Anton, Barlow } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
 const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-barlow" });
+const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton" });
 
 export const metadata: Metadata = {
   title: "IronForge",
-  description: "Track meals and workouts, and train with a coach.",
+  description: "Log every set and meal, know your next weight, and train with a coach.",
 };
 
 export default function RootLayout({
@@ -17,11 +18,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${barlow.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${barlow.variable} ${anton.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
+      <body className="flex min-h-full flex-col font-sans text-foreground">
         <Providers>{children}</Providers>
       </body>
     </html>

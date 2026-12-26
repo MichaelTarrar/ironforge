@@ -1,32 +1,29 @@
-import type { NextRequest } from "next/server";
 import { ok } from "@/lib/api";
-import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { route } from "@/lib/route";
 
-export async function GET(request: NextRequest) {
-  const auth = await guard(request, "coach:manage_clients");
-  if ("error" in auth) return auth.error;
+export const GET = route("coach:manage_clients", async ({ me }) => {
   const today = new Date(new Date().toISOString().slice(0, 10));
   const weekStart = new Date(today);
   weekStart.setDate(today.getDate() - 6);
   const relationships = await prisma.coachClientRelationship.findMany({
-    where: { coachUserId: auth.user.userId, status: { in: ["active", "pending"] } },
+    where: { coachUserId: me.userId, status: { in: ["active", "pending"] } },
     include: {
       client: {
         include: {
           athleteProfile: true,
           assignedTasks: {
-            where: { assignedByUserId: auth.user.userId },
+            where: { assignedByUserId: me.userId },
             orderBy: { createdAt: "desc" },
             take: 10,
           },
           coachDietPlansReceived: {
-            where: { coachUserId: auth.user.userId, status: "active" },
+            where: { coachUserId: me.userId, status: "active" },
             orderBy: { createdAt: "desc" },
             take: 1,
           },
           coachWorkoutPlansReceived: {
-            where: { coachUserId: auth.user.userId, status: { in: ["assigned", "in_progress", "completed"] } },
+            where: { coachUserId: me.userId, status: { in: ["assigned", "in_progress", "completed"] } },
             include: { completions: { orderBy: { createdAt: "desc" }, take: 1 } },
             orderBy: { createdAt: "desc" },
             take: 10,
@@ -77,4 +74,4 @@ export async function GET(request: NextRequest) {
     completedTasks: activeClients.reduce((total, relationship) => total + relationship.client.coachWorkoutPlansReceived.filter((task) => task.status === "completed").length, 0),
   };
   return ok({ clients: activeClients, pendingClients, stats });
-}
+});

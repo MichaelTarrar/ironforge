@@ -98,13 +98,17 @@ async function coachChecks() {
   check("coach sees two clients", clients?.length === 2, clients);
   const client = clients.find((entry) => entry.client?.email === "premium@ironforge.dev") ?? clients[0];
   const clientUserId = client.clientUserId;
-  for (const path of ["", "/diet-plan", "/nutrition", "/workout-plans", "/workouts"]) await call(coach, "GET", `/api/coach/clients/${clientUserId}${path}`);
+  for (const path of ["", "/workout-plans"]) await call(coach, "GET", `/api/coach/clients/${clientUserId}${path}`);
   for (const path of ["notes", "reports", "diet-plans", "workout-plans", "tasks"]) await call(coach, "GET", `/api/coach/${path}`);
+  const { exercises: library } = await call(coach, "GET", "/api/exercises");
+  check("coach can pick exercises for a plan", library?.length > 0);
   const { note } = await call(coach, "POST", "/api/coach/notes", { clientUserId, content: tag });
   await call(coach, "PATCH", `/api/coach/notes/${note?.noteId}`, { content: `${tag} edited` });
   await call(coach, "DELETE", `/api/coach/notes/${note?.noteId}`);
 
-  await call(coach, "POST", "/api/coach/relationships", { clientUserId, planDurationLabel: "3 months", contractStartDate: day(-14), contractEndDate: day(76) });
+  // Coaches must not be able to add clients themselves: only an admin assigns them.
+  await call(coach, "POST", "/api/coach/relationships", { clientUserId, clientConsent: true }, 404);
+  await call(coach, "POST", "/api/admin/coach-assignments", { coachUserId: clientUserId, clientUserId }, 403);
 
   const { exercises } = await call(premium, "GET", "/api/exercises?query=curl");
   const exercise = { exerciseId: exercises[0].exerciseId, exerciseName: exercises[0].name, setsRequired: 1, repsTarget: 5 };

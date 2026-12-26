@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { api } from "@/lib/client-api";
 import { todayIso } from "@/lib/utils";
@@ -17,6 +17,7 @@ const equipmentOptions = ["barbell", "dumbbell", "cable", "machine", "bodyweight
 
 export default function AthleticProfileOnboardingPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [form, setForm] = React.useState({
     heightCm: "",
     currentWeightKg: "",
@@ -32,7 +33,7 @@ export default function AthleticProfileOnboardingPage() {
     availableEquipment: ["barbell", "dumbbell"],
   });
   const submit = useMutation({
-    mutationFn: () => api<{ token: string }>("/api/onboarding/athletic-profile", {
+    mutationFn: () => api("/api/onboarding/athletic-profile", {
       method: "POST",
       body: JSON.stringify({
         ...form,
@@ -44,8 +45,8 @@ export default function AthleticProfileOnboardingPage() {
         waistCm: form.waistCm ? Number(form.waistCm) : undefined,
       }),
     }),
-    onSuccess: (data) => {
-      localStorage.setItem("ironforge_token", data.token);
+    onSuccess: () => {
+      queryClient.clear();
       router.push("/dashboard");
     },
   });
@@ -60,10 +61,10 @@ export default function AthleticProfileOnboardingPage() {
   }
 
   return (
-    <main className="bg-background min-h-screen px-4 py-10">
+    <main className="min-h-screen px-4 py-10">
       <div className="mx-auto max-w-4xl">
         <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Platform</Link>
-        <h1 className="text-3xl font-bold">Athletic profile</h1>
+        <h1 className="mt-6 text-4xl tracking-wide sm:text-5xl">Athletic profile</h1>
         <p className="mt-2 text-soft">Complete these required fields before entering the dashboard. Today’s first body metric will be recorded for {todayIso()}.</p>
         <Card className="mt-6">
           <CardHeader><CardTitle>Training baseline</CardTitle></CardHeader>

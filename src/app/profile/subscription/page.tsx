@@ -26,7 +26,7 @@ export default function ProfileSubscriptionPage() {
     <AppShell>
       <Link href="/profile" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Profile</Link>
       <Badge className="mt-5">Subscription request</Badge>
-      <h1 className="text-3xl font-bold">Subscription</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Subscription</h1>
       <p className="mt-2 text-sm text-soft">Authenticated users can request plan changes here. Public pages still do not accept anonymous payment requests.</p>
       <div className="mt-6 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <Card>

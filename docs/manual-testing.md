@@ -34,7 +34,7 @@ Expected result: lint and production build pass.
 | `coach@ironforge.dev` | `the DEMO_PASSWORD value` | `coach` | Coach-client consent workflow |
 | `admin@ironforge.dev` | `the DEMO_PASSWORD value` | `admin` | User and role administration |
 
-After reseeding, sign out and log in again. Reseeding deletes and recreates users, so old JWTs from localStorage no longer point at valid user IDs. Do not run the destructive seed against real production users.
+After reseeding, sign out and log in again. Reseeding deletes and recreates users, so old session cookies no longer point at valid user IDs. Do not run the destructive seed against real production users.
 
 ## 3. Permission Matrix
 
@@ -111,7 +111,7 @@ Expected:
 
 - Login succeeds for seeded credentials.
 - Invalid password returns `401`.
-- The UI stores the JWT in localStorage for local testing and the API also sets an httpOnly cookie.
+- The session lives in an httpOnly cookie. The UI never stores the token.
 
 ## 7. Dashboard
 
@@ -368,7 +368,7 @@ Expected:
 Role assignment API test:
 
 ```bash
-PATCH /api/admin/users/[userId]/roles
+PATCH /api/admin/users/[userId]
 {
   "roleNames": ["premium_user"]
 }
@@ -475,6 +475,6 @@ Use this order:
 
 ## 18. Current Known Development Tradeoffs
 
-- The UI stores JWT in localStorage for local testing. Production should rely on httpOnly cookies and CSRF-aware protected mutations.
+- The session cookie is httpOnly and SameSite=Lax.
 - The local shadcn-style components are implemented in `src/components/ui` rather than installed through the shadcn CLI.
 - Manual browser testing should be done in Chrome/Edge against the printed local URL after `npm run dev`.

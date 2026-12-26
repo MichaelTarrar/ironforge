@@ -37,7 +37,7 @@ export default function AdminProfilePage() {
     <AppShell>
       <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
       <Badge className="mt-5">Admin profile</Badge>
-      <h1 className="text-3xl font-bold">Admin Profile</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Admin Profile</h1>
       <p className="mt-2 text-sm text-soft">Manage account identity and security for the platform operations workspace.</p>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card>

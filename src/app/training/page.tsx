@@ -54,9 +54,9 @@ export default function TrainingPage() {
   if (isManagement) {
     return (
       <AppShell>
-        <h1 className="text-3xl font-bold">Training</h1>
-        <p className="mt-3 text-sm text-soft">Coach/admin accounts cannot log personal training in Option B. Use a separate athlete account for self-tracking.</p>
-        <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to manager workspace</Button></Link>
+        <h1 className="text-4xl tracking-wide sm:text-5xl">Training</h1>
+        <p className="mt-3 text-sm text-soft">Coach and admin accounts cannot log personal training. Use a separate athlete account for your own training.</p>
+        <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to your workspace</Button></Link>
       </AppShell>
     );
   }
@@ -70,7 +70,7 @@ export default function TrainingPage() {
     <AppShell>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Training</h1>
+          <h1 className="text-4xl tracking-wide sm:text-5xl">Training</h1>
           <p className="mt-2 text-sm text-soft">Start mesocycle workouts, standalone lifts, cardio sessions, or mobility/recovery work.</p>
         </div>
         <div className="flex flex-wrap gap-2">

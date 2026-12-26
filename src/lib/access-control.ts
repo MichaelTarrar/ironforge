@@ -31,15 +31,6 @@ export function roleHomePath(session: AccessSession | null | undefined) {
   return "/dashboard";
 }
 
-export function isManagementRole(session: AccessSession | null | undefined) {
-  const role = primaryRole(session?.roles);
-  return role === "admin" || role === "coach";
-}
-
-export function isAthleteRole(session: AccessSession | null | undefined) {
-  return !isManagementRole(session);
-}
-
 export const protectedRouteAccess: AppRouteAccess[] = [
   { href: "/dashboard", label: "Dashboard", authOnly: true },
   { href: "/nutrition", label: "Nutrition", permission: "nutrition:view_history" },

@@ -37,7 +37,7 @@ export default function AdminFoodsPage() {
     <AppShell>
       <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-3xl font-bold">Foods</h1><p className="mt-2 text-sm text-soft">Add, edit, verify, and remove food database records.</p></div>
+        <div><h1 className="text-4xl tracking-wide sm:text-5xl">Foods</h1><p className="mt-2 text-sm text-soft">Add, edit, verify, and remove food database records.</p></div>
         <Button onClick={() => { setForm(blank); setSelected(null); setModal("new"); }}><Plus className="h-4 w-4" /> Add Food</Button>
       </div>
       <Card className="mt-6">

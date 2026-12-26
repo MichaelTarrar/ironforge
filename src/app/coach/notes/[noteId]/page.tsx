@@ -18,7 +18,7 @@ export default function CoachNoteDetailPage() {
     <AppShell>
       <Link href="/coach/notes" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Notes</Link>
       <Badge className="mt-5">Coach note</Badge>
-      <h1 className="text-3xl font-bold">{item?.client?.displayName ?? "Client note"}</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">{item?.client?.displayName ?? "Client note"}</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>{item?.isPrivate ? "Private" : "Shared"} note</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm text-soft">

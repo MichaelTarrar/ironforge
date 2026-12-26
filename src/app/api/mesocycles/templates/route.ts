@@ -1,16 +1,12 @@
-import type { NextRequest } from "next/server";
 import { ok } from "@/lib/api";
-import { guard, resolveUserPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { route } from "@/lib/route";
 
-export async function GET(request: NextRequest) {
-  const auth = await guard(request, "workout:access_basic");
-  if ("error" in auth) return auth.error;
-  const permissions = await resolveUserPermissions(auth.user.userId);
+export const GET = route("workout:access_basic", async ({ me }) => {
   const templates = await prisma.mesocycleTemplate.findMany({
     where: {
       isPublic: true,
-      ...(permissions.has("workout:access_premium") ? {} : { isPremium: false }),
+      ...(me.permissions.includes("workout:access_premium") ? {} : { isPremium: false }),
     },
     include: {
       weeks: {
@@ -21,4 +17,4 @@ export async function GET(request: NextRequest) {
     orderBy: [{ isRpOfficial: "desc" }, { name: "asc" }],
   });
   return ok({ templates });
-}
+});

@@ -1,13 +1,10 @@
-import type { NextRequest } from "next/server";
 import { ok } from "@/lib/api";
-import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { route } from "@/lib/route";
 
-export async function GET(request: NextRequest) {
-  const auth = await guard(request, "workout:access_basic");
-  if ("error" in auth) return auth.error;
+export const GET = route("workout:access_basic", async ({ me }) => {
   const mesocycles = await prisma.userMesocycle.findMany({
-    where: { userId: auth.user.userId },
+    where: { userId: me.userId },
     include: { template: true, volumes: { orderBy: [{ weekNumber: "asc" }, { muscleGroup: "asc" }] } },
     orderBy: [{ status: "asc" }, { startDate: "desc" }],
   });
@@ -19,4 +16,4 @@ export async function GET(request: NextRequest) {
     archived: mesocycles.filter((item) => item.status === "archived"),
     mesocycles,
   });
-}
+});

@@ -31,7 +31,7 @@ export default function CoachNoteEditPage() {
     <AppShell>
       <Link href={`/coach/notes/${params.noteId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Note</Link>
       <Badge className="mt-5">Edit note</Badge>
-      <h1 className="text-3xl font-bold">Edit Coach Note</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Edit Coach Note</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>{note.data?.note?.client?.displayName ?? "Client"}</CardTitle></CardHeader>
         <CardContent className="space-y-4">

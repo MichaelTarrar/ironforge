@@ -22,7 +22,7 @@ export default function AssignedTrainingDetailPage() {
       <Link href="/training/assigned" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Assigned Training</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">{plan?.title ?? "Assigned workout"}</h1>
+          <h1 className="text-4xl tracking-wide sm:text-5xl">{plan?.title ?? "Assigned workout"}</h1>
           <p className="mt-2 text-sm text-soft">{plan?.description ?? "Workout prescription from your coach."}</p>
         </div>
         {plan ? <Link href={`/training/assigned/${plan.planId}/start`}><Button><Play className="h-4 w-4" /> Start / Continue</Button></Link> : null}

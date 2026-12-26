@@ -15,7 +15,7 @@ export default function CoachNotesPage() {
     <AppShell>
       <Link href="/coach" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Coach Dashboard</Link>
       <Badge className="mt-5">Coach notes</Badge>
-      <h1 className="text-3xl font-bold">Notes</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Notes</h1>
       <p className="mt-2 text-sm text-soft">Recent notes across active client relationships.</p>
       <Card className="mt-6">
         <CardHeader><CardTitle>Recent notes</CardTitle></CardHeader>

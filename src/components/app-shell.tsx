@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, ClipboardCheck, Dumbbell, FileText, Home, LayoutDashboard, Menu, NotebookPen, Shield, Soup, UserCircle, Users, Utensils, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Activity, BarChart3, ClipboardCheck, Dumbbell, FileText, Home, LayoutDashboard, LogOut, Menu, NotebookPen, Shield, Soup, UserCircle, Users, Utensils, X } from "lucide-react";
 import * as React from "react";
-import { appNavItems, visibleNavItems, type AccessSession } from "@/lib/access-control";
-import { api } from "@/lib/client-api";
+import { appNavItems, primaryRole, visibleNavItems } from "@/lib/access-control";
+import { useMe, useSignOut } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { Brand } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
@@ -42,44 +42,53 @@ const iconByHref = {
   "/": Home,
 };
 
+const roleLabels: Record<string, string> = { admin: "Admin", coach: "Coach", premium_user: "Premium athlete", free_user: "Free athlete" };
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
+  const me = useMe();
+  const signOut = useSignOut();
   const [menuOpen, setMenuOpen] = React.useState(false);
-  const [session, setSession] = React.useState<AccessSession | null>(null);
 
-  React.useEffect(() => {
-    let active = true;
-    api<{ token?: string; user: AccessSession; permissions: string[] }>("/api/auth/me")
-      .then((data) => {
-        if (data.token) localStorage.setItem("ironforge_token", data.token);
-        if (active) setSession({ ...data.user, permissions: data.permissions });
-      })
-      .catch(() => {
-        if (active) setSession(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const nav = session ? visibleNavItems(session) : appNavItems.filter((item) => item.href === "/dashboard");
+  const user = me.data?.user;
+  const nav = me.data ? visibleNavItems({ ...me.data.user, permissions: me.data.permissions }) : appNavItems.filter((item) => item.href === "/dashboard");
   // Highlight only the most specific match, so /training/assigned does not also light up /training.
   const activeHref = nav
     .filter((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
-  async function signOut() {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
-    localStorage.removeItem("ironforge_token");
-    router.push("/login");
-  }
 
-  const links = (
-    <nav className="space-y-1">
-      {nav.map((item) => (
-        <NavLink key={item.href} item={item} active={item.href === activeHref} />
-      ))}
-    </nav>
+  const menu = (
+    <>
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+        {nav.map((item) => {
+          const Icon = iconByHref[item.href as keyof typeof iconByHref] ?? LayoutDashboard;
+          const active = item.href === activeHref;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              onClick={() => setMenuOpen(false)}
+              className={cn(
+                "flex items-center gap-3 rounded-[4px] px-3 py-2.5 text-[15px] font-semibold text-soft transition hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary",
+                active && "heat text-on-heat hover:text-on-heat",
+              )}
+            >
+              <Icon className="h-[18px] w-[18px]" />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="mt-4 flex items-center gap-3 border-t border-line pt-4">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[4px] border border-primary/50 bg-primary-soft font-display text-lg text-primary">{user?.displayName?.[0]?.toUpperCase() ?? ""}</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold">{user?.displayName}</p>
+          <p className="truncate text-xs text-soft">{user ? roleLabels[primaryRole(user.roles)] ?? "Member" : ""}</p>
+        </div>
+        <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut className="h-4 w-4" /></Button>
+      </div>
+    </>
   );
 
   return (
@@ -88,49 +97,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-16 items-center justify-between px-4">
           <Brand />
           <div className="flex items-center gap-1">
-          <ThemeToggle />
-          <Button variant="ghost" size="icon" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
-            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </Button>
+            <ThemeToggle />
+            <Button variant="ghost" size="icon" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
           </div>
         </div>
-        {menuOpen ? (
-          <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line p-4" onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setMenuOpen(false); }}>
-            {links}
-            <Button variant="secondary" className="mt-4 w-full" onClick={signOut}>Sign out</Button>
-          </div>
-        ) : null}
+        <div className="heat h-0.5" />
+        {menuOpen ? <div className="absolute inset-x-0 top-full flex h-[calc(100dvh-4rem)] flex-col bg-surface p-4">{menu}</div> : null}
       </header>
-      <aside className="fixed left-0 top-0 hidden h-screen w-60 flex-col border-r border-line bg-surface p-4 lg:flex">
+      <aside className="fixed left-0 top-0 hidden h-screen w-64 flex-col border-r border-line bg-surface p-4 lg:flex">
         <div className="mb-6 flex items-center justify-between pl-1"><Brand /><ThemeToggle /></div>
-        <div className="min-h-0 flex-1 overflow-y-auto">{links}</div>
-        <Button variant="secondary" className="mt-4 w-full" onClick={signOut}>Sign out</Button>
+        {menu}
+        <div aria-hidden className="absolute inset-y-0 right-0 w-0.5 bg-linear-to-b from-heat-yellow via-heat-orange to-heat-red" />
       </aside>
-      <main className="lg:pl-60">
-        <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+      <main className="lg:pl-64">
+        <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">{children}</div>
       </main>
     </div>
-  );
-}
-
-function NavLink({
-  item,
-  active,
-}: {
-  item: { href: string; label: string };
-  active: boolean;
-}) {
-  const Icon = iconByHref[item.href as keyof typeof iconByHref] ?? LayoutDashboard;
-  return (
-    <Link
-      href={item.href}
-      className={cn(
-        "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-soft transition hover:bg-muted hover:text-foreground",
-        active && "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
-      )}
-    >
-      <Icon className="h-4 w-4" />
-      {item.label}
-    </Link>
   );
 }

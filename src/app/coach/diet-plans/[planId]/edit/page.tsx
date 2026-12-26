@@ -44,7 +44,7 @@ export default function EditCoachDietPlanPage() {
     <AppShell>
       <Link href={`/coach/diet-plans/${params.planId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Diet Plan</Link>
       <Badge className="mt-5">Edit diet plan</Badge>
-      <h1 className="text-3xl font-bold">Edit Diet Plan</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Edit Diet Plan</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>Plan fields</CardTitle></CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">

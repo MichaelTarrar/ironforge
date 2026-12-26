@@ -1,9 +1,8 @@
-import type { NextRequest } from "next/server";
 import { subDays } from "date-fns";
-import { NextResponse } from "next/server";
 import { ok } from "@/lib/api";
-import { authenticate, ensureOwnResourceOrCoachConsent } from "@/lib/permissions";
+import { canView } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { problem, route } from "@/lib/route";
 
 function weekKey(date: Date) {
   const copy = new Date(date);
@@ -17,26 +16,22 @@ function addNumber(value: unknown) {
   return Number.isFinite(number) ? number : 0;
 }
 
-export async function GET(request: NextRequest) {
-  const auth = await authenticate(request);
-  if ("error" in auth) return auth.error;
-  const roles = await prisma.userRole.findMany({ where: { userId: auth.user.userId }, include: { role: true } });
-  const roleNames = roles.map((entry) => entry.role.roleName);
+export const GET = route(null, async ({ request, me }) => {
   const clientUserId = request.nextUrl.searchParams.get("clientUserId");
   const rangeDays = Math.max(7, Math.min(365, Number(request.nextUrl.searchParams.get("days") ?? 90)));
   const since = subDays(new Date(), rangeDays);
   const sinceDate = new Date(since.toISOString().slice(0, 10));
 
-  let userFilter: string | undefined = auth.user.userId;
-  if (roleNames.includes("admin") && !clientUserId) userFilter = undefined;
-  if (roleNames.includes("coach")) {
-    if (!clientUserId) return NextResponse.json({ error: "Coach analytics require a clientUserId" }, { status: 422 });
-    const allowed = await ensureOwnResourceOrCoachConsent({ actorUserId: auth.user.userId, ownerUserId: clientUserId, access: "workouts" });
-    if (!allowed) return NextResponse.json({ error: "Active coach-client workout consent is required" }, { status: 403 });
+  let userFilter: string | undefined = me.userId;
+  if (me.roles.includes("admin") && !clientUserId) userFilter = undefined;
+  if (me.roles.includes("coach")) {
+    if (!clientUserId) return problem("Coach analytics require a clientUserId", 422);
+    const allowed = await canView(me.userId, clientUserId, "workouts");
+    if (!allowed) return problem("Active coach-client workout consent is required", 403);
     userFilter = clientUserId;
   }
-  if (!roleNames.includes("admin") && !roleNames.includes("coach") && clientUserId && clientUserId !== auth.user.userId) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!me.roles.includes("admin") && !me.roles.includes("coach") && clientUserId && clientUserId !== me.userId) {
+    return problem("Forbidden", 403);
   }
 
   const sessions = await prisma.workoutSession.findMany({
@@ -113,4 +108,4 @@ export async function GET(request: NextRequest) {
     totals: { ...totals, cardioDistanceKm: Number(totals.cardioDistanceKm.toFixed(2)) },
     empty: sessions.length === 0,
   });
-}
+});

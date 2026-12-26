@@ -14,7 +14,7 @@ export default function PaymentPage() {
         <ArrowLeft className="h-4 w-4" /> Back to Subscriptions
       </Link>
       <Badge className="mt-5">Subscription access</Badge>
-      <h1 className="text-3xl font-bold">Payment requests are not available</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Payment requests are not available</h1>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-soft">
         IronForge no longer accepts self-submitted plan requests from this page. Create an account, log in, or have an administrator assign the correct plan.
       </p>

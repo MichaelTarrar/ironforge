@@ -18,7 +18,7 @@ Page routes are also protected by `src/proxy.ts`. The proxy redirects anonymous 
 | GET | `/api/nutrition/logs?date=` | nutrition:view_history | date | logs |
 | POST | `/api/nutrition/logs` | nutrition:log_food | logDate, mealSlot, foodId, quantityG | frozen macro log |
 | GET | `/api/nutrition/summary?date=` | nutrition:view_history | date | totals, target, logs |
-| GET | `/api/exercises` | workout:access_basic | optional query | exercises |
+| GET | `/api/exercises` | signed in | optional query | exercises |
 | GET | `/api/mesocycles/templates` | workout:access_basic | none | templates with weeks/days/exercises |
 | POST | `/api/mesocycles/start` | workout:access_basic | templateId, startDate | user mesocycle |
 | GET | `/api/mesocycles/current` | workout:access_basic | none | active mesocycle |
@@ -29,15 +29,11 @@ Page routes are also protected by `src/proxy.ts`. The proxy redirects anonymous 
 | GET | `/api/personal-records` | workout:log_session | none | PRs |
 | GET | `/api/adaptive/recommendations` | adaptive:access_engine | none | recommendations |
 | GET | `/api/coach/clients` | coach:manage_clients | none | relationships |
-| POST | `/api/coach/relationships` | coach:manage_clients | clientUserId, consent flags | relationship |
-| GET | `/api/coach/clients/[clientUserId]/nutrition` | coach:view_client_logs + nutrition consent | client ID | logs |
-| GET | `/api/coach/clients/[clientUserId]/workouts` | coach:view_client_logs + workout consent | client ID | sessions |
 | POST | `/api/coach/notes` | coach:manage_clients + consent | clientUserId, content | note |
 | GET | `/api/admin/users` | admin:view_all_users | none | users, roles, subscription plans |
 | POST | `/api/admin/users` | admin:assign_roles | email, username, password, displayName, subscriptionPlanKey, roleNames[] | created user |
 | PATCH | `/api/admin/users/[userId]` | admin:assign_roles | editable user fields, subscriptionPlanKey, roleNames[] | updated user |
 | DELETE | `/api/admin/users/[userId]` | admin:assign_roles | user ID | deleted user |
-| PATCH | `/api/admin/users/[userId]/roles` | admin:assign_roles | roleNames[] | assigned roles, filtered by active plan |
 | GET | `/api/dashboard` | authenticated | none | dashboard aggregate |
 
 Status codes: `401` unauthenticated, `403` missing permission or consent, `404` not found, `422` validation errors, `500` server errors.

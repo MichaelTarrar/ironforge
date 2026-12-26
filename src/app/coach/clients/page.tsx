@@ -16,7 +16,7 @@ export default function CoachClientsPage() {
     <AppShell>
       <Link href="/coach" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Coach Dashboard</Link>
       <Badge className="mt-5">Client management</Badge>
-      <h1 className="text-3xl font-bold">Clients</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Clients</h1>
       <p className="mt-2 text-sm text-soft">Active and pending clients are loaded only from coach-client relationships.</p>
       <Card className="mt-6">
         <CardHeader><CardTitle>Active clients</CardTitle></CardHeader>

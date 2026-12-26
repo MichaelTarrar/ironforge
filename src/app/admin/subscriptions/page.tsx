@@ -36,7 +36,7 @@ export default function AdminSubscriptionsPage() {
     <AppShell>
       <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
       <Badge className="mt-5">Subscription management</Badge>
-      <h1 className="text-3xl font-bold">Subscriptions</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Subscriptions</h1>
       <p className="mt-2 text-sm text-soft">Review plans, active subscriptions, and authenticated user upgrade requests.</p>
       <div className="mt-6 grid gap-4 md:grid-cols-4">
         <Stat label="Active subscriptions" value={overview.data?.counts.activeSubscriptions ?? 0} />

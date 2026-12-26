@@ -1,8 +1,8 @@
-import type { NextRequest } from "next/server";
-import { fail, ok, parseJson } from "@/lib/api";
+import { ok, parseJson } from "@/lib/api";
 import { assertBarcodeFree } from "@/lib/barcodes";
-import { guard, resolveUserPermissions } from "@/lib/permissions";
+import { canManageFoods } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { route } from "@/lib/route";
 import { foodSchema } from "@/lib/validators";
 
 function cleanFoodInput<T extends { barcode?: string | null; brand?: string | null }>(input: T) {
@@ -13,13 +13,11 @@ function cleanFoodInput<T extends { barcode?: string | null; brand?: string | nu
   };
 }
 
-export async function GET(request: NextRequest) {
-  const auth = await guard(request, "nutrition:log_food");
-  if ("error" in auth) return auth.error;
+export const GET = route("nutrition:log_food", async ({ request, me }) => {
   const query = request.nextUrl.searchParams.get("query") ?? "";
   const foods = await prisma.foodItem.findMany({
     where: {
-      OR: [{ isPublic: true }, { createdBy: auth.user.userId }],
+      OR: [{ isPublic: true }, { createdBy: me.userId }],
       ...(query
         ? {
             AND: [{
@@ -36,27 +34,20 @@ export async function GET(request: NextRequest) {
     take: 25,
   });
   return ok({ foods });
-}
+});
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await guard(request, "content:submit_food");
-    if ("error" in auth) return auth.error;
-    const input = await parseJson(request, foodSchema);
-    const permissions = await resolveUserPermissions(auth.user.userId);
-    const canManagePublic = permissions.has("admin:manage_food_db") || permissions.has("mod:approve_food");
-    await assertBarcodeFree(input.barcode?.trim());
-    const food = await prisma.foodItem.create({
-      data: {
-        ...cleanFoodInput(input),
-        createdBy: auth.user.userId,
-        dataSource: canManagePublic ? "admin" : "user_custom",
-        isVerified: canManagePublic,
-        isPublic: canManagePublic ? true : false,
-      },
-    });
-    return ok({ food }, 201);
-  } catch (error) {
-    return fail(error);
-  }
-}
+export const POST = route("content:submit_food", async ({ request, me }) => {
+  const input = await parseJson(request, foodSchema);
+  const canManagePublic = canManageFoods(me);
+  await assertBarcodeFree(input.barcode?.trim());
+  const food = await prisma.foodItem.create({
+    data: {
+      ...cleanFoodInput(input),
+      createdBy: me.userId,
+      dataSource: canManagePublic ? "admin" : "user_custom",
+      isVerified: canManagePublic,
+      isPublic: canManagePublic,
+    },
+  });
+  return ok({ food }, 201);
+});

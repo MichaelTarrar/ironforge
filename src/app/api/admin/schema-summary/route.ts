@@ -1,6 +1,5 @@
-import type { NextRequest } from "next/server";
 import { ok } from "@/lib/api";
-import { guard } from "@/lib/permissions";
+import { route } from "@/lib/route";
 
 const models = [
   "User",
@@ -21,9 +20,7 @@ const models = [
   "SubscriptionPlan",
 ];
 
-export async function GET(request: NextRequest) {
-  const auth = await guard(request, "admin:view_all_users");
-  if ("error" in auth) return auth.error;
+export const GET = route("admin:view_all_users", async () => {
   return ok({
     models,
     notes: [
@@ -33,4 +30,4 @@ export async function GET(request: NextRequest) {
       "Mesocycles are status-based and retained for history.",
     ],
   });
-}
+});

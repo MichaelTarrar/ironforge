@@ -19,7 +19,7 @@ export default function ProfilePage() {
   const queryClient = useQueryClient();
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<any>("/api/auth/me") });
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api<any>("/api/profile") });
-  const metrics = useQuery({ queryKey: ["body-metrics"], queryFn: () => api<any>("/api/body-metrics") });
+  const metrics = useQuery({ queryKey: ["body-metrics"], queryFn: () => api<any>("/api/body-metrics"), enabled: profile.data?.isManagementRole === false });
   const [profileForm, setProfileForm] = React.useState<Partial<Record<"displayName" | "username" | "email" | "biologicalSex" | "heightCm" | "primaryGoal" | "experienceLevel" | "availableDaysPerWeek" | "trainingAgeYears" | "injuryNotes" | "availableEquipment", string>>>({});
   const [metricForm, setMetricForm] = React.useState({ recordedAt: todayIso(), weightKg: "", bodyFatPct: "", waistCm: "", notes: "" });
   const [passwordForm, setPasswordForm] = React.useState({ currentPassword: "", newPassword: "", confirmNewPassword: "" });
@@ -79,8 +79,8 @@ export default function ProfilePage() {
   if (isManagement) {
     return (
       <AppShell>
-        <h1 className="text-3xl font-bold">Profile</h1>
-        <p className="mt-3 text-sm text-soft">Coaches and admins are manager-only accounts in Option B. Personal tracking is disabled in this workspace.</p>
+        <h1 className="text-4xl tracking-wide sm:text-5xl">Profile</h1>
+        <p className="mt-3 text-sm text-soft">Coach and admin accounts do not track personal data. Use a separate athlete account for that.</p>
         <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to manager dashboard</Button></Link>
       </AppShell>
     );
@@ -88,7 +88,7 @@ export default function ProfilePage() {
 
   return (
     <AppShell>
-      <h1 className="text-3xl font-bold">Profile</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Profile</h1>
       <p className="mt-2 text-sm text-soft">Manage your athlete profile, body metrics, subscription details, and account security.</p>
       <PlanDetails profile={profileData} />
       <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_0.9fr]">

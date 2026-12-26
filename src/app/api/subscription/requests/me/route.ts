@@ -1,14 +1,11 @@
-import type { NextRequest } from "next/server";
 import { ok } from "@/lib/api";
-import { authenticate } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { route } from "@/lib/route";
 
-export async function GET(request: NextRequest) {
-  const auth = await authenticate(request);
-  if ("error" in auth) return auth.error;
+export const GET = route(null, async ({ me }) => {
   const requests = await prisma.subscriptionRequest.findMany({
-    where: { userId: auth.user.userId },
+    where: { userId: me.userId },
     orderBy: { createdAt: "desc" },
   });
   return ok({ requests });
-}
+});

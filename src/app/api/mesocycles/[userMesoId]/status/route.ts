@@ -1,34 +1,25 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
-import { fail, ok, parseJson } from "@/lib/api";
-import { guard } from "@/lib/permissions";
+import { ok, parseJson } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
+import { problem, route } from "@/lib/route";
 import { mesocycleStatusSchema } from "@/lib/validators";
 
-export async function PATCH(request: NextRequest, context: { params: Promise<{ userMesoId: string }> }) {
-  try {
-    const auth = await guard(request, "workout:access_basic");
-    if ("error" in auth) return auth.error;
-    const { userMesoId } = await context.params;
-    const input = await parseJson(request, mesocycleStatusSchema);
-    const existing = await prisma.userMesocycle.findFirst({ where: { userMesoId, userId: auth.user.userId } });
-    if (!existing) return NextResponse.json({ error: "Mesocycle not found" }, { status: 404 });
-    if (input.status === "active") {
-      await prisma.userMesocycle.updateMany({
-        where: { userId: auth.user.userId, status: "active", NOT: { userMesoId } },
-        data: { status: "paused" },
-      });
-    }
-    const mesocycle = await prisma.userMesocycle.update({
-      where: { userMesoId },
-      data: {
-        status: input.status,
-        actualEndDate: ["completed", "cancelled"].includes(input.status) ? new Date() : input.status === "active" || input.status === "paused" ? null : undefined,
-      },
-      include: { template: true },
+export const PATCH = route<{ userMesoId: string }>("workout:access_basic", async ({ request, me, params: { userMesoId } }) => {
+  const input = await parseJson(request, mesocycleStatusSchema);
+  const existing = await prisma.userMesocycle.findFirst({ where: { userMesoId, userId: me.userId } });
+  if (!existing) return problem("Mesocycle not found", 404);
+  if (input.status === "active") {
+    await prisma.userMesocycle.updateMany({
+      where: { userId: me.userId, status: "active", NOT: { userMesoId } },
+      data: { status: "paused" },
     });
-    return ok({ mesocycle });
-  } catch (error) {
-    return fail(error);
   }
-}
+  const mesocycle = await prisma.userMesocycle.update({
+    where: { userMesoId },
+    data: {
+      status: input.status,
+      actualEndDate: ["completed", "cancelled"].includes(input.status) ? new Date() : input.status === "active" || input.status === "paused" ? null : undefined,
+    },
+    include: { template: true },
+  });
+  return ok({ mesocycle });
+});

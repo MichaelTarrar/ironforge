@@ -163,7 +163,7 @@ export default function EditWorkoutSessionPage() {
       <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Edit Workout</h1>
+          <h1 className="text-4xl tracking-wide sm:text-5xl">Edit Workout</h1>
           <p className="mt-2 text-sm text-soft">Update session details, cardio fields, and strength sets without modifying mesocycle templates.</p>
         </div>
         <Link href={`/training/sessions/${params.sessionId}`}><Button variant="secondary">View Details</Button></Link>

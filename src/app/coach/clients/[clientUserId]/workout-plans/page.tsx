@@ -19,7 +19,7 @@ export default function ClientWorkoutPlansPage() {
     <AppShell>
       <Link href={`/coach/clients/${params.clientUserId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Client</Link>
       <Badge className="mt-5">Client workout plans</Badge>
-      <h1 className="text-3xl font-bold">{client?.displayName ?? "Client"} Workout Plans</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">{client?.displayName ?? "Client"} Workout Plans</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>Assigned plans</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">

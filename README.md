@@ -4,7 +4,7 @@ Meal logging, workout tracking and coaching in one web app. Athletes log food an
 
 **Live site:** https://ironforge-fitness-app.netlify.app
 
-Based on [ironforge-ai-fitness-platform](https://github.com/abdullahhrajpoot/ironforge-ai-fitness-platform) by Abdullah Hassan. This version moves the database from PostgreSQL to MongoDB, the hosting from Vercel to Netlify, and has a simpler interface.
+Based on [ironforge-ai-fitness-platform](https://github.com/abdullahhrajpoot/ironforge-ai-fitness-platform) by Abdullah Hassan. This version moves the database from PostgreSQL to MongoDB, the hosting from Vercel to Netlify, and has a new design and a smaller backend.
 
 **Built with** Next.js, TypeScript, Tailwind CSS, Prisma 6, MongoDB, TanStack Query and Recharts.
 
@@ -37,7 +37,7 @@ Open http://localhost:3000. To use MongoDB Atlas instead, put its connection str
 
 ## Demo accounts
 
-All four use the `DEMO_PASSWORD` you set before seeding.
+Click one on the login page to sign straight in. The live site uses the password `password123`. For the buttons to work locally, set `DEMO_PASSWORD="password123"` before seeding, or change it in `src/lib/demo-accounts.ts`.
 
 | Email | Role |
 | --- | --- |

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { hasPermission, isAthleteRole, isManagementRole, primaryRole, roleHomePath, routeAccessForPath, type AccessSession } from "@/lib/access-control";
+import { hasPermission, primaryRole, roleHomePath, routeAccessForPath, type AccessSession } from "@/lib/access-control";
 import { authCookieName } from "@/lib/auth-cookie";
 
 const onboardingPath = "/onboarding/athletic-profile";
@@ -40,71 +40,52 @@ async function verifyJwt(token: string): Promise<AccessSession | null> {
   return session;
 }
 
-function redirectToLogin(request: NextRequest) {
-  const url = new URL("/login", request.url);
-  url.searchParams.set("next", request.nextUrl.pathname);
+/** Each kind of account has its own area. Opening another one sends you home. */
+const areas = {
+  athlete: ["/dashboard", "/nutrition", "/training", "/analytics", "/assigned-diet", "/assigned-exercises"],
+  coach: ["/coach"],
+  admin: ["/admin", "/schema"],
+};
+
+const isUnder = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
+
+function redirect(request: NextRequest, to: string, query: Record<string, string> = {}) {
+  const url = new URL(to, request.url);
+  for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
   return NextResponse.redirect(url);
 }
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const token = request.cookies.get(authCookieName)?.value;
-  const session = token ? await verifyJwt(token).catch(() => null) : null;
-
   const access = routeAccessForPath(pathname);
   if (!access) return NextResponse.next();
 
-  if (!session) return redirectToLogin(request);
+  const token = request.cookies.get(authCookieName)?.value;
+  const session = token ? await verifyJwt(token).catch(() => null) : null;
+  if (!session) return redirect(request, "/login", { next: pathname });
 
   const role = primaryRole(session.roles);
-  const homePath = roleHomePath(session);
-  const athleteWorkspacePaths = ["/dashboard", "/nutrition", "/training", "/analytics", "/assigned-diet", "/assigned-exercises"];
+  const kind = role === "admin" || role === "coach" ? role : "athlete";
+  const inOtherArea = Object.entries(areas).some(([area, paths]) => area !== kind && paths.some((path) => isUnder(pathname, path)));
+  if (inOtherArea) return redirect(request, roleHomePath(session), { blocked: pathname });
 
-  if (isManagementRole(session) && athleteWorkspacePaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
-    return NextResponse.redirect(new URL(homePath, request.url));
-  }
-
-  if (role === "coach" && (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/schema" || pathname.startsWith("/schema/"))) {
-    return NextResponse.redirect(new URL("/coach?blocked=admin", request.url));
-  }
-
-  if (role === "admin" && (pathname === "/coach" || pathname.startsWith("/coach/"))) {
-    return NextResponse.redirect(new URL("/admin?blocked=coach", request.url));
-  }
-
-  if (isAthleteRole(session) && (pathname === "/coach" || pathname.startsWith("/coach/") || pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/schema" || pathname.startsWith("/schema/"))) {
-    const url = new URL("/dashboard", request.url);
-    url.searchParams.set("blocked", pathname);
-    return NextResponse.redirect(url);
-  }
-
-  if (isManagementRole(session) && (pathname === "/profile" || pathname.startsWith("/profile/"))) {
-    return NextResponse.redirect(new URL(role === "admin" ? "/admin/profile" : "/coach/profile", request.url));
-  }
-
-  if (session.onboardingCompleted === false && isAthleteRole(session) && pathname !== onboardingPath && !pathname.startsWith("/profile")) {
-    return NextResponse.redirect(new URL(onboardingPath, request.url));
-  }
-
-  if (!access.authOnly && !hasPermission(session, access.permission)) {
-    const url = new URL(homePath, request.url);
-    url.searchParams.set("blocked", pathname);
-    return NextResponse.redirect(url);
-  }
+  if (kind !== "athlete" && isUnder(pathname, "/profile")) return redirect(request, `/${kind}/profile`);
+  if (kind === "athlete" && session.onboardingCompleted === false && pathname !== onboardingPath && !isUnder(pathname, "/profile")) return redirect(request, onboardingPath);
+  if (!access.authOnly && !hasPermission(session, access.permission)) return redirect(request, roleHomePath(session), { blocked: pathname });
 
   return NextResponse.next();
 }
 
 export const config = {
   matcher: [
-    "/login",
-    "/register",
     "/onboarding/:path*",
     "/profile/:path*",
     "/dashboard/:path*",
     "/nutrition/:path*",
     "/training/:path*",
     "/analytics/:path*",
+    "/assigned-diet/:path*",
+    "/assigned-exercises/:path*",
     "/coach/:path*",
     "/admin/:path*",
     "/schema/:path*",

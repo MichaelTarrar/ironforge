@@ -30,7 +30,7 @@ export default function CoachReportEditPage() {
     <AppShell>
       <Link href={`/coach/reports/${params.reportId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Report</Link>
       <Badge className="mt-5">Edit report</Badge>
-      <h1 className="text-3xl font-bold">Edit Report</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Edit Report</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>Report fields</CardTitle></CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">

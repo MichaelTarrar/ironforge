@@ -89,7 +89,7 @@ export default function CoachPage() {
   if (!isCoach && !isAdmin) {
     return (
       <AppShell>
-        <h1 className="text-3xl font-bold">My Coach</h1>
+        <h1 className="text-4xl tracking-wide sm:text-5xl">My Coach</h1>
         {assigned.data?.premium ? (
           <div className="mt-6 grid gap-4 lg:grid-cols-[0.75fr_1.25fr]">
             <Card>
@@ -132,7 +132,7 @@ export default function CoachPage() {
     <AppShell>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Coach Dashboard</h1>
+          <h1 className="text-4xl tracking-wide sm:text-5xl">Coach Dashboard</h1>
           <p className="mt-2 text-sm text-soft">Assigned clients, consent flags, nutrition compliance, workout adherence, private notes, and plan windows.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -142,8 +142,8 @@ export default function CoachPage() {
       </div>
       {clients.error ? <p className="mt-4 rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{(clients.error as Error).message}</p> : null}
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Active clients" value={String(clients.data?.stats.clients ?? 0)} detail="Relationship-backed" icon={Users} />
-        <StatCard label="Pending clients" value={String(clients.data?.stats.pendingClients ?? 0)} detail="Awaiting consent/access" icon={AlertTriangle} />
+        <StatCard label="Active clients" value={String(clients.data?.stats.clients ?? 0)} detail="Training with you" icon={Users} />
+        <StatCard label="Pending clients" value={String(clients.data?.stats.pendingClients ?? 0)} detail="Waiting for consent" icon={AlertTriangle} />
         <StatCard label="Diet plans" value={String(clients.data?.stats.assignedDietPlans ?? 0)} detail="Active assignments" icon={Utensils} />
         <StatCard label="Workout plans" value={String(clients.data?.stats.assignedWorkoutPlans ?? 0)} detail="Assigned tasks" icon={ClipboardCheck} />
       </div>

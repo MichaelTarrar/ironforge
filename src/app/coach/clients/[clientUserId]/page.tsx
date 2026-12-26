@@ -40,7 +40,7 @@ export default function CoachClientDetailPage() {
     <AppShell>
       <Link href="/coach/clients" className="text-sm font-semibold text-primary">Back to Clients</Link>
       <div className="mt-4">
-        <h1 className="text-3xl font-bold">{client?.displayName ?? "Client"}</h1>
+        <h1 className="text-4xl tracking-wide sm:text-5xl">{client?.displayName ?? "Client"}</h1>
         <p className="mt-2 text-sm text-soft">{client?.email} - {client?.subscriptionStatus}</p>
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-3">

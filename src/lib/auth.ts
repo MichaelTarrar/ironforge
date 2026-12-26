@@ -5,16 +5,18 @@ import type { NextRequest } from "next/server";
 import { authCookieName } from "./auth-cookie";
 import { prisma } from "./prisma";
 
-export type AuthPayload = {
+export type SessionUser = {
   userId: string;
   email: string;
-  roles?: string[];
-  permissions?: string[];
-  subscriptionStatus?: string;
-  onboardingCompleted?: boolean;
+  username: string;
+  displayName: string;
+  subscriptionStatus: string;
+  onboardingCompleted: boolean;
+  roles: string[];
+  permissions: string[];
 };
 
-export { authCookieName };
+const sessionSeconds = 60 * 60 * 24 * 7;
 
 function secret() {
   const value = process.env.JWT_SECRET;
@@ -22,67 +24,61 @@ function secret() {
   return value;
 }
 
-export async function hashPassword(password: string) {
+export function hashPassword(password: string) {
   return bcrypt.hash(password, 12);
 }
 
-export async function comparePassword(password: string, hash: string) {
+export function comparePassword(password: string, hash: string) {
   return bcrypt.compare(password, hash);
 }
 
-export function issueToken(payload: AuthPayload) {
-  return jwt.sign(payload, secret(), { expiresIn: "7d" });
+/** Loads an active user with their current roles and permissions. */
+async function loadSessionUser(userId: string): Promise<SessionUser | null> {
+  const [user, userRoles] = await Promise.all([
+    prisma.user.findFirst({
+      where: { userId, isActive: true },
+      select: { userId: true, email: true, username: true, displayName: true, subscriptionStatus: true, onboardingCompleted: true },
+    }),
+    prisma.userRole.findMany({
+      where: { userId, OR: [{ expiresAt: null }, { expiresAt: { isSet: false } }, { expiresAt: { gt: new Date() } }] },
+      include: { role: { include: { rolePermissions: { include: { permission: true } } } } },
+    }),
+  ]);
+  if (!user) return null;
+  return {
+    ...user,
+    roles: userRoles.map((entry) => entry.role.roleName),
+    permissions: [...new Set(userRoles.flatMap((entry) => entry.role.rolePermissions.map((item) => item.permission.permissionKey)))],
+  };
 }
 
-export function verifyToken(token: string) {
-  return jwt.verify(token, secret()) as AuthPayload;
-}
-
-export async function getTokenFromRequest(request: NextRequest) {
-  const bearer = request.headers.get("authorization");
-  if (bearer?.startsWith("Bearer ")) return bearer.slice(7);
-  return request.cookies.get(authCookieName)?.value;
-}
-
-export async function getCurrentUser(request: NextRequest) {
-  const token = await getTokenFromRequest(request);
+export async function getSessionUser(request: NextRequest) {
+  const header = request.headers.get("authorization");
+  const token = header?.startsWith("Bearer ") ? header.slice(7) : request.cookies.get(authCookieName)?.value;
   if (!token) return null;
+  let userId: string;
   try {
-    const payload = verifyToken(token);
-    return prisma.user.findFirst({
-      where: { userId: payload.userId, isActive: true },
-      select: {
-        userId: true,
-        email: true,
-        username: true,
-        displayName: true,
-        subscriptionStatus: true,
-        onboardingCompleted: true,
-      },
-    });
+    userId = (jwt.verify(token, secret()) as { userId: string }).userId;
   } catch {
     return null;
   }
+  return loadSessionUser(userId);
 }
 
-export async function setAuthCookie(token: string) {
-  const store = await cookies();
-  store.set(authCookieName, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-  });
+/** Signs the user in, or refreshes their session after a role or profile change. */
+export async function startSession(userId: string) {
+  const session = await loadSessionUser(userId);
+  if (!session) throw new Error("Cannot start a session for a missing or inactive user");
+  const { roles, permissions, ...user } = session;
+  const token = jwt.sign({ userId, email: user.email, roles, permissions, subscriptionStatus: user.subscriptionStatus, onboardingCompleted: user.onboardingCompleted }, secret(), { expiresIn: sessionSeconds });
+  await writeCookie(token, sessionSeconds);
+  return { token, user: { ...user, roles }, roles, permissions };
 }
 
-export async function clearAuthCookie() {
-  const store = await cookies();
-  store.set(authCookieName, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 0,
-  });
+export function endSession() {
+  return writeCookie("", 0);
+}
+
+async function writeCookie(value: string, maxAge: number) {
+  (await cookies()).set(authCookieName, value, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge });
 }

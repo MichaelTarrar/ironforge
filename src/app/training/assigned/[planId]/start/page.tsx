@@ -107,7 +107,7 @@ export default function StartAssignedWorkoutPage() {
     <AppShell>
       <Link href={`/training/assigned/${params.planId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Assignment</Link>
       <Badge className="mt-5">Assigned workout entry</Badge>
-      <h1 className="text-3xl font-bold">{plan?.title ?? "Start assigned workout"}</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">{plan?.title ?? "Start assigned workout"}</h1>
       <p className="mt-2 text-sm text-soft">Log your actual workout. The app compares this submission against your coach&apos;s prescription.</p>
       {message ? <p className="mt-4 rounded-md border border-primary/25 bg-primary-soft p-3 text-sm text-primary">{message}</p> : null}
       {(start.error || complete.error) ? <p className="mt-4 rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{((start.error || complete.error) as Error).message}</p> : null}

@@ -1,18 +1,13 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
 import { ok } from "@/lib/api";
-import { authenticate } from "@/lib/permissions";
-import { prisma } from "@/lib/prisma";
 import { workoutPlanInclude } from "@/lib/assigned-workouts";
+import { prisma } from "@/lib/prisma";
+import { problem, route } from "@/lib/route";
 
-export async function GET(request: NextRequest, context: { params: Promise<{ planId: string }> }) {
-  const auth = await authenticate(request);
-  if ("error" in auth) return auth.error;
-  const { planId } = await context.params;
+export const GET = route<{ planId: string }>(null, async ({ me, params: { planId } }) => {
   const plan = await prisma.coachWorkoutPlan.findFirst({
-    where: { planId, clientUserId: auth.user.userId },
+    where: { planId, clientUserId: me.userId },
     include: workoutPlanInclude,
   });
-  if (!plan) return NextResponse.json({ error: "Assigned workout not found" }, { status: 404 });
+  if (!plan) return problem("Assigned workout not found", 404);
   return ok({ plan });
-}
+});

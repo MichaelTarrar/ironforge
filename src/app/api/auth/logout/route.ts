@@ -1,7 +1,8 @@
 import { ok } from "@/lib/api";
-import { clearAuthCookie } from "@/lib/auth";
+import { endSession } from "@/lib/auth";
+import { publicRoute } from "@/lib/route";
 
-export async function POST() {
-  await clearAuthCookie();
+export const POST = publicRoute(async () => {
+  await endSession();
   return ok({ ok: true });
-}
+});

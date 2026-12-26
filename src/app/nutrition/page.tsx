@@ -118,9 +118,9 @@ export default function NutritionPage() {
   if (isManagement) {
     return (
       <AppShell>
-        <h1 className="text-3xl font-bold">Nutrition</h1>
-        <p className="mt-3 text-sm text-soft">Coach/admin accounts cannot log personal nutrition in Option B. Use a separate athlete account for self-tracking.</p>
-        <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to manager workspace</Button></Link>
+        <h1 className="text-4xl tracking-wide sm:text-5xl">Nutrition</h1>
+        <p className="mt-3 text-sm text-soft">Coach and admin accounts cannot log personal nutrition. Use a separate athlete account for your own training.</p>
+        <Link href={roleHomePath(me.data?.user)}><Button className="mt-4">Go to your workspace</Button></Link>
       </AppShell>
     );
   }
@@ -173,12 +173,12 @@ export default function NutritionPage() {
 
   return (
     <AppShell>
-      <h1 className="text-3xl font-bold">Nutrition</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Nutrition</h1>
       <p className="mt-2 text-sm text-soft">Search verified foods, add personal custom foods, and log meals with computed calories and macros.</p>
 
       {plan ? <AssignedPlan plan={plan} assigned={assigned.data} completePlan={completePlan} /> : null}
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-4">
           <Card>
             <CardHeader>

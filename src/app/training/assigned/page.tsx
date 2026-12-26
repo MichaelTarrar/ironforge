@@ -16,7 +16,7 @@ export default function AssignedTrainingPage() {
     <AppShell>
       <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
       <Badge className="mt-5">Coach-assigned training</Badge>
-      <h1 className="text-3xl font-bold">Assigned Training</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Assigned Training</h1>
       <p className="mt-2 text-sm text-soft">Track exact workout prescriptions from your coach and submit logged workout data for automatic validation.</p>
       <Card className="mt-6">
         <CardHeader><CardTitle>Workout assignments</CardTitle></CardHeader>

@@ -1,158 +1,176 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardCheck, Flame, Gauge, Trophy, Utensils } from "lucide-react";
+import { ArrowRight, ArrowDown, ArrowUp, Dumbbell, Equal, Plus, Scale, Trophy } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { MacroChart, TrendChart, VolumeChart } from "@/components/charts";
-import { StatCard } from "@/components/stat-card";
+import { Gauge } from "@/components/gauge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { api } from "@/lib/client-api";
-import { formatNumber } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
+
+const shortDate = (value: string) => new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const changeIcons: Record<string, typeof Equal> = { load_increase: ArrowUp, load_reduction: ArrowDown, set_increase: ArrowUp, set_reduction: ArrowDown };
+const changeLabels: Record<string, string> = { load_increase: "Go heavier", load_reduction: "Back off", maintain: "Hold", set_reduction: "Do one set less", set_increase: "Add a set" };
 
 export default function DashboardPage() {
-  const me = useQuery({ queryKey: ["me"], queryFn: () => api<any>("/api/auth/me") });
-  const { data, isLoading, error } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<any>("/api/dashboard") });
-  const assigned = useQuery({ queryKey: ["assigned-training-summary"], queryFn: () => api<any>("/api/training/assigned"), enabled: Boolean(data) });
-  const totals = data?.nutrition?.totals ?? {};
-  const target = data?.nutrition?.target;
-  const weightData = (data?.bodyMetrics ?? []).map((metric: any) => ({ label: new Date(metric.recordedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: metric.weightKg }));
-  const volumes = data?.mesocycle?.volumes ?? [];
-  const roles = me.data?.user?.roles ?? [];
-  const isManagement = roles.includes("coach") || roles.includes("admin");
+  const { data, error } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<any>("/api/dashboard") });
+  const assigned = useQuery({ queryKey: ["assigned-training"], queryFn: () => api<any>("/api/training/assigned") });
 
-  if (isManagement) {
+  if (!data) {
     return (
       <AppShell>
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="mt-3 text-sm text-soft">Coach and admin accounts use their own dashboards. Personal athlete tracking is disabled here.</p>
-        <Link href={roles.includes("admin") ? "/admin" : "/coach"}><Button className="mt-4">Go to manager workspace</Button></Link>
+        <h1 className="text-4xl tracking-wide sm:text-6xl">Today</h1>
+        {error ? <Card className="mt-6 p-5 text-danger">{error.message}</Card> : <Skeleton />}
       </AppShell>
     );
   }
 
+  const { totals, target } = data.nutrition;
+  const plans = assigned.data?.plans ?? [];
+  const weights = data.bodyMetrics.map((metric: any) => ({ label: shortDate(metric.recordedAt), value: metric.weightKg }));
+  const meso = data.mesocycle;
+  const macros = [
+    ["Protein", totals.protein, target?.proteinGTarget],
+    ["Carbs", totals.carbs, target?.carbsGTarget],
+    ["Fat", totals.fat, target?.fatGTarget],
+  ] as const;
+
   return (
     <AppShell>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="mt-2 text-soft">Welcome back, {data?.user?.displayName ?? "athlete"}.</p>
+          <p className="font-semibold text-primary">{data.user.displayName}</p>
+          <h1 className="mt-1 text-5xl leading-none sm:text-7xl">Today</h1>
         </div>
-        <Link href="/profile"><Button variant="secondary">Add weight</Button></Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/training/new"><Button><Dumbbell className="h-4 w-4" /> Start a workout</Button></Link>
+          <Link href="/nutrition"><Button variant="secondary"><Plus className="h-4 w-4" /> Log a meal</Button></Link>
+          <Link href="/profile"><Button variant="secondary"><Scale className="h-4 w-4" /> Add weight</Button></Link>
+        </div>
       </div>
-      {isLoading ? <DashboardSkeleton /> : null}
-      {error ? <Card className="p-5 text-danger">{(error as Error).message}</Card> : null}
-      {data ? (
-        <div className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Calories" value={formatNumber(totals.calories)} detail={`${formatNumber(target?.caloriesTarget)} target`} icon={Flame} />
-            <StatCard label="Protein" value={`${formatNumber(totals.protein)}g`} detail={`${formatNumber(target?.proteinGTarget)}g target`} icon={Utensils} />
-            <StatCard label="Program" value={data.mesocycle?.template?.name ? `W${data.mesocycle.currentWeek}` : "None"} detail={data.mesocycle?.template?.name ?? "Start a template"} icon={Gauge} />
-            <StatCard label="PRs" value={`${data.records?.length ?? 0}`} detail="estimated one-rep maxes" icon={Trophy} />
+
+      <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
+        <Card className="grid gap-8 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
+          <Gauge percent={target ? (totals.calories / target.caloriesTarget) * 100 : 0} value={formatNumber(totals.calories)} unit={target ? `of ${formatNumber(target.caloriesTarget)} kcal` : "kcal"} size={210} />
+          <div className="space-y-6">
+            {macros.map(([label, value, goal]) => (
+              <div key={label}>
+                <div className="mb-2 flex items-baseline justify-between"><span className="font-semibold">{label}</span><span className="text-soft"><b className="stat-number mr-1 text-2xl text-foreground">{formatNumber(value)}</b>{goal ? `of ${formatNumber(goal)} g` : "g"}</span></div>
+                <Progress value={goal ? (value / goal) * 100 : 0} />
+              </div>
+            ))}
           </div>
+        </Card>
 
-          <Card>
-            <CardHeader><CardTitle>Plan details</CardTitle></CardHeader>
-            <CardContent className="grid gap-3 text-sm text-soft md:grid-cols-5">
-              <ReadOnly label="Current plan" value={data.subscription?.plan?.name ?? (data.user.subscriptionStatus === "free" ? "Free plan" : data.user.subscriptionStatus)} />
-              <ReadOnly label="Status" value={data.subscription?.status ?? data.user.subscriptionStatus ?? "free"} />
-              <ReadOnly label="Start date" value={data.subscription?.startedAt ? new Date(data.subscription.startedAt).toLocaleDateString() : "Not available"} />
-              <ReadOnly label="Expiry date" value={data.subscription?.currentPeriodEnd ? new Date(data.subscription.currentPeriodEnd).toLocaleDateString() : "No expiry set"} />
-              <Link href="/profile/subscription"><Button variant="secondary" className="w-full">Manage Plan</Button></Link>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader><CardTitle><ClipboardCheck className="mr-2 inline h-5 w-5 text-primary" />Assigned training</CardTitle></CardHeader>
-            <CardContent className="grid gap-3 md:grid-cols-3">
-              {(assigned.data?.plans ?? []).slice(0, 3).map((plan: any) => (
-                <div key={plan.planId} className="rounded-md border border-line bg-muted p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold text-foreground">{plan.title}</p>
-                    <Badge>{plan.status}</Badge>
-                  </div>
-                  <p className="mt-1 text-xs text-soft">{plan.dueDate ? `Due ${new Date(plan.dueDate).toLocaleDateString()}` : "Open due date"} - {plan.completionRule}</p>
-                  <Link href={`/training/assigned/${plan.planId}`}><Button className="mt-3" size="sm" variant="secondary">View assignment</Button></Link>
-                </div>
-              ))}
-              {!assigned.isLoading && !(assigned.data?.plans ?? []).length ? <p className="text-sm text-soft">No assigned training right now.</p> : null}
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-            <Card>
-              <CardHeader><CardTitle>Bodyweight trend</CardTitle></CardHeader>
-              <CardContent>{weightData.length ? <TrendChart data={weightData} /> : <p className="text-sm text-soft">No body metrics logged yet.</p>}</CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle>Macro split</CardTitle></CardHeader>
-              <CardContent><MacroChart protein={totals.protein ?? 0} carbs={totals.carbs ?? 0} fat={totals.fat ?? 0} /></CardContent>
-            </Card>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader><CardTitle>Weekly muscle volume</CardTitle></CardHeader>
-              <CardContent>{volumes.length ? <VolumeChart data={volumes} /> : <p className="text-sm text-soft">Complete workouts to build volume history.</p>}</CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle>Adaptive recommendations</CardTitle></CardHeader>
-              <CardContent className="space-y-3">
-                {(data.adjustments ?? []).slice(0, 4).map((item: any) => (
-                  <div key={item.adjustmentId} className="rounded-md border border-line bg-muted p-3">
-                    <div className="flex justify-between gap-3">
-                      <p className="font-semibold text-foreground">{item.exercise?.name ?? "Session"}</p>
-                      <Badge>{item.adjustmentType}</Badge>
-                    </div>
-                    <p className="mt-1 text-sm text-soft">{item.reason}</p>
-                  </div>
+        <Card className="flex flex-col p-6 sm:p-8">
+          <p className="font-semibold text-soft">Current program</p>
+          {meso ? (
+            <>
+              <h2 className="mt-2 text-3xl leading-tight tracking-wide">{meso.template.name}</h2>
+              <div className="mt-6 flex items-end gap-1.5" role="img" aria-label={`Week ${meso.currentWeek} of ${meso.totalWeeks}`}>
+                {Array.from({ length: meso.totalWeeks }, (_, index) => (
+                  <span key={index} className={cn("flex-1 rounded-[3px] bg-muted", index < meso.currentWeek && "heat")} style={{ height: 22 + index * 9 }} />
                 ))}
-                {!data.adjustments?.length ? <p className="text-sm text-soft">No recommendations yet.</p> : null}
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+              <div className="mt-auto flex items-center justify-between gap-3 pt-6">
+                <p><span className="stat-number text-3xl">Week {meso.currentWeek}</span> <span className="text-soft">of {meso.totalWeeks}</span></p>
+                <Link href="/training"><Button variant="secondary">Open training <ArrowRight className="h-4 w-4" /></Button></Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="mt-2 text-3xl tracking-wide">None running</h2>
+              <p className="mt-3 text-soft">Start a program and your weekly progress shows up here.</p>
+              <Link href="/training" className="mt-6"><Button>Choose a program</Button></Link>
+            </>
+          )}
+        </Card>
+      </div>
 
-          <Card>
-            <CardHeader><CardTitle>Nutrition adherence</CardTitle></CardHeader>
-            <CardContent className="grid gap-4 md:grid-cols-4">
-              {[
-                ["Calories", totals.calories, target?.caloriesTarget],
-                ["Protein", totals.protein, target?.proteinGTarget],
-                ["Carbs", totals.carbs, target?.carbsGTarget],
-                ["Fat", totals.fat, target?.fatGTarget],
-              ].map(([label, value, goal]) => (
-                <div key={String(label)}>
-                  <div className="mb-2 flex justify-between text-sm"><span>{String(label)}</span><span className="text-soft">{formatNumber(Number(value))}/{formatNumber(Number(goal))}</span></div>
-                  <Progress value={goal ? (Number(value) / Number(goal)) * 100 : 0} />
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <Section title="From your coach" href="/training/assigned" link="All assigned">
+          <div className="divide-y divide-line">
+            {plans.slice(0, 3).map((plan: any) => (
+              <Link key={plan.planId} href={`/training/assigned/${plan.planId}`} className="group flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                <span><span className="block text-lg font-bold group-hover:text-primary">{plan.title}</span><span className="text-sm text-soft">{plan.dueDate ? `Due ${shortDate(plan.dueDate)}` : "No due date"}</span></span>
+                <Badge>{plan.status.replace("_", " ")}</Badge>
+              </Link>
+            ))}
+          </div>
+          {assigned.isLoading ? <Empty>Loading...</Empty> : !plans.length ? <Empty>Nothing assigned right now.</Empty> : null}
+        </Section>
+
+        <Section title="Your next weights" href="/training" link="Training">
+          <div className="divide-y divide-line">
+            {data.adjustments.slice(0, 3).map((item: any) => {
+              const Icon = changeIcons[item.adjustmentType] ?? Equal;
+              return (
+                <div key={item.adjustmentId} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+                  <span className="heat grid h-10 w-10 shrink-0 place-items-center rounded-[4px] text-on-heat"><Icon className="h-5 w-5" strokeWidth={3} /></span>
+                  <div><p className="text-lg font-bold">{item.exercise?.name ?? "Session"}: <span className="text-primary">{changeLabels[item.adjustmentType] ?? item.adjustmentType.replaceAll("_", " ")}</span></p><p className="mt-0.5 text-sm leading-6 text-soft">{item.reason}</p></div>
                 </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
+              );
+            })}
+          </div>
+          {!data.adjustments.length ? <Empty>Finish a workout to get suggestions.</Empty> : null}
+        </Section>
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <Section title="Bodyweight" href="/analytics" link="Analytics">{weights.length ? <TrendChart data={weights} /> : <Empty>Add your weight to start the chart.</Empty>}</Section>
+        <Section title="Macro split">{totals.calories ? <MacroChart protein={totals.protein} carbs={totals.carbs} fat={totals.fat} /> : <Empty>Log a meal to see today&apos;s split.</Empty>}</Section>
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <Section title="Sets by muscle">{meso?.volumes.length ? <VolumeChart data={meso.volumes} /> : <Empty>Complete program workouts to fill this in.</Empty>}</Section>
+        <Section title="Records" href="/analytics" link="All records">
+          <div className="grid gap-x-8 sm:grid-cols-2">
+            {data.records.slice(0, 6).map((record: any) => (
+              <div key={record.prId} className="flex items-center justify-between gap-3 border-b border-line py-3">
+                <span className="flex min-w-0 items-center gap-2 font-semibold"><Trophy className="h-4 w-4 shrink-0 text-accent" /><span className="truncate">{record.exercise.name}</span></span>
+                <span className="stat-number text-xl">{formatNumber(record.value)}<span className="ml-0.5 text-sm text-soft">kg</span></span>
+              </div>
+            ))}
+          </div>
+          {!data.records.length ? <Empty>Your best lifts will show here.</Empty> : null}
+        </Section>
+      </div>
+
+      <Card className="mt-5 flex flex-wrap items-center justify-between gap-5 p-6">
+        <p><span className="font-display text-xl uppercase tracking-wide">{data.subscription?.plan?.name ?? "Free plan"}</span> <span className="ml-2 text-soft">{data.subscription?.currentPeriodEnd ? `runs until ${new Date(data.subscription.currentPeriodEnd).toLocaleDateString()}` : "has no end date"}</span></p>
+        <Link href="/profile/subscription"><Button variant="secondary">Manage plan</Button></Link>
+      </Card>
     </AppShell>
   );
 }
 
-function DashboardSkeleton() {
+function Section({ title, href, link, children }: { title: string; href?: string; link?: string; children: ReactNode }) {
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {[1, 2, 3, 4].map((item) => <div key={item} className="h-36 rounded-lg border border-line bg-muted" />)}
-      </div>
-      <div className="h-32 rounded-lg border border-line bg-muted" />
-    </div>
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-2xl">{title}</CardTitle>
+        {href ? <Link href={href} className="text-sm font-semibold text-primary hover:text-primary-hover">{link}</Link> : null}
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }
 
-function ReadOnly({ label, value }: { label: string; value: string }) {
+function Empty({ children }: { children: ReactNode }) {
+  return <p className="text-soft">{children}</p>;
+}
+
+function Skeleton() {
   return (
-    <div>
-      <p className="text-xs text-soft">{label}</p>
-      <p className="mt-1 font-semibold text-foreground">{value || "Not set"}</p>
+    <div role="status" aria-label="Loading your dashboard" className="mt-7 space-y-5 motion-safe:animate-pulse">
+      <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]"><div className="h-72 rounded-lg bg-muted" /><div className="h-72 rounded-lg bg-muted" /></div>
+      <div className="grid gap-5 lg:grid-cols-2"><div className="h-48 rounded-lg bg-muted" /><div className="h-48 rounded-lg bg-muted" /></div>
     </div>
   );
 }

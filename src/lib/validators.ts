@@ -217,17 +217,6 @@ export const mesocycleStatusSchema = z.object({
   status: z.enum(["active", "paused", "completed", "cancelled", "archived"]),
 });
 
-export const relationshipSchema = z.object({
-  clientUserId: z.string().uuid(),
-  clientConsent: z.boolean().default(true),
-  accessNutrition: z.boolean().default(true),
-  accessWorkouts: z.boolean().default(true),
-  accessMetrics: z.boolean().default(true),
-  planDurationLabel: optionalText,
-  contractStartDate: z.string().optional(),
-  contractEndDate: z.string().optional(),
-});
-
 export const coachNoteSchema = z.object({
   clientUserId: z.string().uuid(),
   content: z.string().min(2),

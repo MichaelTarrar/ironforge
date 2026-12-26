@@ -1,25 +1,20 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
 import { ok } from "@/lib/api";
-import { authenticate } from "@/lib/permissions";
-import { prisma } from "@/lib/prisma";
 import { workoutPlanInclude } from "@/lib/assigned-workouts";
+import { prisma } from "@/lib/prisma";
+import { problem, route } from "@/lib/route";
 
-export async function POST(request: NextRequest, context: { params: Promise<{ planId: string }> }) {
-  const auth = await authenticate(request);
-  if ("error" in auth) return auth.error;
-  const { planId } = await context.params;
+export const POST = route<{ planId: string }>(null, async ({ me, params: { planId } }) => {
   const plan = await prisma.coachWorkoutPlan.findFirst({
-    where: { planId, clientUserId: auth.user.userId },
+    where: { planId, clientUserId: me.userId },
     include: workoutPlanInclude,
   });
-  if (!plan) return NextResponse.json({ error: "Assigned workout not found" }, { status: 404 });
+  if (!plan) return problem("Assigned workout not found", 404);
   if (["completed", "cancelled"].includes(plan.status)) {
-    return NextResponse.json({ error: `This assigned workout is already ${plan.status}` }, { status: 422 });
+    return problem(`This assigned workout is already ${plan.status}`, 422);
   }
   const session = await prisma.workoutSession.create({
     data: {
-      userId: auth.user.userId,
+      userId: me.userId,
       title: plan.title,
       workoutType: plan.workoutType,
       workoutDate: new Date(new Date().toISOString().slice(0, 10)),
@@ -31,7 +26,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ pl
   const completion = await prisma.assignedWorkoutCompletion.create({
     data: {
       planId,
-      clientUserId: auth.user.userId,
+      clientUserId: me.userId,
       workoutSessionId: session.sessionId,
       status: "in_progress",
       missingRequirements: ["Workout started. Submit logged details to validate completion."],
@@ -43,4 +38,4 @@ export async function POST(request: NextRequest, context: { params: Promise<{ pl
     include: workoutPlanInclude,
   });
   return ok({ plan: updatedPlan, session, completion }, 201);
-}
+});

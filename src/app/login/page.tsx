@@ -1,70 +1,55 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { api } from "@/lib/client-api";
-import { roleHomePath, type AccessSession } from "@/lib/access-control";
-import { loginSchema } from "@/lib/validators";
-import { Brand } from "@/components/brand";
-import { ThemeToggle } from "@/components/theme-toggle";
+import type { z } from "zod";
+import { DemoLogins } from "@/components/demo-logins";
+import { PublicNav } from "@/components/public-nav";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { demoPassword } from "@/lib/demo-accounts";
+import { useSignIn } from "@/lib/session";
+import { loginSchema } from "@/lib/validators";
 
 type FormValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
-  const router = useRouter();
+  const signIn = useSignIn();
   const [serverError, setServerError] = useState("");
-  const { register, handleSubmit, formState } = useForm<FormValues>({
-    resolver: zodResolver(loginSchema),
-  });
+  const { register, handleSubmit, setValue, formState } = useForm<FormValues>({ resolver: zodResolver(loginSchema) });
 
   async function submit(values: FormValues) {
     setServerError("");
-    try {
-      const data = await api<{ token: string; user: AccessSession; roles: string[] }>("/api/auth/login", { method: "POST", body: JSON.stringify(values) });
-      localStorage.setItem("ironforge_token", data.token);
-      const user = { ...data.user, roles: data.roles };
-      const destination = roleHomePath(user);
-      router.push(!user.onboardingCompleted && destination === "/dashboard" ? "/onboarding/athletic-profile" : destination);
-    } catch (error) {
-      setServerError((error as Error).message || "Invalid email or password");
-    }
+    await signIn(values).catch((error: Error) => setServerError(error.message));
   }
 
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
-      <Card className="w-full max-w-md p-8">
-        <div className="flex items-center justify-between"><Brand /><ThemeToggle /></div>
-        <h1 className="mt-8 text-3xl font-bold tracking-tight">Log in</h1>
-        <form onSubmit={handleSubmit(submit)} className="mt-6 space-y-4">
-          <Field label="Email address" error={formState.errors.email?.message}>
-            <Input placeholder="you@example.com" type="email" autoComplete="email" {...register("email")} />
-          </Field>
-          <Field label="Password" error={formState.errors.password?.message}>
-            <Input placeholder="Enter your password" type="password" autoComplete="current-password" {...register("password")} />
-          </Field>
-          {serverError ? <p className="rounded-md border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{serverError}</p> : null}
-          <Button className="w-full" disabled={formState.isSubmitting}>{formState.isSubmitting ? "Signing in..." : "Log in"}</Button>
-        </form>
-        <p className="mt-5 text-center text-sm text-soft">New here? <Link className="text-primary" href="/register">Create an account</Link></p>
-      </Card>
-    </main>
-  );
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-  return (
-    <label className="block text-sm font-medium text-foreground">
-      {label}
-      <span className="mt-2 block">{children}</span>
-      {error ? <span className="mt-1 block text-xs text-danger">{error}</span> : null}
-    </label>
+    <>
+      <PublicNav />
+      <main className="mx-auto grid w-full max-w-7xl gap-12 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:items-start lg:gap-20 lg:py-16">
+        <section>
+          <h1 className="text-6xl leading-none sm:text-8xl">Back <span className="heat-text">under it</span></h1>
+          <form onSubmit={handleSubmit(submit)} className="forge-panel mt-8 space-y-5 rounded-lg p-6 sm:p-8">
+            <Field label="Email address" error={formState.errors.email?.message}>
+              <Input placeholder="you@example.com" type="email" autoComplete="email" {...register("email")} />
+            </Field>
+            <Field label="Password" error={formState.errors.password?.message}>
+              <Input placeholder="Enter your password" type="password" autoComplete="current-password" {...register("password")} />
+            </Field>
+            {serverError ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{serverError}</p> : null}
+            <Button size="lg" className="w-full" disabled={formState.isSubmitting}>{formState.isSubmitting ? "Logging in..." : "Log in"}</Button>
+            <p className="text-center text-soft">New here? <Link className="font-semibold text-primary" href="/register">Create an account</Link></p>
+          </form>
+        </section>
+        <section>
+          <h2 className="text-3xl tracking-wide">Demo accounts</h2>
+          <p className="mb-5 mt-2 text-soft">Click one to log straight in. They all use the password <code className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground">{demoPassword}</code></p>
+          <DemoLogins onPick={(email, password) => { setValue("email", email); setValue("password", password); }} />
+        </section>
+      </main>
+    </>
   );
 }

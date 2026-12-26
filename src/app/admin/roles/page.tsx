@@ -34,7 +34,7 @@ export default function AdminRolesPage() {
     <AppShell>
       <Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Admin</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-3xl font-bold">Roles</h1><p className="mt-2 text-sm text-soft">Manage platform roles and permission groups.</p></div>
+        <div><h1 className="text-4xl tracking-wide sm:text-5xl">Roles</h1><p className="mt-2 text-sm text-soft">Manage platform roles and permission groups.</p></div>
         <Button onClick={() => { setForm({ roleName: "", description: "", isSystemRole: false, permissionKeys: [] }); setModal("new"); }}><Plus className="h-4 w-4" /> Add Role</Button>
       </div>
       <Card className="mt-6">

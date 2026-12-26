@@ -1,9 +1,7 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
 import { z } from "zod";
-import { fail, ok } from "@/lib/api";
-import { guard } from "@/lib/permissions";
+import { ok, parseJson } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
+import { problem, route } from "@/lib/route";
 
 const roleUpdateSchema = z.object({
   roleName: z.string().min(2).max(60).optional(),
@@ -11,31 +9,21 @@ const roleUpdateSchema = z.object({
   isSystemRole: z.boolean().optional(),
 });
 
-export async function GET(request: NextRequest, context: { params: Promise<{ roleId: string }> }) {
-  const auth = await guard(request, "admin:view_all_users");
-  if ("error" in auth) return auth.error;
-  const { roleId } = await context.params;
+export const GET = route<{ roleId: string }>("admin:view_all_users", async ({ params: { roleId } }) => {
   const role = await prisma.role.findUnique({
     where: { roleId },
     include: { rolePermissions: { include: { permission: true } }, userRoles: { include: { user: { select: { userId: true, displayName: true, email: true } } } } },
   });
-  if (!role) return NextResponse.json({ error: "Role not found" }, { status: 404 });
+  if (!role) return problem("Role not found", 404);
   return ok({ role });
-}
+});
 
-export async function PATCH(request: NextRequest, context: { params: Promise<{ roleId: string }> }) {
-  try {
-    const auth = await guard(request, "admin:assign_roles");
-    if ("error" in auth) return auth.error;
-    const { roleId } = await context.params;
-    const input = roleUpdateSchema.parse(await request.json().catch(() => ({})));
-    const role = await prisma.role.update({
-      where: { roleId },
-      data: input,
-      include: { rolePermissions: { include: { permission: true } } },
-    });
-    return ok({ role });
-  } catch (error) {
-    return fail(error);
-  }
-}
+export const PATCH = route<{ roleId: string }>("admin:assign_roles", async ({ request, params: { roleId } }) => {
+  const input = await parseJson(request, roleUpdateSchema);
+  const role = await prisma.role.update({
+    where: { roleId },
+    data: input,
+    include: { rolePermissions: { include: { permission: true } } },
+  });
+  return ok({ role });
+});

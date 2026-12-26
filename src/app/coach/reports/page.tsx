@@ -33,7 +33,7 @@ export default function CoachReportsPage() {
       <Link href="/coach" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Coach Dashboard</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Reports</h1>
+          <h1 className="text-4xl tracking-wide sm:text-5xl">Reports</h1>
           <p className="mt-2 text-sm text-soft">Create and review relationship-backed client progress summaries.</p>
         </div>
         <Button onClick={() => { setForm((current) => ({ ...current, clientUserId: activeClients[0]?.client?.userId ?? "" })); setOpen(true); }}><Plus className="h-4 w-4" /> New Report</Button>

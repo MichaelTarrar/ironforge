@@ -63,7 +63,7 @@ export default function NewWorkoutPage() {
   return (
     <AppShell>
       <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
-      <h1 className="text-3xl font-bold">Log workout</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Log workout</h1>
       <p className="mt-2 text-sm text-soft">Create a standalone strength, cardio, mobility, recovery, or custom session backed by the workout API.</p>
       <div className="mt-6 grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
         <Card>

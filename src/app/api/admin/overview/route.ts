@@ -1,11 +1,8 @@
-import type { NextRequest } from "next/server";
 import { ok } from "@/lib/api";
-import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { route } from "@/lib/route";
 
-export async function GET(request: NextRequest) {
-  const auth = await guard(request, "admin:view_all_users");
-  if ("error" in auth) return auth.error;
+export const GET = route("admin:view_all_users", async () => {
   const [users, activeUsers, freeUsers, premiumUsers, coaches, admins, foodItems, exercises, workoutSessions, nutritionLogs, activeSubscriptions, pendingFoodApprovals, pendingExerciseApprovals, pendingSubscriptionRequests, roles, permissions, recentUsers] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { isActive: true } }),
@@ -34,4 +31,4 @@ export async function GET(request: NextRequest) {
     recentUsers,
     systemHealth: { database: "connected", prisma: "ready", api: "online" },
   });
-}
+});

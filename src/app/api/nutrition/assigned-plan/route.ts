@@ -1,18 +1,15 @@
-import type { NextRequest } from "next/server";
 import { ok } from "@/lib/api";
 import { planThresholdMet } from "@/lib/nutrition";
-import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { route } from "@/lib/route";
 
-export async function GET(request: NextRequest) {
-  const auth = await guard(request, "nutrition:view_history");
-  if ("error" in auth) return auth.error;
+export const GET = route("nutrition:view_history", async ({ request, me }) => {
   const date = request.nextUrl.searchParams.get("date") ?? new Date().toISOString().slice(0, 10);
   const logDate = new Date(date);
   const [plan, summary, logs] = await Promise.all([
     prisma.coachDietPlan.findFirst({
       where: {
-        clientUserId: auth.user.userId,
+        clientUserId: me.userId,
         status: "active",
         startDate: { lte: logDate },
         endDate: { gte: logDate },
@@ -21,11 +18,11 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     }),
     prisma.dailyNutritionLog.aggregate({
-      where: { userId: auth.user.userId, logDate },
+      where: { userId: me.userId, logDate },
       _sum: { caloriesLogged: true, proteinLogged: true, carbsLogged: true, fatLogged: true },
     }),
     prisma.dailyNutritionLog.findMany({
-      where: { userId: auth.user.userId, logDate },
+      where: { userId: me.userId, logDate },
       include: { food: true },
       orderBy: { loggedAt: "desc" },
     }),
@@ -45,7 +42,7 @@ export async function GET(request: NextRequest) {
     thresholdPct: plan.completionThresholdPct,
   });
   const completion = await prisma.dietPlanDayCompletion.findUnique({
-    where: { planId_clientUserId_logDate: { planId: plan.planId, clientUserId: auth.user.userId, logDate } },
+    where: { planId_clientUserId_logDate: { planId: plan.planId, clientUserId: me.userId, logDate } },
   });
   return ok({ plan, date, logs, totals, thresholdMet, canComplete: thresholdMet, completion });
-}
+});

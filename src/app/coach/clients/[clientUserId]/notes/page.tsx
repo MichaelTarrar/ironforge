@@ -17,7 +17,7 @@ export default function ClientNotesPage() {
     <AppShell>
       <Link href={`/coach/clients/${params.clientUserId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Client</Link>
       <Badge className="mt-5">Client notes</Badge>
-      <h1 className="text-3xl font-bold">Notes</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Notes</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>Notes for this client</CardTitle></CardHeader>
         <CardContent className="grid gap-3">

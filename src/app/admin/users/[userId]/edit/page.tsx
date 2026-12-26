@@ -33,7 +33,7 @@ export default function AdminUserEditPage() {
     <AppShell>
       <Link href={`/admin/users/${params.userId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to User</Link>
       <Badge className="mt-5">Edit user</Badge>
-      <h1 className="text-3xl font-bold">Edit / Assign Role</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Edit / Assign Role</h1>
       <Card className="mt-6">
         <CardHeader><CardTitle>User fields</CardTitle></CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">

@@ -1,11 +1,8 @@
-import type { NextRequest } from "next/server";
 import { ok } from "@/lib/api";
-import { guard } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { route } from "@/lib/route";
 
-export async function GET(request: NextRequest) {
-  const auth = await guard(request, "workout:access_basic");
-  if ("error" in auth) return auth.error;
+export const GET = route(null, async ({ request }) => {
   const query = request.nextUrl.searchParams.get("query") ?? "";
   const exercises = await prisma.exercise.findMany({
     where: query
@@ -21,4 +18,4 @@ export async function GET(request: NextRequest) {
     take: 50,
   });
   return ok({ exercises });
-}
+});

@@ -1,12 +1,9 @@
-import type { NextRequest } from "next/server";
-import { fail, ok, parseJson } from "@/lib/api";
-import { guard } from "@/lib/permissions";
+import { ok, parseJson } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
+import { route } from "@/lib/route";
 import { exerciseSchema } from "@/lib/validators";
 
-export async function GET(request: NextRequest) {
-  const auth = await guard(request, "admin:view_all_users");
-  if ("error" in auth) return auth.error;
+export const GET = route("admin:view_all_users", async ({ request }) => {
   const query = request.nextUrl.searchParams.get("query")?.trim() ?? "";
   const exercises = await prisma.exercise.findMany({
     where: query
@@ -23,24 +20,18 @@ export async function GET(request: NextRequest) {
     take: 100,
   });
   return ok({ exercises });
-}
+});
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await guard(request, "admin:manage_food_db");
-    if ("error" in auth) return auth.error;
-    const input = await parseJson(request, exerciseSchema);
-    const exercise = await prisma.exercise.create({
-      data: {
-        ...input,
-        demoVideoUrl: input.demoVideoUrl || null,
-        createdBy: auth.user.userId,
-        isVerified: input.isVerified ?? true,
-        isPublic: input.isPublic ?? true,
-      },
-    });
-    return ok({ exercise }, 201);
-  } catch (error) {
-    return fail(error);
-  }
-}
+export const POST = route("admin:manage_food_db", async ({ request, me }) => {
+  const input = await parseJson(request, exerciseSchema);
+  const exercise = await prisma.exercise.create({
+    data: {
+      ...input,
+      demoVideoUrl: input.demoVideoUrl || null,
+      createdBy: me.userId,
+      isVerified: input.isVerified ?? true,
+      isPublic: input.isPublic ?? true,
+    },
+  });
+  return ok({ exercise }, 201);
+});

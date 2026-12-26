@@ -25,7 +25,7 @@ export default function AssignedDietPage() {
 
   return (
     <AppShell>
-      <h1 className="text-3xl font-bold">Assigned Diet</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Assigned Diet</h1>
       {!current ? (
         <Card className="mt-6">
           <CardHeader><CardTitle>No active assigned plan</CardTitle></CardHeader>

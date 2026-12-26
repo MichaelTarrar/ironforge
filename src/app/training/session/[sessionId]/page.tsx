@@ -36,7 +36,7 @@ export default function SessionPage() {
   return (
     <AppShell>
       <Link href="/training" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Training</Link>
-      <h1 className="text-3xl font-bold">Workout session</h1>
+      <h1 className="text-4xl tracking-wide sm:text-5xl">Workout session</h1>
       <p className="mt-2 text-sm text-soft">Log sets for this in-progress session, then complete it when the work is done.</p>
       <Card className="mt-6 max-w-3xl">
         <CardHeader><CardTitle>Log working set</CardTitle></CardHeader>

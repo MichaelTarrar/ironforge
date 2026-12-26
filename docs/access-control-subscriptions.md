@@ -10,11 +10,10 @@ This file explains where role access, subscription plans, and admin controls are
   - `UserSubscription` stores active and historical user plan records.
   - `User.subscriptionStatus` and `User.subscriptionExpiresAt` are denormalized for fast display.
 
-- `src/lib/permissions.ts`
-  - `authenticate(request)` checks JWT.
-  - `resolveUserPermissions(userId)` resolves role permissions.
-  - `guard(request, permissionKey)` blocks protected operations.
-  - `ensureOwnResourceOrCoachConsent(...)` handles ownership/coach-client consent.
+- `src/lib/route.ts` and `src/lib/auth.ts`
+  - `getSessionUser(request)` loads the signed-in user with their current roles and permissions.
+  - `route(permission, handler)` wraps every protected handler: sign-in check, permission check and error responses.
+  - `canView(...)` in `src/lib/permissions.ts` handles ownership and coach-client consent.
 
 - `src/proxy.ts`
   - Next.js route proxy that protects page routes before render.
@@ -50,7 +49,6 @@ The admin can see all users and edit all user records, but the backend still pre
 - UI: `src/app/admin/page.tsx`
 - List/create users: `src/app/api/admin/users/route.ts`
 - Edit/delete users: `src/app/api/admin/users/[userId]/route.ts`
-- Role-only patch: `src/app/api/admin/users/[userId]/roles/route.ts`
 
 Admin operations:
 
