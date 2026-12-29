@@ -56,4 +56,4 @@ With the app running, `npm run test:smoke` signs in as each role and exercises t
 - Transactions need a replica set. Atlas and `db:local` both provide one.
 - Date-only fields are stored as midnight UTC. `src/lib/create-prisma-client.ts` handles this.
 
-More detail is in `docs/` and `DEPLOYMENT.md`.
+For a tour of every file and common questions, see [VIVA_GUIDE.md](VIVA_GUIDE.md). More detail is in `docs/` and `DEPLOYMENT.md`.
