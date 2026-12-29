@@ -249,10 +249,8 @@ With `npm run dev` running, the page updates when you save.
 | `eslint.config.mjs` | Lint rules |
 | `postcss.config.mjs` | Turns on Tailwind |
 | `README.md` | Overview and setup |
-| `DEPLOYMENT.md` | How it is deployed |
-| `VIVA_GUIDE.md` | This guide |
-| `AGENTS.md`, `CLAUDE.md` | Notes for AI coding tools |
-| `docs/` | Longer notes: `access-control-subscriptions.md`, `api.md`, `issues-addressed.md`, `manual-testing.md`, `schema.md`, `seed-data.md` |
+| `CLAUDE.md` | One line, points AI coding tools at `docs/AGENTS.md` |
+| `docs/` | Every guide: `VIVA_GUIDE.md` (this one), `AGENTS.md`, `DEPLOYMENT.md`, `access-control-subscriptions.md`, `api.md`, `issues-addressed.md`, `manual-testing.md`, `schema.md`, `seed-data.md` |
 
 ### Database and scripts
 
