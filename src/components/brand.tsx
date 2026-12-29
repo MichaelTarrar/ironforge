@@ -7,7 +7,7 @@ export function Brand() {
       <span className="bg-heat-orange grid h-9 w-9 -skew-x-6 place-items-center rounded-[4px] text-on-heat">
         <Dumbbell className="h-5 w-5" />
       </span>
-      IronForge
+      Iron Design
     </Link>
   );
 }

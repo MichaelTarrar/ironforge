@@ -1,4 +1,4 @@
-# IronForge Manual Testing Walkthrough
+# Iron Design Manual Testing Walkthrough
 
 Use this guide as a first-time tester. It starts at the public side of the app, moves through each role, and explains what should happen, what permission is involved, and what a failure looks like.
 
@@ -56,7 +56,7 @@ Route: `/`
 Test:
 
 1. Open the app URL.
-2. Confirm the dark IronForge landing page appears.
+2. Confirm the dark Iron Design landing page appears.
 3. Click `Start free`.
 4. Go back and click `Demo login`.
 
@@ -208,7 +208,7 @@ Expected:
 Test templates:
 
 1. Confirm two templates appear:
-   - IronForge Upper/Lower Hypertrophy 6 Week
+   - Iron Design Upper/Lower Hypertrophy 6 Week
    - Beginner Full Body Strength 4 Week
 2. Click `Start` on a template.
 

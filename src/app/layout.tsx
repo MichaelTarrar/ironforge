@@ -11,9 +11,9 @@ const description = "Log every set and meal, know your next weight, and train wi
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.URL ?? "http://localhost:3000"),
-  title: { default: "IronForge", template: "%s | IronForge" },
+  title: { default: "Iron Design", template: "%s | Iron Design" },
   description,
-  openGraph: { title: "IronForge", description, type: "website", siteName: "IronForge" },
+  openGraph: { title: "Iron Design", description, type: "website", siteName: "Iron Design" },
   twitter: { card: "summary_large_image" },
 };
 

@@ -1,4 +1,4 @@
-# IronForge Product Correctness Fixes
+# Iron Design Product Correctness Fixes
 
 This document explains what was broken, how it was fixed, what changed afterward, and exactly how to test each workflow.
 

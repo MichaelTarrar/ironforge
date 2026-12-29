@@ -30,7 +30,7 @@ export default function SessionPage() {
     onSuccess: () => setSetNumber((value) => value + 1),
   });
   const complete = useMutation({
-    mutationFn: () => api(`/api/workouts/sessions/${params.sessionId}/complete`, { method: "POST", body: JSON.stringify({ rpeOverall: 8, notes: "Logged from IronForge session UI" }) }),
+    mutationFn: () => api(`/api/workouts/sessions/${params.sessionId}/complete`, { method: "POST", body: JSON.stringify({ rpeOverall: 8, notes: "Logged from Iron Design session UI" }) }),
     onSuccess: () => router.push(`/training/sessions/${params.sessionId}`),
   });
   return (

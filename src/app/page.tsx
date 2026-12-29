@@ -51,7 +51,7 @@ export default function Home() {
           <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[1.35fr_1fr] lg:items-end">
             <h1 className="headline-in text-[clamp(3.4rem,10vw,8.25rem)] leading-[0.96]">Put more<br />on <span className="text-primary">the bar</span></h1>
             <div className="lg:pb-3">
-              <p className="max-w-md text-lg leading-8 text-soft">IronForge logs every set and every meal, works out your next weight, and shows your coach the work you did.</p>
+              <p className="max-w-md text-lg leading-8 text-soft">Iron Design logs every set and every meal, works out your next weight, and shows your coach the work you did.</p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link href="/register"><Button size="lg">Start free <ArrowRight className="h-5 w-5" /></Button></Link>
                 <Link href="#demo"><Button size="lg" variant="secondary">Try a demo account</Button></Link>
@@ -77,7 +77,7 @@ export default function Home() {
           <div className="grid gap-12 lg:grid-cols-[1fr_1.15fr] lg:items-center">
             <div className="reveal">
               <h2 className="text-5xl leading-none sm:text-7xl">Your last set picks the next one</h2>
-              <p className="mt-6 max-w-lg text-lg leading-8 text-soft">Log how many reps you had left. IronForge compares that with your target and adjusts the load. Move the slider to see the rule at work.</p>
+              <p className="mt-6 max-w-lg text-lg leading-8 text-soft">Log how many reps you had left. Iron Design compares that with your target and adjusts the load. Move the slider to see the rule at work.</p>
             </div>
             <div className="reveal"><NextSet /></div>
           </div>

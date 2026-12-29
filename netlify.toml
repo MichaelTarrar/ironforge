@@ -4,4 +4,4 @@
 
 [build.environment]
   NODE_VERSION = "22"
-  NEXT_PUBLIC_APP_NAME = "IronForge"
+  NEXT_PUBLIC_APP_NAME = "Iron Design"

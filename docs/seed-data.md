@@ -53,7 +53,7 @@ Twenty-plus exercises are seeded across chest, quads, hamstrings, lats, upper ba
 
 ## Templates
 
-- IronForge Upper/Lower Hypertrophy 6 Week
+- Iron Design Upper/Lower Hypertrophy 6 Week
 - Beginner Full Body Strength 4 Week
 
 Each template includes weeks, day templates, and exercise prescriptions with sets, rep ranges, rest ranges, and RIR targets.

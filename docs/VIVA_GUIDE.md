@@ -1,4 +1,4 @@
-# IronForge viva guide
+# Iron Design viva guide
 
 How to open the project, what every file does, and where to look when you are asked about something.
 
@@ -18,7 +18,7 @@ In VS Code: **Ctrl+P** opens a file by name, **Ctrl+Shift+F** searches the whole
 
 ## 1. One-minute summary
 
-IronForge is a full-stack fitness web app. Athletes log meals and workouts. When a program workout is finished, the app compares the effort with the target and suggests the next weight. Coaches assign diet and workout plans to clients. Admins manage users, roles, foods and exercises.
+Iron Design is a full-stack fitness web app. Athletes log meals and workouts. When a program workout is finished, the app compares the effort with the target and suggests the next weight. Coaches assign diet and workout plans to clients. Admins manage users, roles, foods and exercises.
 
 | Part | Technology |
 | --- | --- |
@@ -39,7 +39,7 @@ Size: 56 pages, 71 API route files, 35 database models.
 
 ### The live site
 
-https://ironforge-fitness-app.netlify.app/login, then click a demo account. The password for all four is `password123`.
+https://irondesign.app/login, then click a demo account. The password for all four is `password123`.
 
 | Account | Role | Lands on |
 | --- | --- | --- |

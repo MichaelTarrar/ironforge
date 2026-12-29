@@ -133,7 +133,7 @@ const rolePermissionMap: Record<string, string[]> = {
 };
 
 const foods = [
-  ["Chicken breast", "IronForge", 100, 165, 31, 0, 3.6],
+  ["Chicken breast", "Iron Design", 100, 165, 31, 0, 3.6],
   ["Jasmine rice cooked", "Pantry", 100, 129, 2.7, 28, 0.3],
   ["Whey isolate vanilla", "Forge Fuel", 30, 110, 25, 1, 0.5],
   ["Greek yogurt 0%", "Dairy", 170, 100, 17, 6, 0],
@@ -394,7 +394,7 @@ async function main() {
     return template;
   }
 
-  const hypertrophyTemplate = await makeTemplate("IronForge Upper/Lower Hypertrophy 6 Week", 6, 4, true);
+  const hypertrophyTemplate = await makeTemplate("Iron Design Upper/Lower Hypertrophy 6 Week", 6, 4, true);
   const beginnerTemplate = await makeTemplate("Beginner Full Body Strength 4 Week", 4, 3, false);
   const seededFoods = await prisma.foodItem.findMany({ orderBy: { name: "asc" } });
 

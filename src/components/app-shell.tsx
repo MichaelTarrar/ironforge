@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const activeLabel = nav.find((item) => item.href === activeHref)?.label;
   React.useEffect(() => {
-    document.title = activeLabel ? `${activeLabel} | IronForge` : "IronForge";
+    document.title = activeLabel ? `${activeLabel} | Iron Design` : "Iron Design";
   }, [activeLabel]);
 
   const menu = (

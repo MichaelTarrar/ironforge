@@ -11,5 +11,5 @@ const sections = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy" intro="IronForge is a student semester project, not a commercial service. This page says what it stores and who can see it." sections={sections} />;
+  return <LegalPage title="Privacy" intro="Iron Design is a student semester project, not a commercial service. This page says what it stores and who can see it." sections={sections} />;
 }
