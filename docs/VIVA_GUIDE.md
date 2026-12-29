@@ -33,7 +33,7 @@ IronForge is a full-stack fitness web app. Athletes log meals and workouts. When
 
 Size: 56 pages, 71 API route files, 35 database models.
 
-**Where it came from:** it is based on [an open project by Abdullah Hassan](https://github.com/abdullahhrajpoot/ironforge-ai-fitness-platform). This version moved the database from PostgreSQL to MongoDB, moved hosting from Vercel to Netlify, redesigned the interface and simplified the backend.
+**Where it came from:** it is based on. This version moved the database from PostgreSQL to MongoDB, moved hosting from Vercel to Netlify, redesigned the interface and simplified the backend.
 
 ## 2. Open everything
 
@@ -249,7 +249,6 @@ With `npm run dev` running, the page updates when you save.
 | `eslint.config.mjs` | Lint rules |
 | `postcss.config.mjs` | Turns on Tailwind |
 | `README.md` | Overview and setup |
-| `CLAUDE.md` | One line, points AI coding tools at `docs/AGENTS.md` |
 | `docs/` | Every guide: `VIVA_GUIDE.md` (this one), `AGENTS.md`, `DEPLOYMENT.md`, `access-control-subscriptions.md`, `api.md`, `issues-addressed.md`, `manual-testing.md`, `schema.md`, `seed-data.md` |
 
 ### Database and scripts
